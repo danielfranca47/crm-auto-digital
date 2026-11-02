@@ -58,6 +58,8 @@ from services.knowledge_ingest.ingest_worker import process_pending_knowledge_in
 from services.collab_monitor.classify_worker import process_pending_collab_monitor_classify_jobs
 from services.collab_monitor.media_worker import process_pending_collab_monitor_media_jobs
 from services.upload_cleanup import cleanup_stale_uploads
+from services import db_backup
+from database import DB_PATH as _CRM_DB_PATH
 
 logger = logging.getLogger(__name__)
 
@@ -236,6 +238,17 @@ async def _upload_cleanup_loop() -> None:
         await asyncio.sleep(_UPLOAD_CLEANUP_INTERVAL)
 
 
+async def _db_backup_loop() -> None:
+    """Backup diário da base para o bucket S3/R2 (03:30 UTC). Ver docs/ops/backup-e-reposicao.md."""
+    logger.info("[db_backup] scheduler iniciado — diário às %02d:%02d UTC", db_backup.BACKUP_HOUR_UTC, db_backup.BACKUP_MINUTE_UTC)
+    while True:
+        await asyncio.sleep(db_backup.seconds_until_next_run())
+        try:
+            await asyncio.to_thread(db_backup.run_backup_from_env, _CRM_DB_PATH)
+        except Exception as exc:
+            logger.error("[db_backup] erro inesperado: %s", exc, exc_info=True)
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     task = asyncio.create_task(_reconciler_loop())
@@ -245,6 +258,7 @@ async def lifespan(app: FastAPI):
     collab_monitor_classify_task = asyncio.create_task(_collab_monitor_classify_worker_loop())
     collab_monitor_media_task = asyncio.create_task(_collab_monitor_media_worker_loop())
     upload_cleanup_task = asyncio.create_task(_upload_cleanup_loop())
+    db_backup_task = asyncio.create_task(_db_backup_loop())
     try:
         yield
     finally:
@@ -256,6 +270,7 @@ async def lifespan(app: FastAPI):
             collab_monitor_classify_task,
             collab_monitor_media_task,
             upload_cleanup_task,
+            db_backup_task,
         ):
             t.cancel()
             try:
