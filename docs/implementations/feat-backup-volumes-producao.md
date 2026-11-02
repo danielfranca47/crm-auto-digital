@@ -78,6 +78,18 @@ em produção (`RAILWAY_ENVIRONMENT`) a falta delas regista erro bem visível no
 | `backend-crm/requirements.txt` | `boto3` |
 | `backend-crm/tests/test_db_backup.py` | novo: cópia íntegra, retenção, sem config não corre |
 
+### Commits Fase 1
+
+| # | Commit | O que foi implementado |
+|---|---|---|
+| 1 | `4e73954f` | `services/db_backup.py`, `_db_backup_loop` em `app.py`, `boto3`, 6 testes |
+
+### Relatório da Fase 1 — o que mudou na prática
+
+**Antes:** nada copiava a base de dados do CRM; se o volume se perdesse, perdiam-se os leads.
+**Agora:** todos os dias às 03:30 UTC o CRM faz uma cópia verificada da base, comprime-a e envia-a para um bucket fora do Railway, guardando 14 dias. Enquanto as 4 variáveis `BACKUP_S3_*` não estiverem no Railway, o backup **não corre** e, em produção, deixa um erro bem visível nos logs.
+**Para validar:** Cenário P1 (automático, feito: 6 testes `python -m unittest tests.test_db_backup` passam) e Cenário C1 (só depois de configurar o R2).
+
 ### Fase 2 — Backup do backend-core
 
 **Objetivo:** mesmo módulo adaptado, job no APScheduler existente (`backend-core/app/main.py`), `app/jobs/backup_jobs.py`.
@@ -91,10 +103,11 @@ em produção (`RAILWAY_ENVIRONMENT`) a falta delas regista erro bem visível no
 ## Checks de Validação (*)
 
 ### Cenário P1 — Backup local do crm (automático)
-- [ ] `pytest backend-crm/tests/test_db_backup.py` passa
-- [ ] Cópia gerada passa `PRAGMA integrity_check` e tem as mesmas linhas que a origem
-- [ ] Retenção apaga só objetos com mais de 14 dias
-- [ ] Sem variáveis, o job não corre e não rebenta o arranque
+- [x] `python -m unittest tests.test_db_backup` (em backend-crm) passa
+- [x] Cópia gerada passa `PRAGMA integrity_check` e tem as mesmas linhas que a origem
+- [x] Retenção apaga só objetos com mais de 14 dias
+- [x] Sem variáveis, o job não corre e não rebenta o arranque
+- **Validado em:** 02/11/2026 — 6 testes OK, com a base mantida aberta em modo WAL durante a cópia
 
 ### Cenário C1 — Produção crm (depois de o utilizador configurar o R2)
 - [ ] Objeto `crm/AAAA-MM-DD.db.gz` aparece no bucket após o horário
