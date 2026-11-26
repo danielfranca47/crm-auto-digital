@@ -87,9 +87,9 @@ Mostra ao utilizador, em linguagem simples:
 **Precisa do teu "sim":** … (ou "nada")
 ```
 
-A decisão do consultor escolhe a solução. Os "sim" que o `CLAUDE.md` reserva ao utilizador (merge das
-categorias que sobem, risco de perda de dados) continuam a ser dele, tal como o âmbito do produto quando o
-consultor o marcar como escolha de negócio.
+A decisão do consultor escolhe a solução, incluindo o âmbito e as escolhas de negócio. Os "sim" que o
+`CLAUDE.md` reserva ao utilizador (merge das categorias que sobem, risco de perda de dados) continuam a ser
+dele, e ele pode corrigir qualquer decisão.
 
 Regista a decisão no sítio indicado em
 [registar-decisoes.md](../documentacao-projeto/references/registar-decisoes.md).

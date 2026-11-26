@@ -40,17 +40,21 @@ procurou sem encontrar.
 | Configura-se e funciona | Responde com o sítio no ecrã. Não há pergunta |
 | Está no ecrã e não tem efeito | É um gap: propor ligar o campo existente em vez de criar outro. Antes, ver as decisões já tomadas sobre ativar campos sem efeito (`docs/speed-flow/`, `docs/discovery/`) |
 | Existe em parte | Dizer o que já serve e o que falta; pergunta só sobre o que falta |
-| Não existe | Pergunta ao utilizador, com recomendação, opção por omissão e se seria campo configurável ou regra fixa |
+| Não existe | Dúvida em aberto, com recomendação, opção por omissão e se seria campo configurável ou regra fixa |
 
-**Concluído quando:** cada dúvida tem um estado.
+As dúvidas que sobram vão ao agente consultor, que as decide
+([consultor.md](../analise-fundamentada/consultor.md)). Ao utilizador chega a decisão, para ver e corrigir.
+
+**Concluído quando:** cada dúvida tem um estado, e as que sobraram têm decisão do consultor.
 
 ## 4. Responder
 
 ```markdown
-| Dúvida | Já se configura? | Onde | O motor lê? | O que ainda tens de decidir |
+| Dúvida | Já se configura? | Onde | O motor lê? | Decisão |
 ```
 
 Em linguagem simples; os `ficheiro:linha` vão para o registo técnico. Se o que se encontrou contrariar uma
-decisão já tomada pela skill `analise-fundamentada`, diz qual é o facto novo e leva-o ao passo 7 dela.
+decisão anterior do consultor, leva-lhe o facto novo.
 
-**Concluído quando:** o utilizador vê a tabela e só lhe são pedidas as decisões que sobram.
+**Concluído quando:** o utilizador vê a tabela, e só lhe são pedidos os "sim" que o `CLAUDE.md` lhe
+reserva.
