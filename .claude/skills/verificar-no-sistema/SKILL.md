@@ -19,14 +19,17 @@ Cada dúvida como um comportamento concreto: "depois do pedido para parar, os le
 Para cada dúvida, por esta ordem:
 
 1. **AI Profile no ecrã:** `frontend-crm/src/components/agente/` e `frontend-crm/src/pages/AiProfile.tsx`;
-   a lista de campos é `AgentConfig` em `frontend-crm/src/types/agente.ts`. Lê o texto que o utilizador vê,
-   porque o nome do campo pode dizer outra coisa.
+   a lista de campos é `AgentConfig` em `frontend-crm/src/types/agente.ts`. Começa pela **legenda do ponto
+   de interrogação** de cada campo (a propriedade `help=` do cartão): diz para que serve. Lê também o
+   subtítulo e a janela de edição, com a unidade e os limites, porque o nome do campo pode dizer outra
+   coisa.
 2. **Outros controlos do CRM:** cartão do lead, páginas e ações por contacto em `frontend-crm/src/`.
 3. **Onde se grava:** `saveConfig` em `frontend-crm/src/services/api.ts`, que separa os campos de topo dos
    que vão dentro de `offer_pack`.
 4. **Quem lê:** procura o nome do campo em `backend-crm/`, `backend-executors/app/` e `backend-core/app/`,
    descontando testes e o código que só guarda e devolve. Confirma que lê do mesmo sítio onde se grava, e
-   que o caminho em causa (resposta, lembrete, follow-up, prospeção) passa por essa leitura.
+   que o caminho em causa (resposta, lembrete, follow-up, prospeção) passa por essa leitura, e que usa o
+   valor para o fim e na unidade que a legenda promete.
 
 O código é a verdade; os docs do AI profile servem para encontrar nomes.
 
