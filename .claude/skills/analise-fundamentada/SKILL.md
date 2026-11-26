@@ -71,6 +71,8 @@ Quem decide é o **agente consultor**. Entrega-lhe os passos 1 a 6 e segue
 [consultor.md](consultor.md): ele tenta refutar a recomendação, decide e diz o que mudaria a decisão.
 Contrapõe com um facto novo quando discordares; a última posição dele é a decisão.
 
+Cada escolha de negócio que ele devolver passa primeiro pela skill `verificar-no-sistema`.
+
 Mostra ao utilizador, em linguagem simples:
 
 ```markdown
