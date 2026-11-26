@@ -13,4 +13,6 @@ abre a página antes de citar. Ligações confirmadas como acessíveis a 26/11/2
 | Princípios para software com IA em produção | [HumanLayer — 12-factor agents](https://github.com/humanlayer/12-factor-agents) |
 | Índice de recursos por capítulo (agentes, avaliação, arquitetura) | [Chip Huyen — recursos do livro AI Engineering](https://github.com/chiphuyen/aie-book) |
 
+| Regras do WhatsApp sobre opt-out e passagem para humanos | [WhatsApp Business Messaging Policy](https://whatsappbusiness.com/policy/) |
+
 Acrescenta aqui uma fonte quando ela tiver sustentado uma decisão registada.
