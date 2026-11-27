@@ -92,13 +92,83 @@ em gestão de reunião). Vai por envio direto, porque a fila passa a recusar men
 dono recebe um aviso. Falta bloquear envios criados depois (fase 3) e mostrar o aviso no ecrã (fase 4).
 **Para validar:** Cenários P1, P2 e P3.
 
+### Commits Fase 2
+
+| # | Commit | O que foi implementado |
+|---|---|---|
+| 1 | `c5e2813` | Entrada das mensagens |
+
+### Fase 3 — Nada automático sai
+
+| Arquivo | O que muda |
+|---|---|
+| `backend-crm/services/opt_out.py` | `can_send_automatically` verifica o destino e o telefone gravado no contacto |
+| `backend-crm/services/jobs_service.py` | `skip_opted_out_jobs` na entrega ao agente local; prospeção salta com motivo `opt_out`; pós-compra (`whatsapp.onboarding/upsell/nps`) conta como automático; envio manual (`source=manual`) passa |
+| `backend-crm/routes/executor.py` | Mesma limpeza na entrega ao executor; `/whatsapp/outbound` responde `opted_out`; rota nova `POST /api/internal/contacts/send-permission` |
+| `backend-executors/app/clients/crm_client.py` | `check_send_permission` |
+| `backend-executors/app/runners/whatsapp.py` | `_contact_allows_send` antes da correção de horário, das ações do Fluxo de Venda, da mídia e de cada bolha extra |
+| `backend-crm/tests/test_opt_out_sending.py` | Novo (17 testes) |
+| `backend-executors/tests/test_opt_out_send_guard.py` | Novo (10 testes) |
+| `docs/architecture/agents.md` | Secção "Opt-out: nada automático sai" |
+
+Sem resposta do CRM, o executor não envia (mesmo critério do plano para o agente local).
+As tarefas agendadas para mais tarde só são fechadas na hora delas.
+
+### Relatório da Fase 3 — o que mudou na prática
+
+**Antes:** quem pedia para parar deixava de receber respostas, mas uma mensagem criada depois (prospeção,
+follow-up, Fluxo de Venda) ainda podia sair.
+**Agora:** nada automático sai para esse número, mesmo que o contacto seja apagado e importado outra vez.
+Se o "parar" chegar a meio de uma resposta em várias bolhas, as restantes já não saem. O resumo para o
+operador e as mensagens que o dono envia à mão continuam a passar.
+**A saber:** CRM e executor publicam-se juntos. Enquanto o CRM estiver a reiniciar, as mensagens extra
+(mídia, Fluxo de Venda, 2.ª bolha em diante) não saem.
+**Testes:** CRM 336 a passar (eram 319). Executor 557 a passar; as 2 falhas de
+`test_recepcao_sales_flow_pending.py` já existiam antes (executor igual a `origin/main`).
+CRM local a correr com o cliente HTTP do executor: tarefas fechadas, permissão recusada e reserva
+`opted_out`. Nenhum WhatsApp enviado.
+**Para validar:** Cenários P2 e C2.
+
+---
+
+## Os lembretes de marcação nunca são enviados (verificado em 27/11/2026)
+
+Fora do plano: **não foi corrigido**.
+
+**Código:** `runners/whatsapp.py::_execute_appointment_reminder_pipeline` gera o texto, chama
+`register_whatsapp_outbound` e `complete_job(status="sent")`, sem chamar `send_whatsapp_message`.
+`/whatsapp/outbound` só grava o `outbound_events` em `reserved` e a mensagem no histórico. Nenhum outro
+processo lê registos `reserved`: o envio é sempre feito por quem reservou. `git log -S` mostra que a função
+nasceu assim (`845283e`, 25/03/2026).
+
+**Produção (só leitura, só contagens):**
+
+| Medida | Resultado |
+|---|---|
+| Tarefas de lembrete | 2, ambas `completed` com `result.status = sent` |
+| Registos de envio dessas tarefas | 2 em `reserved`, sem identificador do fornecedor (14 e 15/08/2026) |
+| Registos `outbound_sent` ligados a elas | 0 |
+| Comparação: respostas normais (`whatsapp.inbound.n8n`) | 29 `sent`, 2 `reserved` |
+
+**Efeito:** o contacto não recebe o lembrete; a conversa no CRM mostra-o como enviado.
+
+**Segundo ponto a resolver na mesma correção (lido no código, não verificado em produção):** para lembretes,
+follow-ups e check-in, `routes/executor.py::whatsapp_execution_context` substitui o telefone pelo de
+`followup_channel_context.py`, que com a ligação ativa devolve o `phone_e164` **da própria ligação** (o
+número do negócio). Se esse campo estiver preenchido, o envio iria para o número errado. Acrescentar só o
+envio ao lembrete não chega.
+
+**Para quem corrigir:** com opt-out, `/whatsapp/outbound` responde `opted_out` e o pipeline não pode enviar
+nem fechar a tarefa como `sent`. `docs/architecture/agenda.md` ("Lembrete de reunião gerado por IA")
+descreve um envio que não acontece.
+
 ---
 
 ## Checks de Validação
 
 ### Cenário P1 — Testes automáticos
-- [ ] `pytest tests` do backend-crm sem falhas novas
-- [ ] Pedidos de paragem detetados; frases normais ("posso cancelar a marcação?") não
+- [x] `pytest tests` do backend-crm sem falhas novas (27/11/2026: 336 a passar)
+- [x] Pedidos de paragem detetados; frases normais ("posso cancelar a marcação?") não (27/11/2026)
 
 ### Cenário P2 — Playground, 3 agentes
 - [ ] "PARAR" recebe a confirmação uma vez
@@ -106,9 +176,10 @@ dono recebe um aviso. Falta bloquear envios criados depois (fase 3) e mostrar o 
 - [ ] "Qual é o horário de atendimento?" não é tratado como opt-out
 
 ### Cenário P3 — Envios (ambiente local)
-- [ ] Prospeção, follow-up e lembrete não saem para quem pediu para parar
-- [ ] Com marcação ativa, o opt-out vence
-- [ ] Com pausa global ou bot já desligado: regista e avisa, sem confirmação
+- [x] Prospeção, follow-up e lembrete não saem para quem pediu para parar (27/11/2026: testes automáticos;
+  follow-up e lembrete também com o CRM local a correr)
+- [x] Com marcação ativa, o opt-out vence (27/11/2026: a tarefa de lembrete é fechada sem envio)
+- [x] Com pausa global ou bot já desligado: regista e avisa, sem confirmação (27/11/2026: testes automáticos)
 
 ### Cenário P4 — Ecrã (ambiente local)
 - [ ] O cartão do contacto mostra o motivo do aviso
@@ -126,3 +197,4 @@ dono recebe um aviso. Falta bloquear envios criados depois (fase 3) e mostrar o 
 
 - Formulações livres ("deixem-me em paz") ficam para `fix/travoes-handoff` (sinal da IA).
 - Pedidos parciais ("não quero mensagens de promoção, só o lembrete") não são tratados.
+- O email de prospeção (`enqueue_email_jobs`) não consulta o registo, que é por telefone.

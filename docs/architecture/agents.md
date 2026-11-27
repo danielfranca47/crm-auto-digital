@@ -93,6 +93,23 @@ agregado do painel Histórico) tira o `queued` da tabela `jobs` (`status='pendin
 estado actual), nunca de `COUNT(action='queued')` em `prospection_logs`, que contaria também
 jobs já resolvidos.
 
+### Opt-out: nada automático sai
+
+Quem pediu para parar está em `contact_opt_outs`; a pergunta é sempre
+`services/opt_out.py::can_send_automatically()`, que verifica o telefone de destino **e** o
+telefone gravado no contacto. Um envio automático novo tem de passar por um destes pontos:
+
+| Ponto | O que faz com quem pediu para parar |
+|---|---|
+| As duas entregas de tarefas (`jobs_service.skip_opted_out_jobs`) | fecha a tarefa na hora de sair (`completed`, `result={"skipped": true, "reason": "opt_out"}`) |
+| `POST /api/whatsapp/outbound` (texto principal do executor) | responde `status="opted_out"`; o executor conclui sem enviar |
+| `POST /api/internal/contacts/send-permission` (restantes envios do executor, `runners/whatsapp.py::_contact_allows_send`) | `allowed=false`; sem resposta do CRM o executor não envia |
+| Prospeção (`enqueue_whatsapp_jobs`) | salta o contacto com motivo `opt_out` |
+
+Passam o dossiê para o operador (`payload.briefing`) e os envios manuais do dono
+(`payload.source` `followup_send_now` ou `manual`). Um tipo de job novo que envie mensagem ao
+contacto entra em `_AUTOMATIC_CONTACT_JOB_TYPES` (`jobs_service.py`).
+
 ### Fila resiliente
 
 - `scheduled_at` respeitado — jobs futuros não são entregues antes da hora

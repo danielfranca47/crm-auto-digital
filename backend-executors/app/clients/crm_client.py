@@ -1,4 +1,4 @@
-from typing import Any, Dict
+from typing import Any, Dict, Optional
 
 import httpx
 
@@ -302,6 +302,20 @@ def register_whatsapp_outbound(payload: Dict[str, Any]) -> Dict[str, Any]:
         for_context=False,
         not_found_message="Outbound endpoint não encontrado",
     )
+
+
+def check_send_permission(*, user_id: Optional[int], lead_id: Optional[int], phone: Optional[str]) -> bool:
+    """False se o contacto pediu para não receber mensagens automáticas."""
+    base_url = settings.crm_api_base.rstrip("/")
+    url = f"{base_url}/api/internal/contacts/send-permission"
+    response = _send_request("POST", url, json={"user_id": user_id, "lead_id": lead_id, "phone": phone})
+    payload = _handle_response(
+        response,
+        str(lead_id),
+        for_context=False,
+        not_found_message="Endpoint de permissão de envio não encontrado",
+    )
+    return payload.get("allowed") is True
 
 
 def mark_whatsapp_outbound_sent(outbound_event_id: int, payload: Dict[str, Any]) -> Dict[str, Any]:

@@ -51,7 +51,10 @@ from services.jobs_service import (
     get_job,
     normalize_job_type,
     handle_email_report,
+    is_owner_or_operator_send,
+    skip_opted_out_jobs,
 )
+from services.opt_out import can_send_automatically
 from services.briefing_service import generate_and_send_briefing
 from services.followup_reconciler import reconcile_due_followups
 from services.followup_channel_context import resolve_followup_tick_channel_context
@@ -186,6 +189,8 @@ def get_next_job_internal(
         limit,
     ]
     with get_connection() as conn:
+        if skip_opted_out_jobs(conn):
+            conn.commit()
         cur = conn.cursor()
         row = cur.execute(
             f"""
@@ -805,6 +810,12 @@ class OutboundMessage(BaseModel):
     in_reply_to_message_id: str | None = None
 
 
+class SendPermissionRequest(BaseModel):
+    user_id: int
+    lead_id: Optional[int] = None
+    phone: Optional[str] = None
+
+
 class ClaimJobRequest(BaseModel):
     lease_owner: str = Field(..., description="Identificador do executor/worker")
     lease_ttl_seconds: int = Field(300, ge=1, description="Tempo de lease em segundos")
@@ -1303,6 +1314,20 @@ def cancel_appointment_internal(
     return appointments_module._update_status(appointment_id, "canceled", owner_user_id)
 
 
+@router.post("/internal/contacts/send-permission")
+def check_send_permission(
+    payload: SendPermissionRequest,
+    _: str = Depends(_require_service_token),
+):
+    """Para os envios do executor que não passam por /whatsapp/outbound.
+
+    POST para o telefone não ficar nos logs de acesso.
+    """
+    with get_connection() as conn:
+        allowed = can_send_automatically(conn, payload.user_id, payload.phone, lead_id=payload.lead_id)
+    return {"allowed": allowed}
+
+
 @router.post("/whatsapp/outbound")
 def register_outbound(
     payload: OutboundMessage,
@@ -1321,6 +1346,16 @@ def register_outbound(
         raise HTTPException(status_code=400, detail="user_id não corresponde ao job")
 
     with get_connection() as conn:
+        # Ponto central do opt-out: o executor só envia com status reserved/reserved_exists
+        if not is_owner_or_operator_send(job.get("payload")) and not can_send_automatically(
+            conn, payload.user_id, payload.phone, lead_id=payload.lead_id
+        ):
+            logger.info(
+                "event=outbound_blocked_opt_out job_id=%s lead_id=%s user_id=%s",
+                payload.job_id, payload.lead_id, payload.user_id,
+            )
+            return {"status": "opted_out"}
+
         cur = conn.cursor()
 
         try:

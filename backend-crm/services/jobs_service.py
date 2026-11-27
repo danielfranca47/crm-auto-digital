@@ -17,6 +17,7 @@ from services.lead_category_policy import (
     apply_disqualified_bot_disable_side_effect,
     apply_prospect_refused_bot_disable_side_effect,
 )
+from services.opt_out import can_send_automatically
 from services.qualification_guardrails import (
     QUALIFICATION_GATED_CATEGORIES,
     can_advance_score_gate,
@@ -613,18 +614,74 @@ _AUTOMATIC_CONTACT_JOB_TYPES = {
     TYPE_WHATSAPP_FOLLOWUP_PREGENERATE,
     TYPE_WHATSAPP_APPOINTMENT_REMINDER,
     TYPE_WHATSAPP_PREAGENDAMENTO_CHECKIN,
+    # Pós-compra (routes/webhooks.py)
+    "whatsapp.onboarding",
+    "whatsapp.upsell",
+    "whatsapp.nps",
 }
+
+# `payload.source` do que o dono manda à mão: /followup/send-now e /jobs/manual-whatsapp
+_OWNER_SEND_SOURCES = {"followup_send_now", "manual"}
+
+_OPT_OUT_SKIP_RESULT = json.dumps({"skipped": True, "reason": "opt_out"})
+
+
+def is_owner_or_operator_send(payload: Optional[Dict[str, Any]]) -> bool:
+    """O que passa mesmo com opt-out: o dossiê para o operador e os envios manuais do dono."""
+    payload = payload or {}
+    return bool(payload.get("briefing")) or payload.get("source") in _OWNER_SEND_SOURCES
 
 
 def is_automatic_contact_job(job_type: str, payload: Optional[Dict[str, Any]]) -> bool:
-    """True se a tarefa envia uma mensagem automática ao contacto.
-
-    Ficam de fora o dossiê para o operador (`briefing`) e o que o dono manda à mão.
-    """
+    """True se a tarefa envia uma mensagem automática ao contacto."""
     if normalize_job_type(job_type) not in _AUTOMATIC_CONTACT_JOB_TYPES:
         return False
-    payload = payload or {}
-    return not payload.get("briefing") and payload.get("source") != "followup_send_now"
+    return not is_owner_or_operator_send(payload)
+
+
+def _close_as_opted_out(conn: sqlite3.Connection, job_id: int) -> int:
+    return conn.execute(
+        "UPDATE jobs SET status = ?, result = ?, completed_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP"
+        " WHERE id = ? AND status = ?",
+        (JOB_STATUS_COMPLETED, _OPT_OUT_SKIP_RESULT, job_id, JOB_STATUS_PENDING),
+    ).rowcount
+
+
+def skip_opted_out_jobs(conn: sqlite3.Connection, *, user_id: Optional[int] = None) -> int:
+    """Fecha como ignoradas as tarefas automáticas na hora de sair cujo destino pediu para parar.
+
+    Chamada pelas duas entregas de tarefas antes de escolher a próxima (não faz commit).
+    As agendadas para mais tarde ficam: o dono pode revogar o pedido antes da hora delas.
+    """
+    owners = {
+        int(row[0])
+        for row in conn.execute("SELECT DISTINCT user_id FROM contact_opt_outs WHERE revoked_at IS NULL")
+    }
+    if user_id is not None:
+        owners &= {int(user_id)}
+    if not owners:
+        return 0
+    placeholders = ",".join(["?"] * len(owners))
+    rows = conn.execute(
+        f"""
+        SELECT id, type, payload, user_id FROM jobs
+         WHERE status = ?
+           AND user_id IN ({placeholders})
+           AND COALESCE(datetime(scheduled_at), CURRENT_TIMESTAMP) <= CURRENT_TIMESTAMP
+        """,
+        (JOB_STATUS_PENDING, *owners),
+    ).fetchall()
+    skipped = 0
+    for row in rows:
+        payload = _json_loads(row["payload"])
+        if not isinstance(payload, dict) or not is_automatic_contact_job(row["type"], payload):
+            continue
+        if can_send_automatically(conn, row["user_id"], payload.get("phone"), lead_id=payload.get("lead_id")):
+            continue
+        if _close_as_opted_out(conn, row["id"]):
+            skipped += 1
+            logger.info("jobs.skip_opted_out job_id=%s type=%s user_id=%s", row["id"], row["type"], row["user_id"])
+    return skipped
 
 
 def cancel_pending_automatic_jobs(conn: sqlite3.Connection, *, user_id: int, lead_id: int) -> int:
@@ -633,7 +690,6 @@ def cancel_pending_automatic_jobs(conn: sqlite3.Connection, *, user_id: int, lea
         "SELECT id, type, payload FROM jobs WHERE user_id = ? AND status = ?",
         (user_id, JOB_STATUS_PENDING),
     ).fetchall()
-    skip_result = json.dumps({"skipped": True, "reason": "opt_out"})
     cancelled = 0
     for row in rows:
         try:
@@ -642,11 +698,7 @@ def cancel_pending_automatic_jobs(conn: sqlite3.Connection, *, user_id: int, lea
             continue
         if payload.get("lead_id") != lead_id or not is_automatic_contact_job(row["type"], payload):
             continue
-        conn.execute(
-            "UPDATE jobs SET status = ?, result = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND status = ?",
-            (JOB_STATUS_COMPLETED, skip_result, row["id"], JOB_STATUS_PENDING),
-        )
-        cancelled += 1
+        cancelled += _close_as_opted_out(conn, row["id"])
     return cancelled
 
 
@@ -748,6 +800,7 @@ def fetch_next_job(
         cur = conn.cursor()
         cur.execute("BEGIN IMMEDIATE")
         _unlock_expired_jobs(cur, user_id=user_id)
+        skip_opted_out_jobs(conn, user_id=user_id)
         blocked_channels: set[str] = set()
         for locked in cur.execute(
             "SELECT type FROM jobs WHERE user_id=? AND status=?",
@@ -1377,7 +1430,7 @@ def enqueue_whatsapp_jobs(
                         lead_clause += " AND user_id = ?"
                         lead_params.append(user_id)
                     lead = cur.execute(
-                        f"SELECT id, phone, customMessage FROM leads {lead_clause}",
+                        f"SELECT id, phone, customMessage, user_id FROM leads {lead_clause}",
                         lead_params,
                     ).fetchone()
                     if not lead:
@@ -1389,6 +1442,12 @@ def enqueue_whatsapp_jobs(
                     phone = _sanitize_phone(lead["phone"])
                     if not phone:
                         reason = "telefone_invalido"
+                        skipped.append({"lead_id": lead_id, "reason": reason})
+                        logger.info("enqueue_whatsapp_jobs skip lead_id=%s reason=%s", lead_id, reason)
+                        continue
+
+                    if not can_send_automatically(conn, lead["user_id"], lead["phone"]):
+                        reason = "opt_out"
                         skipped.append({"lead_id": lead_id, "reason": reason})
                         logger.info("enqueue_whatsapp_jobs skip lead_id=%s reason=%s", lead_id, reason)
                         continue

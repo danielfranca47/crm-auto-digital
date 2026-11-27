@@ -88,8 +88,21 @@ def is_opted_out(conn: sqlite3.Connection, user_id: int, phone: Optional[str]) -
     return bool(_active_ids(conn, user_id, phone))
 
 
-def can_send_automatically(conn: sqlite3.Connection, user_id: int, phone: Optional[str]) -> bool:
-    return not is_opted_out(conn, user_id, phone)
+def can_send_automatically(
+    conn: sqlite3.Connection, user_id: int, phone: Optional[str], *, lead_id: Optional[int] = None
+) -> bool:
+    """Pergunta de todos os envios automáticos: verifica o destino e o telefone do contacto.
+
+    Os dois contam porque o telefone de uma tarefa nem sempre é o gravado no contacto.
+    """
+    if is_opted_out(conn, user_id, phone):
+        return False
+    if lead_id is None:
+        return True
+    row = conn.execute(
+        "SELECT phone FROM leads WHERE id = ? AND user_id = ?", (lead_id, user_id)
+    ).fetchone()
+    return not (row and is_opted_out(conn, user_id, row[0]))
 
 
 def register_opt_out(

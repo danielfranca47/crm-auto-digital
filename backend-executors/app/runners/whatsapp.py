@@ -345,14 +345,40 @@ def _format_questions(questions: List[str]) -> str:
     )
 
 
+def _contact_allows_send(
+    user_id: Optional[int], lead_id: Optional[int], phone: Optional[str], logger
+) -> bool:
+    """Verificação única (opt-out) dos envios que não passam pela reserva no CRM.
+
+    O texto principal é barrado em register_whatsapp_outbound. Sem resposta do CRM, não envia.
+    """
+    try:
+        allowed = crm_client.check_send_permission(user_id=user_id, lead_id=lead_id, phone=phone)
+    except crm_client.CRMClientError as exc:
+        logger.warning(
+            "event=send_permission_check_error error=%s — envio não feito",
+            exc,
+            extra={"phase": "core_send"},
+        )
+        return False
+    if not allowed:
+        logger.info("event=send_blocked_opt_out", extra={"phase": "core_send"})
+    return allowed
+
+
 def _send_sales_flow_action(
     action: dict,
     provider: str,
     instance_id: str,
     phone: str,
     logger,
+    *,
+    user_id: Optional[int],
+    lead_id: Optional[int],
 ) -> None:
     """Envia uma action send_message/send_media do Fluxo de Venda directamente via core_client."""
+    if not _contact_allows_send(user_id, lead_id, phone, logger):
+        return
     atype = action.get("type")
     if atype == "send_message":
         content = action.get("content", "")
@@ -817,7 +843,7 @@ def execute_job(job_id: str, logger: logging.Logger) -> int:
             ),
             attempt,
         )
-    if _meeting_conflict_message:
+    if _meeting_conflict_message and _contact_allows_send(user_id, lead_id, phone, ctx_logger):
         try:
             _delay = min(max(len(_meeting_conflict_message) * 40, 800), 6000)
             core_client.send_whatsapp_message({
@@ -879,7 +905,9 @@ def execute_job(job_id: str, logger: logging.Logger) -> int:
         if getattr(decision, "suppress_llm_response", False):
             # Gatilho com suppress_llm_response=True: despachar ações do Fluxo de Venda sem enviar resposta LLM
             for _sa in _send_actions:
-                _send_sales_flow_action(_sa, provider, instance_id, phone, ctx_logger)
+                _send_sales_flow_action(
+                    _sa, provider, instance_id, phone, ctx_logger, user_id=user_id, lead_id=lead_id
+                )
             if _state_actions:
                 result_payload["system_actions"] = _state_actions
             result_payload["outbound_status"] = "skipped_suppress_llm"
@@ -1044,7 +1072,9 @@ def execute_job(job_id: str, logger: logging.Logger) -> int:
                 "event=pre_trigger_send count=%d", len(_send_actions), extra={"phase": "core_send"}
             )
             for _sa in _send_actions:
-                _send_sales_flow_action(_sa, provider, instance_id, phone, ctx_logger)
+                _send_sales_flow_action(
+                    _sa, provider, instance_id, phone, ctx_logger, user_id=user_id, lead_id=lead_id
+                )
 
         ctx_logger.info("event=core_send_request url=/whatsapp/send", extra={"phase": "core_send"})
         _delay_ms = min(max(len(outbound_body) * 40, 1000), 8000)
@@ -1150,6 +1180,8 @@ def execute_job(job_id: str, logger: logging.Logger) -> int:
                 _media_type = _media_item.get("media_type", "image")
                 if not _media_url:
                     continue
+                if not _contact_allows_send(user_id, lead_id, phone, ctx_logger):
+                    break
                 ctx_logger.info(
                     "event=post_send_media_request media_type=%s order=%s",
                     _media_type,
@@ -1213,6 +1245,9 @@ def execute_job(job_id: str, logger: logging.Logger) -> int:
                 _extra_delay_ms = min(max(len(_extra_part) * 40, 1000), 8000)
                 import time as _time
                 _time.sleep(_extra_delay_ms / 1000)
+                # Depois da pausa: o "parar" pode ter chegado entre duas bolhas
+                if not _contact_allows_send(user_id, lead_id, phone, ctx_logger):
+                    break
                 core_client.send_whatsapp_message(
                     {
                         "provider": provider,
@@ -1235,7 +1270,9 @@ def execute_job(job_id: str, logger: logging.Logger) -> int:
                 "event=post_trigger_send count=%d", len(_send_actions), extra={"phase": "core_send"}
             )
             for _sa in _send_actions:
-                _send_sales_flow_action(_sa, provider, instance_id, phone, ctx_logger)
+                _send_sales_flow_action(
+                    _sa, provider, instance_id, phone, ctx_logger, user_id=user_id, lead_id=lead_id
+                )
 
         # Expor acções de estado ao CRM (mark_phase_triggered, advance_phase, mark_trigger_fired)
         if _state_actions:
