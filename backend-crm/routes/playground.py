@@ -780,7 +780,7 @@ def playground_chat(
         reply, category = opt_out_simulation
         return PlaygroundChatResponse(
             lead_id=lead_id,
-            message_to_send=reply,
+            message_to_send=reply or "",
             next_action="reply" if reply else "none",
             lead_state=LeadState(category=category),
             decision_trace=DecisionTrace(

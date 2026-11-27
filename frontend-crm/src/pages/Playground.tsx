@@ -117,6 +117,8 @@ async function revealBotTurn(
   setMessages: Dispatch<SetStateAction<ChatMessage[]>>,
   setLoading: Dispatch<SetStateAction<boolean>>
 ) {
+  // Quem pediu para parar fica sem resposta, como no WhatsApp: nenhuma bolha
+  if (res.decision_trace?.effective_route === "opt_out" && !res.message_to_send) return;
   const parts = res.message_parts?.length ? res.message_parts : [res.message_to_send];
   const autoItems = resolveAutoItems(res);
   if (res.suppress_llm_response) {

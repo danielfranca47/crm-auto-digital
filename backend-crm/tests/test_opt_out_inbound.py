@@ -167,6 +167,21 @@ class OptOutInboundTest(unittest.TestCase):
         self.assertEqual(self._resume("all"), (2, 0))
         self.assertEqual([self._bot(i)[0] for i in (revoked, foreign, client)], [0, 0, 1])
 
+    def test_playground_route_stays_silent_after_the_request(self):
+        mock.patch.object(playground, "fetch_core_ai_profile_by_id", return_value={"agent_mode": "consultivo"}).start()
+        mock.patch("services.plan_gates.check_playground_limit").start()
+        first = playground.playground_chat(
+            playground.PlaygroundChatRequest(ai_profile_id=1, message="PARAR", reset=True), current_user=self._user()
+        )
+        self.assertEqual((first.message_to_send, first.next_action), (CONFIRMATION_TEXT, "reply"))
+
+        for text in ("Qual é o horário?", "PARAR"):
+            later = playground.playground_chat(
+                playground.PlaygroundChatRequest(ai_profile_id=1, message=text, lead_id=first.lead_id),
+                current_user=self._user(),
+            )
+            self.assertEqual((later.message_to_send, later.next_action), ("", "none"))
+
     def test_request_blocks_confirms_once_and_notifies(self):
         result = self._inbound("Não quero receber mais mensagens. PARAR")
 
