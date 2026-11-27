@@ -10,7 +10,7 @@ Um ciclo = uma sessão = uma entrega verificável. Estados: `por abrir` · `em c
 | # | Ciclo | Ramo | Estado | Sessão | Notas |
 |---|---|---|---|---|---|
 | 0 | Gaps, testes dos 3 agentes, decisão 01, plano | `claude/intelligent-bell-270199` | concluído 27/11 | orquestradora | plano aprovado |
-| 1 | B1 fase 3: nada automático sai para quem pediu para parar + verificar lembretes | `feat/opt-out-e-avisos` | por abrir | - | análise feita, sem código |
+| 1 | B1 fase 3: nada automático sai para quem pediu para parar + verificar lembretes | `feat/opt-out-e-avisos` | em curso | `local_67335b5e-a64c-4937-91ca-8844b73fcfcd` | análise feita, sem código |
 | 2 | A: validar no ecrã e contar em produção | `fix/dossie-antecedencia` | por abrir | - | fase 1 feita |
 | 3 | B1 fase 4: ecrã (avisos, reativar, cartão, aviso do Resumo) | `feat/opt-out-e-avisos` | por abrir | - | depois do 1 |
 | 4 | B1 fase 5, validação, graduação e publicação | `feat/opt-out-e-avisos` | por abrir | - | publicar pede "sim" |
