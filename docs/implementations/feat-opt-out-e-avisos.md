@@ -45,7 +45,9 @@ confirmação com texto fixo; os lembretes param; o bot não volta sozinho.
 | 2 | Entrada das mensagens (WhatsApp e Playground) |
 | 3 | Nenhum envio automático para quem pediu para parar |
 | 4 | Ecrã: avisos no Kanban, reativação, cartão informativo |
-| 5 | Prospeção em massa do agent-local (só se for usada) |
+| 5 | Prospeção em massa do agent-local (só se for usada) — **não se implementa** (C1) |
+| 6 | "Retomar todos" salta quem pediu para parar e diz quantos ficaram de fora |
+| 7 | Playground: silêncio depois do opt-out, em vez de erro (apanhado no P2) |
 
 ### Fase 1 — Registo e deteção
 
@@ -182,6 +184,47 @@ chaves reais (nenhum WhatsApp enviado). Publicar o perfil no ecrã manteve os 14
 **Por fazer:** o executor não correu neste teste; o aviso de transferência foi criado chamando a mesma rota
 que ele usa. Faltam P2, fase 5, C1 e C2.
 
+### Fase 5 — Prospeção em massa do programa local: não implementada
+
+A contagem do Cenário C1 não mostrou uso. Fica como limitação:
+
+- O "Prospectar em lote" do programa local (`agent-local/app/ui/bulk_prospect_dialog.py`) envia direto pelo
+  WhatsApp Web do computador e **não consulta** o registo de opt-out: pode enviar a quem pediu para parar,
+  com "Registar no CRM" ligado ou desligado.
+- A prospeção pela fila do CRM (botão "Enfileirar") já respeita o registo (fase 3).
+- Se alguém passar a usar o envio em lote, a fase 5 precisa de: uma rota no CRM que o programa local possa
+  chamar com o login do utilizador para perguntar "posso enviar a este número?" (a rota atual
+  `send-permission` é só entre servidores); a pergunta antes de cada envio em
+  `bulk_prospect_dialog.py`; sem resposta, não envia; um estado "saltado: pediu para parar" no ecrã e no
+  resumo; versão nova do `.exe`. Contas sem plano ativo não têm CRM e ficam de fora.
+
+### Fase 6 — "Retomar todos" salta quem pediu para parar
+
+**Estado:** à espera do plano aprovado. Decidida pelo agente consultor a 27/11/2026 ("barato, e a limitação
+contradiz a regra de que só o dono reativa, um a um, com aviso").
+
+| Arquivo | O que muda |
+|---|---|
+| `backend-crm/services/bot_global_pause.py` | `resume_all` (os dois modos) não liga o bot de contactos com pedido de paragem em vigor e devolve `skipped_opt_out_count` |
+| `backend-crm/tests/test_bot_global_pause_opt_out.py` | Novo |
+| `frontend-crm/src/services/api.ts`, `contexts/LeadsContext.tsx`, `components/KanbanBoard.tsx` | O aviso depois de retomar diz quantos ficaram de fora |
+| `frontend-crm/src/components/BotPauseResumeDialog.tsx` | A janela diz que quem pediu para parar continua desligado |
+| `docs/architecture/bot-global-pause.md` | Estado atual |
+
+### Fase 7 — Playground: silêncio depois do opt-out
+
+**Estado:** à espera do plano aprovado.
+
+No P2, a mensagem a seguir ao "PARAR" dava **erro 500** em vez de ficar sem resposta (9 de 9 conversas):
+`routes/playground.py` passa `message_to_send=None` a um campo que só aceita texto. O teste automático da
+fase 2 só experimentava a função interna, não a rota. O WhatsApp real não passa por aqui.
+
+| Arquivo | O que muda |
+|---|---|
+| `backend-crm/routes/playground.py` | Resposta vazia em vez de `None` |
+| `backend-crm/tests/test_opt_out_inbound.py` | Teste pela rota do Playground |
+| `frontend-crm/src/pages/Playground.tsx` | Sem resposta, não aparece uma bolha vazia |
+
 ---
 
 ## Os lembretes de marcação nunca são enviados (verificado em 27/11/2026)
@@ -242,7 +285,19 @@ descreve um envio que não acontece.
   a bloquear e a avisar)
 
 ### Cenário C1 — Produção (antes de publicar, só leitura)
-- [ ] Há quem use a prospeção em massa do agent-local, e com "Registar no CRM" desligado?
+- [x] Há quem use a prospeção em massa do agent-local? Sem sinal de uso (27/11/2026, contagens abaixo)
+- [⏭️] E com "Registar no CRM" desligado? Não se mede: esses envios não deixam rasto no servidor
+  (27/11/2026)
+
+| Onde (só leitura, só contagens, 27/11/2026) | Resultado |
+|---|---|
+| Produção: envios do programa local registados no CRM, desde sempre | 1 (17/09/2026), 1 conta, isolado (não é lote) |
+| Produção: tarefas de envio ou pesquisa da fila local | 0 |
+| Produção: agentes locais registados | 0 |
+| Produção: pesquisas de mapas do programa local nos registos do core (só cobrem 26 a 28/11) | 0 |
+| Este computador: registo do programa local | 15 envios (12 enviados, 3 falhados), todos a 05/06/2026 |
+
+Decisão: a fase 5 fica como limitação e não se implementa.
 
 ### Cenário C2 — Produção (depois de publicar)
 - [ ] "PARAR" de um número de teste: confirmação, cartão com aviso, sem mais mensagens
