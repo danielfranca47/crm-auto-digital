@@ -3,7 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "./ui/card";
 import { Button } from "./ui/button";
 import { Calendar } from "./ui/calendar";
 import { useTheme } from "../contexts/ThemeContext";
-import { ArrowLeft, Sun, Moon, Clock, Plus, RefreshCw, Sparkles, AlertTriangle, ExternalLink } from "lucide-react";
+import { ArrowLeft, Sun, Moon, Clock, Plus, RefreshCw, Sparkles, ExternalLink } from "lucide-react";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { useMemo } from "react";
@@ -77,17 +77,12 @@ function layerProgress(profile: AiProfile | null, agentConfig: AgentConfig | nul
   const c2Done = c2Fields.filter(Boolean).length;
   const c2Total = c2Fields.length;
 
-  const c3Checks = {
-    optOut:        (agentConfig?.opt_out_keywords?.length ?? 0) > 0,
-    lgpd:          !!agentConfig?.lgpd_mode,
-    reactivation:  !!agentConfig?.reactivation_mode,
-    mediaFallback: !!agentConfig?.media_fallback,
-  };
+  // Opt-out é automático no CRM; só a mídia inválida depende do dono
+  const c3Checks = { mediaFallback: !!agentConfig?.media_fallback };
   const c3Done = Object.values(c3Checks).filter(Boolean).length;
   const c3Total = Object.keys(c3Checks).length;
-  const criticals = [!c3Checks.optOut, !c3Checks.lgpd, !c3Checks.reactivation].filter(Boolean).length;
 
-  return { c1Done, c1Total, c2Done, c2Total, c3Done, c3Total, criticals, c3Checks };
+  return { c1Done, c1Total, c2Done, c2Total, c3Done, c3Total, c3Checks };
 }
 
 // ─── Props ────────────────────────────────────────────────────
@@ -177,20 +172,6 @@ export function Dashboard({
       </div>
 
       <div className="p-6 space-y-6">
-
-        {/* ── 1. Alert strip crítico ── */}
-        {layers.criticals > 0 && (
-          <div className="flex items-start gap-3 p-4 rounded-md bg-destructive/10 border border-destructive/30 text-destructive text-sm">
-            <AlertTriangle className="w-4 h-4 mt-0.5 flex-shrink-0" />
-            <span className="flex-1">
-              <strong>{layers.criticals} {layers.criticals === 1 ? "item crítico" : "itens críticos"}</strong> na
-              configuração do agente sem definição — opt-out, LGPD ou reativação. O agente está ativo e exposto.
-            </span>
-            <Link to="/ai-profile">
-              <Button variant="destructive" size="sm" className="text-xs h-7">Resolver →</Button>
-            </Link>
-          </div>
-        )}
 
         {/* ── 2. Agent hero melhorado ── */}
         {profile && (
@@ -447,34 +428,28 @@ export function Dashboard({
 
               {/* Camada 3 */}
               <Link to="/ai-profile" className="block">
-                <Card className={`bg-card border-border hover:border-purple-500/40 transition-colors cursor-pointer h-full ${
-                  layers.criticals > 0 ? "border-destructive/40" : ""
-                }`}>
+                <Card className="bg-card border-border hover:border-purple-500/40 transition-colors cursor-pointer h-full">
                   <CardContent className="pt-5">
                     <p className="text-xs font-mono uppercase tracking-widest text-muted-foreground mb-1">Camada 3</p>
                     <p className="font-semibold text-foreground mb-1">Pipeline e comportamento</p>
-                    <p className="text-xs text-muted-foreground mb-3">Reativação, mídia e proteção do número.</p>
+                    <p className="text-xs text-muted-foreground mb-3">Mídia, opt-out e ritmo das respostas.</p>
                     <div className="h-1.5 bg-muted rounded-full mb-2">
-                      <div className={`h-full rounded-full transition-all ${layers.criticals > 0 ? "bg-destructive" : "bg-purple-500"}`}
+                      <div className="h-full rounded-full transition-all bg-purple-500"
                         style={{ width: `${Math.round((layers.c3Done / layers.c3Total) * 100)}%` }} />
                     </div>
-                    <div className={`flex justify-between text-xs font-mono ${layers.criticals > 0 ? "text-destructive" : "text-muted-foreground"}`}>
-                      <span>{layers.criticals > 0 ? `${layers.criticals} críticos` : "OK"}</span>
+                    <div className="flex justify-between text-xs font-mono text-muted-foreground">
+                      <span>{Math.round((layers.c3Done / layers.c3Total) * 100)}%</span>
                       <span>{layers.c3Done} / {layers.c3Total}</span>
                     </div>
                     <div className="flex flex-wrap gap-1 mt-3">
                       {[
-                        { label: "Opt-out",    ok: layers.c3Checks.optOut,       critical: true },
-                        { label: "LGPD",       ok: layers.c3Checks.lgpd,         critical: true },
-                        { label: "Reativação", ok: layers.c3Checks.reactivation, critical: true },
-                        { label: "Mídia",      ok: layers.c3Checks.mediaFallback, critical: false },
+                        { label: "Opt-out automático", ok: true },
+                        { label: "Mídia", ok: layers.c3Checks.mediaFallback },
                       ].map((t) => (
                         <span key={t.label} className={`text-[10px] font-mono px-1.5 py-0.5 rounded border ${
                           t.ok
                             ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/30"
-                            : t.critical
-                              ? "bg-destructive/10 text-destructive border-destructive/30"
-                              : "bg-yellow-500/10 text-yellow-400 border-yellow-500/30"
+                            : "bg-yellow-500/10 text-yellow-400 border-yellow-500/30"
                         }`}>{t.label}</span>
                       ))}
                     </div>

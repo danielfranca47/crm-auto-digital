@@ -95,6 +95,14 @@ jobs já resolvidos.
 
 ### Opt-out: nada automático sai
 
+A regra é fixa (`services/opt_out.py::detect_opt_out`) e igual em todas as contas: não há
+configuração no ecrã (a Camada 3 mostra um cartão só de leitura; os campos `opt_out_*` de
+`offer_pack` não têm leitor). `inbound_handler._handle_opt_out` corre antes do limite do plano,
+da pausa geral, do bot desligado e da junção de mensagens: regista, desliga o bot
+(`bot_disabled_reason="opt_out"`), encerra follow-up, fecha tarefas, avisa o dono e, se o bot
+estava a responder, envia uma confirmação de texto fixo. O Playground faz o mesmo
+(`routes/playground.py::_simulate_opt_out`).
+
 Quem pediu para parar está em `contact_opt_outs`; a pergunta é sempre
 `services/opt_out.py::can_send_automatically()`, que verifica o telefone de destino **e** o
 telefone gravado no contacto. Um envio automático novo tem de passar por um destes pontos:
@@ -109,6 +117,31 @@ telefone gravado no contacto. Um envio automático novo tem de passar por um des
 Passam o dossiê para o operador (`payload.briefing`) e os envios manuais do dono
 (`payload.source` `followup_send_now` ou `manual`). Um tipo de job novo que envie mensagem ao
 contacto entra em `_AUTOMATIC_CONTACT_JOB_TYPES` (`jobs_service.py`).
+
+**Só o botão "Reativar bot" do cartão revoga o registo.** Voltar a ligar o bot por outro caminho
+(follow-up, resultado de reunião, cancelamento, pausa geral) não revoga, por isso o cartão
+consulta `GET /api/leads/{id}/opt-out` e mostra o bloqueio mesmo com o bot ligado. Reativar mostra
+um alerta com confirmação e chama `POST /api/leads/{id}/bot-disabled` com `revoke_opt_out=true`;
+sem esse campo a rota responde `409` e não muda nada.
+
+### Avisos ao dono
+
+Tabela `notifications`, criada por `services/owner_notifications.py`, no máximo um aviso por
+contacto e tipo em 12 h. Um novo pedido de paragem depois de uma reativação volta a mostrar o
+aviso dessa janela. Os avisos são só no CRM.
+
+| `type` | Quando | Etiqueta no cartão do Kanban |
+|---|---|---|
+| `opt_out` | pedido de paragem | "Pediu para não receber mensagens" |
+| `opt_out_reply` | mensagem de quem já pediu para parar | "Escreveu depois de pedir para parar" |
+| `handoff_requested` | `POST /api/internal/logs/handoff-requested` | "Pediu para falar com uma pessoa" |
+| `handoff_other` | mesma rota, com motivo do sistema (`llm_failure`, `service_not_in_table`, `service_not_in_table_insisted`) | "A IA passou a conversa para você" |
+| `followup_paused_by_reply` | resposta a um follow-up | ícone que abre a Central de Follow-ups |
+| outros (ex.: `buying_signal_detected`) | — | ícone de sino |
+
+Clicar numa etiqueta ou no sino abre o cartão com a conversa de WhatsApp no topo
+(`LeadConversation.tsx`) e marca esses avisos como lidos (`hooks/useNotifications.ts`). Revogar o
+opt-out marca como lidos os avisos `opt_out` e `opt_out_reply` do contacto.
 
 ### Fila resiliente
 
@@ -435,7 +468,7 @@ O flag `bot_disabled` na tabela `leads` (backend-crm) permite desactivar o agent
 | Campo | Tipo | Descrição |
 |---|---|---|
 | `bot_disabled` | `INTEGER` (0/1) | `1` = agente desactivado para este lead |
-| `bot_disabled_reason` | `TEXT NULL` | Motivo: `"manual_disable"`, `"category_closing"`, `"category_disqualified"`, `"category_prospect_refused"`, `"media_fallback"`, `"meeting_scheduled"`, `"category_checkin_closed"`, `"global_pause"` |
+| `bot_disabled_reason` | `TEXT NULL` | Motivo: `"manual_disable"`, `"category_closing"`, `"category_disqualified"`, `"category_prospect_refused"`, `"media_fallback"`, `"meeting_scheduled"`, `"category_checkin_closed"`, `"global_pause"`, `"handoff_requested"`, `"opt_out"` |
 
 **Fontes de desactivação:**
 - **Manual:** utilizador clica "Desativar bot" no `LeadCardDialog`; confirma modal com checkbox
@@ -446,7 +479,7 @@ O flag `bot_disabled` na tabela `leads` (backend-crm) permite desactivar o agent
 - **Automático (fechamento de check-in):** `_maybe_redisable_bot_after_checkin_close()` desactiva o bot de novo (`bot_disabled_reason="category_checkin_closed"`) quando o check-in automático de cliente inativo (`followup_variant=client_checkin`) termina sem conversa activa — só se o lead ainda estiver em `client-list`. Ver [`followup.md`](followup.md)
 - **Pausa geral (bulk):** botão único no header do Kanban desactiva todos os leads activos do usuário de uma vez (`bot_disabled_reason="global_pause"`), com um kill switch adicional no gate de inbound que bloqueia até leads novos criados durante a pausa. Ver [`bot-global-pause.md`](bot-global-pause.md)
 
-**Reactivação:** botão "Reativar bot" no alert block do `LeadCardDialog`. Quando `bot_disabled_reason="manual_disable"`, exibe modal de aviso adicional. Para `bot_disabled_reason="meeting_scheduled"`, a reactivação também acontece automaticamente quando o lead cancela a reunião pela IA (ver abaixo). Para clientes em `client-list` (repouso normal: bot desligado), o check-in automático reactiva o bot sozinho ao iniciar (`start_client_checkin_followup()`) e desactiva de novo ao fechar — ver [`followup.md`](followup.md).
+**Reactivação:** botão "Reativar bot" no alert block do `LeadCardDialog`. Quando `bot_disabled_reason="manual_disable"`, exibe modal de aviso adicional; para um número com opt-out em vigor exibe o alerta de opt-out (ver "Opt-out: nada automático sai"). Para `bot_disabled_reason="meeting_scheduled"`, a reactivação também acontece automaticamente quando o lead cancela a reunião pela IA (ver abaixo). Para clientes em `client-list` (repouso normal: bot desligado), o check-in automático reactiva o bot sozinho ao iniciar (`start_client_checkin_followup()`) e desactiva de novo ao fechar — ver [`followup.md`](followup.md).
 
 **Verificação no guardrail:** `inbound_handler.py` verifica `lead.bot_disabled` antes de qualquer processamento. Para a maioria dos motivos, `bot_disabled=1` resulta em `{"status": "ignored"/"skipped", "reason": "bot_disabled"}` sem criar job. O motivo `"meeting_scheduled"` é tratado de forma condicional — ver abaixo.
 

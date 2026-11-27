@@ -1,5 +1,6 @@
 import { Lead, KanbanColumn } from "../types/crm";
-import { MessageCircle, Calendar, Phone, Zap } from "lucide-react";
+import { MessageCircle, Calendar, Phone, Zap, Bell } from "lucide-react";
+import type { LeadAlerts } from "@/hooks/useNotifications";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { LeadActionsMenu } from "./LeadActionsMenu";
@@ -103,9 +104,25 @@ interface LeadCardProps {
   onCancelMeeting: (lead: Lead) => void;
   onOpenCard: (leadId: string) => void;
   onDeleteLead: (leadId: string) => Promise<void>;
-  hasReplyNotification?: boolean;
+  notifications?: LeadAlerts;
+  /** Abre o cartão na conversa e dá os avisos indicados como vistos. */
+  onOpenAlert: (leadId: string, notificationIds: number[]) => void;
   phaseSequence?: SalesFlowPhaseId[];
 }
+
+const ALERT_COLORS: Record<string, string> = {
+  opt_out: "bg-red-500/10 text-red-500 border-red-500/40 hover:bg-red-500/20",
+  opt_out_reply: "bg-orange-500/10 text-orange-500 border-orange-500/40 hover:bg-orange-500/20",
+  handoff_requested: "bg-sky-500/10 text-sky-500 border-sky-500/40 hover:bg-sky-500/20",
+  handoff_other: "bg-sky-500/10 text-sky-500 border-sky-500/40 hover:bg-sky-500/20",
+};
+
+// Impede que o toque num aviso arraste o cartão ou o abra duas vezes
+const stopDrag = {
+  onPointerDown: (e: React.SyntheticEvent) => e.stopPropagation(),
+  onMouseDown: (e: React.SyntheticEvent) => e.stopPropagation(),
+  onTouchStart: (e: React.SyntheticEvent) => e.stopPropagation(),
+};
 
 export function LeadCard({
   lead,
@@ -118,7 +135,8 @@ export function LeadCard({
   onCancelMeeting,
   onOpenCard,
   onDeleteLead,
-  hasReplyNotification = false,
+  notifications,
+  onOpenAlert,
   phaseSequence = [],
 }: LeadCardProps) {
   const navigate = useNavigate();
@@ -181,19 +199,30 @@ export function LeadCard({
               Monitorado
             </span>
           )}
-          {hasReplyNotification && (
+          {notifications?.followupReply && (
             <button
               title="Lead respondeu ao follow-up — ver na Central de Follow-ups"
               onClick={(e) => {
                 e.stopPropagation();
                 navigate(`/follow-ups?leadId=${lead.id}`);
               }}
-              onPointerDown={(e) => e.stopPropagation()}
-              onMouseDown={(e) => e.stopPropagation()}
-              onTouchStart={(e) => e.stopPropagation()}
+              {...stopDrag}
               className="shrink-0 flex items-center justify-center w-5 h-5 rounded-full bg-amber-400/20 border border-amber-400/50 hover:bg-amber-400/40 transition-colors"
             >
               <Zap className="w-3 h-3 text-amber-400" />
+            </button>
+          )}
+          {notifications && notifications.otherIds.length > 0 && (
+            <button
+              title="Há um aviso sobre este lead — ver a conversa"
+              onClick={(e) => {
+                e.stopPropagation();
+                onOpenAlert(lead.id, notifications.otherIds);
+              }}
+              {...stopDrag}
+              className="shrink-0 flex items-center justify-center w-5 h-5 rounded-full bg-amber-400/20 border border-amber-400/50 hover:bg-amber-400/40 transition-colors"
+            >
+              <Bell className="w-3 h-3 text-amber-400" />
             </button>
           )}
         </div>
@@ -222,6 +251,26 @@ export function LeadCard({
           />
         </div>
       </div>
+
+      {notifications && notifications.alerts.length > 0 && (
+        <div className="flex flex-col gap-1 mb-3">
+          {notifications.alerts.map((alert) => (
+            <button
+              key={alert.type}
+              title={alert.body ?? alert.label}
+              onClick={(e) => {
+                e.stopPropagation();
+                onOpenAlert(lead.id, alert.ids);
+              }}
+              {...stopDrag}
+              className={`w-full flex items-center gap-1.5 text-left text-[11px] font-medium px-2 py-1 rounded border transition-colors ${ALERT_COLORS[alert.type]}`}
+            >
+              <Bell className="w-3 h-3 shrink-0" />
+              <span>{alert.label}</span>
+            </button>
+          ))}
+        </div>
+      )}
 
       <div className="space-y-2 text-sm">
         <div className="flex items-center text-muted-foreground">

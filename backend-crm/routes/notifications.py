@@ -13,7 +13,7 @@ def get_unread_notifications(user: CurrentUser = Depends(require_crm_access)):
     with get_connection() as conn:
         rows = conn.execute(
             """
-            SELECT n.id, n.lead_id, n.type, n.created_at,
+            SELECT n.id, n.lead_id, n.type, n.body, n.created_at,
                    l.companyName, l.contactName
               FROM notifications n
          LEFT JOIN leads l ON l.id = n.lead_id

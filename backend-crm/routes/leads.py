@@ -31,6 +31,7 @@ from services.followup_state import (
     progress_followup_after_auto_send,
 )
 from services.briefing_service import schedule_briefing_job_for_appointment
+from services.opt_out_actions import lead_opted_out_since, revoke_lead_opt_out
 from services.google_calendar_service import delete_event as gcal_delete, push_event as gcal_push, update_event as gcal_update
 from services.jobs_service import (
     TYPE_WHATSAPP_SEND,
@@ -1081,6 +1082,18 @@ def excluir_lead(id: int, current_user: CurrentUser = Depends(require_crm_access
         conn.close()
 
 
+@router.get("/{lead_id}/opt-out")
+def get_lead_opt_out(lead_id: int, current_user: CurrentUser = Depends(require_crm_access)):
+    """Se o telefone do contacto pediu para não receber mensagens (não depende do estado do bot)."""
+    conn = get_connection()
+    try:
+        _require_lead_for_user(conn, lead_id, current_user.id)
+        since = lead_opted_out_since(conn, user_id=current_user.id, lead_id=lead_id)
+        return {"opted_out": since is not None, "since": since}
+    finally:
+        conn.close()
+
+
 @router.post("/{lead_id}/bot-disabled")
 def update_lead_bot_disabled(
     lead_id: int,
@@ -1091,6 +1104,14 @@ def update_lead_bot_disabled(
     cursor = conn.cursor()
     try:
         _require_lead_for_user(conn, lead_id, current_user.id)
+        revoked = 0
+        if not payload.disabled and lead_opted_out_since(conn, user_id=current_user.id, lead_id=lead_id):
+            if not payload.revoke_opt_out:
+                raise HTTPException(
+                    status_code=409,
+                    detail="Este contacto pediu para não receber mensagens. Abra o cartão e confirme a reativação.",
+                )
+            revoked = revoke_lead_opt_out(conn, user_id=current_user.id, lead_id=lead_id)
         cursor.execute(
             """
             UPDATE leads
@@ -1109,6 +1130,8 @@ def update_lead_bot_disabled(
         notes = {"disabled": payload.disabled}
         if payload.reason:
             notes["reason"] = payload.reason
+        if revoked:
+            notes["opt_out_revoked"] = True
         cursor.execute(
             """
             INSERT INTO prospection_logs (lead_id, channel, message_id, action, notes, user_id)
@@ -1125,6 +1148,9 @@ def update_lead_bot_disabled(
             )
         conn.commit()
         return {"status": "ok", "lead_id": lead_id, "bot_disabled": payload.disabled}
+    except HTTPException:
+        conn.rollback()
+        raise
     except Exception as e:
         conn.rollback()
         raise HTTPException(status_code=500, detail=str(e))

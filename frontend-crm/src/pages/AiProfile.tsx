@@ -18,7 +18,7 @@ import { useToast } from '@/hooks/use-toast';
 import { api } from '@/services/api';
 import { DEFAULT_AGENT_CONFIG, KNOWLEDGE_CATEGORIES_BY_TEMPLATE } from '@/types/agente';
 import type { AgentConfig } from '@/types/agente';
-import { AGENT_MODE_LABELS, IDENTITY_MODE_LABELS, LGPD_LABELS, REATIVACAO_LABELS, MEDIA_FALLBACK_LABELS } from '@/types/agente';
+import { AGENT_MODE_LABELS, IDENTITY_MODE_LABELS, MEDIA_FALLBACK_LABELS } from '@/types/agente';
 
 interface KnowledgeSummary { criticalFilled: number; criticalTotal: number; }
 
@@ -65,11 +65,6 @@ function PainelResumo({
   onSave: () => void; onDiscard: () => void; saving: boolean; dirty: boolean;
   knowledgeSummary: KnowledgeSummary | null;
 }) {
-  const optoutOk = config.opt_out_keywords.length > 0;
-  const lgpdOk   = !!config.lgpd_mode;
-  const reatOk   = !!config.reactivation_mode;
-  const criticals = [!optoutOk, !lgpdOk, !reatOk].filter(Boolean).length;
-
   const layer1Complete = !!(config.name && config.brand_name && config.agent_mode && config.identity_mode);
   const isSdrMode = config.agent_mode === 'sdr_scheduler';
   // Para SDR: conta via f1/f2/f3 (derivados de qualification_fields ao salvar)
@@ -78,7 +73,6 @@ function PainelResumo({
     ? config.f1_questions.length + config.f2_questions.length + config.f3_questions.length
     : config.qualification_fields.filter(f => f.mode !== 'off').length;
   const layer2Progress  = Math.min(100, Math.round((layer2Questions / 8) * 100));
-  const layer3Items     = [optoutOk, lgpdOk, reatOk, config.media_fallback].filter(Boolean).length;
   const followupAutoOn  = config.followup_auto_trigger_enabled || config.followup_checkin_auto_trigger_enabled;
 
   return (
@@ -91,16 +85,6 @@ function PainelResumo({
             {saving ? 'Salvando…' : 'Publicar alterações'}
           </button>
           <button className="o-btn" onClick={onDiscard}>Descartar</button>
-        </div>
-      )}
-
-      {criticals > 0 && (
-        <div className="o-alert o-alert-danger" style={{ marginBottom: 20 }}>
-          <span style={{ flexShrink: 0 }}>⚠</span>
-          <span>
-            <strong>{criticals} itens críticos</strong> na Camada 3 sem configuração.
-            Opt-out não configurado — leads que pedem para parar continuam sendo contactados.
-          </span>
         </div>
       )}
 
@@ -180,20 +164,12 @@ function PainelResumo({
         <span className="font-mono-orion" style={{ fontSize: 9, letterSpacing: '2.5px', textTransform: 'uppercase', color: 'var(--o-sub)' }}>
           Camada 3 — Pipeline e comportamento
         </span>
-        <span className="font-mono-orion" style={{ fontSize: 8, color: criticals > 0 ? 'var(--o-hot)' : 'var(--o-dim)', border: `1px solid ${criticals > 0 ? 'var(--o-hot-b)' : 'var(--o-b1)'}`, padding: '1px 6px', borderRadius: 2 }}>
-          {layer3Items} / 4 · {criticals > 0 ? `${criticals} críticos` : 'OK'}
+        <span className="font-mono-orion" style={{ fontSize: 8, color: 'var(--o-dim)', border: '1px solid var(--o-b1)', padding: '1px 6px', borderRadius: 2 }}>
+          {config.media_fallback ? 'Completa' : 'Incompleta'}
         </span>
       </div>
-      {criticals > 0 && (
-        <div className="o-alert o-alert-danger" style={{ marginBottom: 8 }}>
-          <span style={{ flexShrink: 0 }}>⚠</span>
-          <span>Opt-out não configurado — risco de ban do número. LGPD é lei brasileira, obrigatório.</span>
-        </div>
-      )}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 14 }}>
-        <SummaryCard label="Opt-out"         value={optoutOk ? `${config.opt_out_keywords.length} palavras` : 'Não configurado'} status={optoutOk ? 'ok' : 'miss'} onClick={() => onNavigate('c3')} />
-        <SummaryCard label="LGPD"            value={LGPD_LABELS[config.lgpd_mode] || 'Não configurado'}                         status={lgpdOk ? 'ok' : 'miss'}   onClick={() => onNavigate('c3')} />
-        <SummaryCard label="Reativação"      value={REATIVACAO_LABELS[config.reactivation_mode] || 'Não configurado'}           status={reatOk ? 'ok' : 'miss'}   onClick={() => onNavigate('c3')} />
+        <SummaryCard label="Opt-out"         value="Automático"                                                                 status="ok"                       onClick={() => onNavigate('c3')} />
         <SummaryCard label="Mídia inválida"  value={MEDIA_FALLBACK_LABELS[config.media_fallback] || '—'}                         status="ok"                       onClick={() => onNavigate('c3')} />
       </div>
 
@@ -361,16 +337,8 @@ function PainelCamada3({ config, onUpdate, onBack, onSave, saving, dirty, phoneN
   onBack: () => void; onSave: () => void; saving: boolean; dirty: boolean;
   phoneNumber?: string | null;
 }) {
-  const criticals = [!config.opt_out_keywords.length, !config.lgpd_mode, !config.reactivation_mode].filter(Boolean).length;
-
   return (
     <div className="o-panel o-fade-in">
-      {criticals > 0 && (
-        <div className="o-alert o-alert-danger" style={{ marginBottom: 12 }}>
-          <span style={{ flexShrink: 0 }}>⚠</span>
-          <span>{criticals} configurações críticas ausentes. Opt-out: risco de ban do número. LGPD: exigência legal.</span>
-        </div>
-      )}
       {dirty && (
         <div className="o-draft-banner">
           <span>●</span>
@@ -471,10 +439,7 @@ export default function AiProfile() {
     { id: 'overview', label: 'Resumo' },
     { id: 'c1',       label: '① Identidade' },
     { id: 'c2',       label: '② Qualificação' },
-    {
-      id: 'c3', label: '③ Pipeline',
-      badge: [!config.opt_out_keywords.length, !config.lgpd_mode, !config.reactivation_mode].filter(Boolean).length || undefined,
-    },
+    { id: 'c3',       label: '③ Pipeline' },
     {
       id: 'c4', label: '④ Conhecimento',
       badge: knowledgeSummary && knowledgeSummary.criticalFilled < knowledgeSummary.criticalTotal

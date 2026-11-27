@@ -497,6 +497,7 @@ export type AppNotification = {
   id: number;
   lead_id: number | null;
   type: string;
+  body?: string | null;
   created_at: string;
   companyName?: string | null;
   contactName?: string | null;
@@ -702,9 +703,15 @@ export const api = {
 
   setLeadBotDisabled: async (
     leadId: string | number,
-    payload: { disabled: boolean; reason?: string }
+    payload: { disabled: boolean; reason?: string; revoke_opt_out?: boolean }
   ) => {
     return apiClient.post(`/leads/${leadId}/bot-disabled`, payload);
+  },
+
+  getLeadOptOut: async (
+    leadId: string | number
+  ): Promise<{ opted_out: boolean; since: string | null }> => {
+    return apiClient.get(`/leads/${leadId}/opt-out`);
   },
 
   getBotPauseStatus: async (): Promise<{ is_paused: boolean; paused_at: string | null }> => {

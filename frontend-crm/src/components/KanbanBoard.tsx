@@ -133,7 +133,9 @@ export function KanbanBoard({ onDashboard }: KanbanBoardProps) {
   // única conta = um único ai_profile, então basta buscar agent_mode uma vez aqui, não
   // por card. Reaproveita a mesma chamada a getAiProfileMe() já feita para agent_type.
   const [phaseSequence, setPhaseSequence] = useState<SalesFlowPhaseId[]>([]);
-  const { notifiedLeadIds } = useNotifications();
+  const { alertsByLeadId, markRead } = useNotifications();
+  // Cartão aberto a partir de um aviso: mostra a conversa no topo
+  const [showConversation, setShowConversation] = useState(false);
   const isMobile = useIsMobile();
   const isPortrait = useIsPortrait();
   const stackVertical = isMobile && isPortrait;
@@ -435,9 +437,16 @@ export function KanbanBoard({ onDashboard }: KanbanBoardProps) {
   const handleOpenCard = (leadId: string) => {
     const lead = findLead(leadId);
     if (lead) {
+      setShowConversation(false);
       setSelectedLead(lead);
       setIsLeadDialogOpen(true);
     }
+  };
+
+  const handleOpenAlert = (leadId: string, notificationIds: number[]) => {
+    handleOpenCard(leadId);
+    setShowConversation(true);
+    notificationIds.forEach((id) => markRead(id));
   };
 
   const handleUpdateLead = (leadId: string, updates: Partial<Lead>) => {
@@ -458,6 +467,7 @@ export function KanbanBoard({ onDashboard }: KanbanBoardProps) {
       const leadFromState = findLead(result.existingLeadId);
       const leadToOpen = leadFromState || result.existingLead || null;
       if (leadToOpen) {
+        setShowConversation(false);
         setSelectedLead(leadToOpen);
         setIsLeadDialogOpen(true);
       }
@@ -567,7 +577,8 @@ export function KanbanBoard({ onDashboard }: KanbanBoardProps) {
                 onCancelMeeting={handleCancelMeeting}
                 onOpenCard={handleOpenCard}
                 onDeleteLead={handleDeleteLead}
-                notifiedLeadIds={notifiedLeadIds}
+                alertsByLeadId={alertsByLeadId}
+                onOpenAlert={handleOpenAlert}
                 phaseSequence={phaseSequence}
                 fullWidth={stackVertical}
                 collapsible={stackVertical}
@@ -590,7 +601,8 @@ export function KanbanBoard({ onDashboard }: KanbanBoardProps) {
                   onCancelMeeting={handleCancelMeeting}
                   onOpenCard={handleOpenCard}
                   onDeleteLead={handleDeleteLead}
-                  notifiedLeadIds={notifiedLeadIds}
+                  alertsByLeadId={alertsByLeadId}
+                  onOpenAlert={handleOpenAlert}
                   phaseSequence={phaseSequence}
                   fullWidth={stackVertical}
                   collapsible={stackVertical}
@@ -614,6 +626,7 @@ export function KanbanBoard({ onDashboard }: KanbanBoardProps) {
         onClose={() => setIsLeadDialogOpen(false)}
         onUpdateLead={handleUpdateLead}
         onDeleteLead={handleDeleteLead}
+        showConversation={showConversation}
       />
 
       <ScheduleAppointmentDialog

@@ -69,6 +69,8 @@ class QualificationPatchPayload(BaseModel):
 class BotDisabledUpdate(BaseModel):
     disabled: bool
     reason: Optional[str] = None
+    # Confirmação do dono ao reativar quem pediu para parar (o ecrã mostra o alerta antes)
+    revoke_opt_out: bool = False
 
 
 class BotResumeModePayload(BaseModel):

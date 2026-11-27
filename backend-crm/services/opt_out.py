@@ -88,6 +88,18 @@ def is_opted_out(conn: sqlite3.Connection, user_id: int, phone: Optional[str]) -
     return bool(_active_ids(conn, user_id, phone))
 
 
+def opted_out_since(conn: sqlite3.Connection, user_id: int, phone: Optional[str]) -> Optional[str]:
+    """Data (UTC) do pedido de paragem em vigor mais antigo do número, ou None."""
+    ids = _active_ids(conn, user_id, phone)
+    if not ids:
+        return None
+    placeholders = ",".join("?" for _ in ids)
+    row = conn.execute(
+        f"SELECT MIN(created_at) FROM contact_opt_outs WHERE id IN ({placeholders})", ids
+    ).fetchone()
+    return str(row[0])
+
+
 def can_send_automatically(
     conn: sqlite3.Connection, user_id: int, phone: Optional[str], *, lead_id: Optional[int] = None
 ) -> bool:

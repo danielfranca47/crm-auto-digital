@@ -135,6 +135,52 @@ CRM local a correr com o cliente HTTP do executor: tarefas fechadas, permissão 
 `opted_out`. Nenhum WhatsApp enviado.
 **Para validar:** Cenários P2 e C2.
 
+### Fase 4 — Ecrã
+
+| Arquivo | O que muda |
+|---|---|
+| `backend-crm/services/owner_notifications.py` | Aviso de transferência (`handoff_requested` ou `handoff_other`), reabertura do aviso num pedido novo, marcar como lido |
+| `backend-crm/services/opt_out.py`, `opt_out_actions.py` | Data do pedido em vigor; revogação a partir do cartão |
+| `backend-crm/routes/executor.py` | O registo de transferência cria o aviso |
+| `backend-crm/routes/leads.py`, `models.py` | `GET /api/leads/{id}/opt-out`; `bot-disabled` exige `revoke_opt_out` para reativar quem pediu para parar (senão `409`) |
+| `backend-crm/routes/notifications.py` | Devolve o texto do aviso |
+| `backend-crm/tests/test_opt_out_screen.py` | Novo (10 testes) |
+| `frontend-crm/src/hooks/useNotifications.ts`, `components/LeadCard.tsx`, `KanbanColumn.tsx`, `KanbanBoard.tsx` | Etiqueta por motivo; clique abre a conversa e dá o aviso como visto |
+| `frontend-crm/src/components/LeadConversation.tsx` | Novo: conversa de WhatsApp no topo do cartão |
+| `frontend-crm/src/components/LeadCardDialog.tsx` | Alerta ao reativar quem pediu para parar; bloqueio visível mesmo com o bot ligado |
+| `frontend-crm/src/components/agente/CamadaPipeline.tsx` | Cartão de opt-out só de leitura; saem LGPD, limite diário, intervalo entre mensagens e reativação |
+| `frontend-crm/src/pages/AiProfile.tsx`, `components/Dashboard.tsx` | Saem os avisos "críticos" de opt-out, LGPD e reativação |
+| `docs/architecture/agents.md`, `webhooks.md` | Opt-out, reativação e avisos ao dono |
+
+Decisões tomadas durante a fase:
+- Transferência por falha da IA ou por serviço fora da tabela aparece como "A IA passou a conversa para
+  você": dizer que o contacto pediu uma pessoa seria falso.
+- Os outros avisos que já existiam (ex.: sinal de compra) passam a um sino que abre a conversa; antes
+  diziam "Lead respondeu ao follow-up".
+- O Dashboard mostrava os mesmos três itens "críticos" do Resumo e foi corrigido junto.
+- Os valores dos campos escondidos continuam guardados; nada é apagado.
+
+### Commits Fase 4
+
+| # | Commit | O que foi implementado |
+|---|---|---|
+
+### Relatório da Fase 4 — o que mudou na prática
+
+**Antes:** qualquer aviso aparecia no cartão como "Lead respondeu ao follow-up"; a transferência não
+avisava ninguém; reativar o bot não anulava o pedido de paragem; o ecrã oferecia opções sem efeito.
+**Agora:** o cartão diz o motivo (pediu para parar, voltou a escrever, pediu uma pessoa) e o clique abre a
+conversa. Reativar quem pediu para parar mostra um alerta com confirmação e só depois volta a permitir
+envios. O opt-out passou a texto explicativo e saíram LGPD, limites de envio e reativação. O aviso de
+follow-up continua como estava.
+**Testes:** CRM 346 a passar (eram 336). Tipos do ecrã: os mesmos 66 erros do ramo principal, nenhum novo.
+Cenário P4 feito no browser em ambiente local, com cópia das bases, conta e contactos de teste e sem
+chaves reais (nenhum WhatsApp enviado). Publicar o perfil no ecrã manteve os 14 valores escondidos.
+**Capturas** (só nesta pasta de trabalho, não entram no git): `.claude/agentes/prints/p4-1-avisos-no-cartao.png`,
+`p4-2-alerta-ao-reativar.png`, `p4-3-camada-3-opt-out.png`.
+**Por fazer:** o executor não correu neste teste; o aviso de transferência foi criado chamando a mesma rota
+que ele usa. Faltam P2, fase 5, C1 e C2.
+
 ---
 
 ## Os lembretes de marcação nunca são enviados (verificado em 27/11/2026)
@@ -188,8 +234,11 @@ descreve um envio que não acontece.
 - [x] Com pausa global ou bot já desligado: regista e avisa, sem confirmação (27/11/2026: testes automáticos)
 
 ### Cenário P4 — Ecrã (ambiente local)
-- [ ] O cartão do contacto mostra o motivo do aviso
-- [ ] Reativar pede confirmação e volta a permitir envios
+- [x] O cartão do contacto mostra o motivo do aviso (27/11/2026: browser local, os três motivos; um só
+  aviso de transferência após dois registos; o clique abre a conversa)
+- [x] Reativar pede confirmação e volta a permitir envios (27/11/2026: browser local; cancelar não muda
+  nada; depois de confirmar, envio permitido e mensagem recebida aceite para resposta; um "STOP" novo volta
+  a bloquear e a avisar)
 
 ### Cenário C1 — Produção (antes de publicar, só leitura)
 - [ ] Há quem use a prospeção em massa do agent-local, e com "Registar no CRM" desligado?
@@ -204,3 +253,9 @@ descreve um envio que não acontece.
 - Formulações livres ("deixem-me em paz") ficam para `fix/travoes-handoff` (sinal da IA).
 - Pedidos parciais ("não quero mensagens de promoção, só o lembrete") não são tratados.
 - O email de prospeção (`enqueue_email_jobs`) não consulta o registo, que é por telefone.
+- A lista de avisos devolve os 50 não lidos mais recentes e o de follow-up nunca é dado como lido: numa
+  conta com muito movimento, uma etiqueta antiga pode deixar de aparecer.
+- Até à parte B2, uma transferência por engano da lista de palavras aparece como "Pediu para falar com uma
+  pessoa".
+- "Retomar todos" (pausa geral) volta a ligar o bot de quem pediu para parar; os envios continuam
+  bloqueados e o cartão mostra o bloqueio.

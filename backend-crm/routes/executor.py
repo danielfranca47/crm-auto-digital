@@ -55,6 +55,7 @@ from services.jobs_service import (
     skip_opted_out_jobs,
 )
 from services.opt_out import can_send_automatically
+from services.owner_notifications import notify_handoff
 from services.briefing_service import generate_and_send_briefing
 from services.followup_reconciler import reconcile_due_followups
 from services.followup_channel_context import resolve_followup_tick_channel_context
@@ -1237,6 +1238,11 @@ def log_handoff_requested(
             """,
             (payload.lead_id, _json_dumps(notes), payload.user_id),
         )
+        owns_lead = cur.execute(
+            "SELECT 1 FROM leads WHERE id = ? AND user_id = ?", (payload.lead_id, payload.user_id)
+        ).fetchone()
+        if owns_lead:
+            notify_handoff(conn, user_id=payload.user_id, lead_id=payload.lead_id, reason=payload.reason)
         conn.commit()
         return {"status": "ok"}
 

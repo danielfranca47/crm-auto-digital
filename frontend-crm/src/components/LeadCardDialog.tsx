@@ -37,8 +37,9 @@ import { Separator } from "./ui/separator";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
 import { useState, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ScheduleAppointmentDialog } from "./ScheduleAppointmentDialog";
+import { LeadConversation } from "./LeadConversation";
 import { AppointmentTimeLabel } from "./AppointmentTimeLabel";
 import { useLeadAppointments, useCancelAppointment } from "@/hooks/useAppointments";
 import { useBusinessTimezone } from "@/hooks/useBusinessTimezone";
@@ -52,6 +53,8 @@ interface LeadCardDialogProps {
   onClose: () => void;
   onUpdateLead?: (leadId: string, updates: Partial<Lead>) => void;
   onDeleteLead?: (leadId: string) => Promise<void>;
+  /** Mostra a conversa no topo (cartão aberto a partir de um aviso). */
+  showConversation?: boolean;
 }
 
 //TODO Estava dando erros aqui, com nomes de colunas antigas. Ajustei conforme as atuais.
@@ -229,7 +232,7 @@ function FollowUpContractSummary({ contract }: { contract: FollowUpContract }) {
 }
 
 /** Wrapper sem hooks — evita o erro de Hooks. */
-export function LeadCardDialog({ lead, isOpen, onClose, onUpdateLead, onDeleteLead }: LeadCardDialogProps) {
+export function LeadCardDialog({ lead, isOpen, onClose, onUpdateLead, onDeleteLead, showConversation }: LeadCardDialogProps) {
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
       {isOpen && lead ? (
@@ -239,6 +242,7 @@ export function LeadCardDialog({ lead, isOpen, onClose, onUpdateLead, onDeleteLe
           onClose={onClose}
           onUpdateLead={onUpdateLead}
           onDeleteLead={onDeleteLead}
+          showConversation={showConversation}
         />
       ) : null}
     </Dialog>
@@ -251,6 +255,7 @@ function LeadCardDialogBody({
   onClose,
   onUpdateLead,
   onDeleteLead,
+  showConversation,
 }: LeadCardDialogProps & { lead: Lead }) {
   const navigate = useNavigate();
   const [isEditing, setIsEditing] = useState(false);
@@ -272,6 +277,9 @@ function LeadCardDialogBody({
   const [showReactivateWarningModal, setShowReactivateWarningModal] = useState(false);
   const [disableAware, setDisableAware] = useState(false);
   const [reactivateAware, setReactivateAware] = useState(false);
+  const [showOptOutModal, setShowOptOutModal] = useState(false);
+  const [optOutAware, setOptOutAware] = useState(false);
+  const queryClient = useQueryClient();
   const [qualifFields, setQualifFields] = useState<Record<string, string>>({});
   const [aiQualFields, setAiQualFields] = useState<QualificationField[]>([]);
   const [isEditingQualif, setIsEditingQualif] = useState(false);
@@ -337,6 +345,15 @@ function LeadCardDialogBody({
       cancelled = true;
     };
   }, [lead?.id]);
+
+  // Pedido de paragem em vigor: vale mesmo que outro caminho tenha voltado a ligar o bot
+  const { data: optOut } = useQuery({
+    queryKey: ["lead-opt-out", leadId],
+    queryFn: () => api.getLeadOptOut(leadId!),
+    enabled: !!leadId,
+    refetchInterval: 15_000,
+  });
+  const isOptedOut = !!optOut?.opted_out;
 
   // Mensagens WhatsApp para histórico de follow-up
   const { data: messagesData } = useQuery({
@@ -519,16 +536,42 @@ function LeadCardDialogBody({
     }
   };
 
-  const handleReactivateBot = async () => {
-    if (currentLead.bot_disabled_reason === "manual_disable" && !showReactivateWarningModal) {
+  const handleReactivateClick = async () => {
+    try {
+      // Consulta na hora do clique: o pedido de paragem pode ter acabado de chegar
+      const status = await api.getLeadOptOut(lead.id);
+      if (status.opted_out) {
+        queryClient.setQueryData(["lead-opt-out", leadId], status);
+        setShowOptOutModal(true);
+        return;
+      }
+    } catch (error: any) {
+      toast({
+        title: "Erro ao reativar bot",
+        description: error?.message ?? "Não foi possível reativar o bot.",
+        variant: "destructive",
+      });
+      return;
+    }
+    if (currentLead.bot_disabled_reason === "manual_disable") {
       setShowReactivateWarningModal(true);
       return;
     }
+    await reactivateBot();
+  };
+
+  const reactivateBot = async (revokeOptOut = false) => {
     try {
       await api.setLeadBotDisabled(lead.id, {
         disabled: false,
         reason: "manual_reactivate",
+        revoke_opt_out: revokeOptOut,
       });
+      if (revokeOptOut) {
+        queryClient.setQueryData(["lead-opt-out", leadId], { opted_out: false, since: null });
+      }
+      void queryClient.invalidateQueries({ queryKey: ["lead-opt-out", leadId] });
+      void queryClient.invalidateQueries({ queryKey: ["notifications-unread"] });
       setEditedLead((prev) =>
         prev ? { ...prev, bot_disabled: false, bot_disabled_reason: null } : prev
       );
@@ -546,14 +589,20 @@ function LeadCardDialogBody({
     } finally {
       setShowReactivateWarningModal(false);
       setReactivateAware(false);
+      setShowOptOutModal(false);
+      setOptOutAware(false);
     }
   };
 
   const currentLead = isEditing ? editedLead! : lead;
   const botPauseReason = useMemo(() => {
+    if (isOptedOut) return "Pediu para não receber mensagens";
     if (!currentLead?.bot_disabled) return null;
     if (nextMeetingAppointment) return "Reunião agendada";
     const rawReason = (currentLead.bot_disabled_reason || "").trim();
+    // O pedido já foi anulado noutro cartão do mesmo número
+    if (rawReason === "opt_out") return "Pediu para não receber mensagens";
+    if (rawReason === "handoff_requested") return "Passado para uma pessoa";
     if (rawReason === "category_closing") return "Closing (humano assume)";
     if (rawReason === "category_disqualified") return "Desqualificado";
     if (rawReason === "category_prospect_refused") return "Prospecção recusada";
@@ -567,6 +616,7 @@ function LeadCardDialogBody({
     currentLead?.bot_disabled_reason,
     currentLead?.category,
     nextMeetingAppointment,
+    isOptedOut,
   ]);
 
   const nextScheduledAppointment = useMemo(() => {
@@ -702,15 +752,20 @@ function LeadCardDialogBody({
       </DialogHeader>
 
       <div className="space-y-6">
-        {currentLead.bot_disabled && (
+        {(currentLead.bot_disabled || isOptedOut) && (
           <div className="rounded-md border border-warning/30 bg-warning/10 p-4 space-y-2">
             <div className="flex items-center gap-2 text-warning font-medium">
               <AlertTriangle className="h-4 w-4" />
-              ⚠️ Bot pausado
+              ⚠️ {currentLead.bot_disabled ? "Bot pausado" : "Envios automáticos bloqueados"}
             </div>
             <p className="text-sm text-foreground">
               <span className="font-medium">Motivo:</span> {botPauseReason}
             </p>
+            {isOptedOut && (
+              <p className="text-sm text-muted-foreground">
+                Nenhuma mensagem automática sai para este número.
+              </p>
+            )}
             {nextMeetingAppointment && (
               <p className="text-sm text-foreground">
                 <span className="font-medium">Data:</span>{" "}
@@ -720,11 +775,13 @@ function LeadCardDialogBody({
                 />
               </p>
             )}
-            <Button size="sm" variant="outline" onClick={() => void handleReactivateBot()}>
+            <Button size="sm" variant="outline" onClick={() => void handleReactivateClick()}>
               Reativar bot
             </Button>
           </div>
         )}
+
+        {showConversation && <LeadConversation leadId={lead.id} />}
 
         {/* Informações Básicas */}
         <div className="space-y-4">
@@ -1451,6 +1508,48 @@ function LeadCardDialogBody({
         </AlertDialogContent>
       </AlertDialog>
 
+      <AlertDialog
+        open={showOptOutModal}
+        onOpenChange={(open) => {
+          setShowOptOutModal(open);
+          if (!open) setOptOutAware(false);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Este lead pediu para não receber mensagens</AlertDialogTitle>
+            <AlertDialogDescription asChild>
+              <div className="space-y-3">
+                <p>
+                  Ao reativar, o pedido é anulado: o agente volta a responder e os envios
+                  automáticos (follow-up, prospecção) voltam a ser permitidos.
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  Enviar mensagens a quem pediu para parar pode levar ao bloqueio do número pelo
+                  WhatsApp. O que foi cancelado quando o pedido chegou não é retomado.
+                </p>
+                <label className="flex items-center gap-2 cursor-pointer pt-1">
+                  <input
+                    type="checkbox"
+                    checked={optOutAware}
+                    onChange={(e) => setOptOutAware(e.target.checked)}
+                  />
+                  <span className="text-sm">
+                    Confirmo que o lead quer voltar a receber mensagens
+                  </span>
+                </label>
+              </div>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction disabled={!optOutAware} onClick={() => void reactivateBot(true)}>
+              Reativar
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
       <AlertDialog open={showReactivateWarningModal} onOpenChange={setShowReactivateWarningModal}>
         <AlertDialogContent>
           <AlertDialogHeader>
@@ -1490,7 +1589,7 @@ function LeadCardDialogBody({
             </AlertDialogCancel>
             <AlertDialogAction
               disabled={!reactivateAware}
-              onClick={() => void handleReactivateBot()}
+              onClick={() => void reactivateBot()}
             >
               Reativar mesmo assim
             </AlertDialogAction>

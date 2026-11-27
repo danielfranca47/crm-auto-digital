@@ -4,6 +4,7 @@ import { useDroppable } from "@dnd-kit/core";
 import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import type { SalesFlowPhaseId } from "@/types/agente";
 import { ChevronDown, ChevronRight } from "lucide-react";
+import type { LeadAlerts } from "@/hooks/useNotifications";
 
 interface KanbanColumnProps {
   column: KanbanColumnType;
@@ -16,7 +17,8 @@ interface KanbanColumnProps {
   onCancelMeeting: (lead: Lead) => void;
   onOpenCard: (leadId: string) => void;
   onDeleteLead: (leadId: string) => Promise<void>;
-  notifiedLeadIds?: Set<string>;
+  alertsByLeadId?: Map<string, LeadAlerts>;
+  onOpenAlert: (leadId: string, notificationIds: number[]) => void;
   phaseSequence?: SalesFlowPhaseId[];
   fullWidth?: boolean;
   collapsible?: boolean;
@@ -35,7 +37,8 @@ export function KanbanColumn({
   onCancelMeeting,
   onOpenCard,
   onDeleteLead,
-  notifiedLeadIds,
+  alertsByLeadId,
+  onOpenAlert,
   phaseSequence,
   fullWidth,
   collapsible,
@@ -93,7 +96,8 @@ export function KanbanColumn({
                 onCancelMeeting={onCancelMeeting}
                 onOpenCard={onOpenCard}
                 onDeleteLead={onDeleteLead}
-                hasReplyNotification={notifiedLeadIds?.has(lead.id) ?? false}
+                notifications={alertsByLeadId?.get(lead.id)}
+                onOpenAlert={onOpenAlert}
                 phaseSequence={phaseSequence}
               />
             ))}

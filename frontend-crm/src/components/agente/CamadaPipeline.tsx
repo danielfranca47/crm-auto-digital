@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { FieldHelp } from './FieldHelp';
 import type { AgentConfig } from '@/types/agente';
-import { LGPD_LABELS, REATIVACAO_LABELS, MEDIA_FALLBACK_LABELS } from '@/types/agente';
+import { MEDIA_FALLBACK_LABELS } from '@/types/agente';
 import { buildVariableList } from '@/types/variables';
 import { VariableTextarea } from './VariableTextarea';
 
@@ -109,34 +109,6 @@ function DrawerDelayResposta({ config, onSave, onClose }: {
   );
 }
 
-// ─── Drawer: Limite diário ────────────────────────────────────
-function DrawerLimite({ value, onSave, onClose }: { value: number; onSave: (v: number) => void; onClose: () => void }) {
-  const [local, setLocal] = useState(value);
-  return (
-    <DrawerBase title="Limite diário de disparos" sub="Proteção comportamental — não é teto da Meta" onClose={onClose} onSave={() => onSave(local)}>
-      <div className="o-field">
-        <label className="o-field-label">Mensagens por dia</label>
-        <div className="o-field-hint">Envios acelerados aumentam o risco de detecção pelo WhatsApp. Recomendamos 150–300 para uso regular.</div>
-        <SliderField label="" value={local} min={50} max={500} step={50} format={v => String(v)} onChange={setLocal} />
-      </div>
-    </DrawerBase>
-  );
-}
-
-// ─── Drawer: Intervalo entre mensagens ───────────────────────
-function DrawerIntervalo({ config, onSave, onClose }: {
-  config: AgentConfig; onSave: (v: Partial<AgentConfig>) => void; onClose: () => void;
-}) {
-  const [iMin, setMin] = useState(config.interval_min);
-  const [iMax, setMax] = useState(config.interval_max);
-  return (
-    <DrawerBase title="Intervalo entre mensagens" sub="Simula comportamento humano — reduz risco de detecção" onClose={onClose} onSave={() => onSave({ interval_min: iMin, interval_max: iMax })}>
-      <SliderField label="Mínimo (segundos)" value={iMin} min={1} max={15} step={1} format={v => `${v}s`} onChange={setMin} />
-      <SliderField label="Máximo (segundos)" value={iMax} min={3} max={30} step={1} format={v => `${v}s`} onChange={setMax} />
-    </DrawerBase>
-  );
-}
-
 // ─── Drawer: Mídia inválida ───────────────────────────────────
 function DrawerMidia({ config, onSave, onClose }: {
   config: AgentConfig; onSave: (v: Partial<AgentConfig>) => void; onClose: () => void;
@@ -161,124 +133,6 @@ function DrawerMidia({ config, onSave, onClose }: {
         </div>
       )}
     </DrawerBase>
-  );
-}
-
-// ─── Modal: Opt-out ───────────────────────────────────────────
-function ModalOptOut({ config, onSave, onClose }: {
-  config: AgentConfig; onSave: (v: Partial<AgentConfig>) => void; onClose: () => void;
-}) {
-  const [keywords, setKeywords] = useState<string[]>([...config.opt_out_keywords]);
-  const [kwInput, setKwInput] = useState('');
-  const [disable, setDisable] = useState(config.opt_out_disable);
-  const [notify, setNotify] = useState(config.opt_out_notify);
-  const [confirm, setConfirm] = useState(config.opt_out_confirm);
-  const [confirmMsg, setConfirmMsg] = useState(config.opt_out_confirm_msg);
-  const optOutVariables = buildVariableList(config.custom_variables || {});
-
-  function addKw() {
-    const v = kwInput.trim().toUpperCase();
-    if (v && !keywords.includes(v)) { setKeywords(prev => [...prev, v]); }
-    setKwInput('');
-  }
-  function rmKw(kw: string) { setKeywords(prev => prev.filter(k => k !== kw)); }
-  function handleKwKeydown(e: React.KeyboardEvent) {
-    if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); addKw(); }
-  }
-
-  return (
-    <ModalBase title="Opt-out por palavra-chave" sub="Quando o lead envia estas palavras o bot para imediatamente" onClose={onClose}
-      onSave={() => onSave({ opt_out_keywords: keywords, opt_out_disable: disable, opt_out_notify: notify, opt_out_confirm: confirm, opt_out_confirm_msg: confirmMsg })}>
-
-      <div className="o-field">
-        <label className="o-field-label">Palavras-chave de cancelamento</label>
-        <div className="o-field-hint">Digite e pressione Enter ou vírgula para adicionar. A detecção ignora maiúsculas e acentos.</div>
-        <div className="o-tag-wrap" onClick={() => document.getElementById('kw-input')?.focus()}>
-          {keywords.map(kw => (
-            <span key={kw} className="o-kw-tag">
-              {kw}
-              <button onClick={() => rmKw(kw)}>×</button>
-            </span>
-          ))}
-          <input
-            id="kw-input"
-            className="o-tag-input"
-            placeholder="Adicionar palavra…"
-            value={kwInput}
-            onChange={e => setKwInput(e.target.value)}
-            onKeyDown={handleKwKeydown}
-            onBlur={addKw}
-          />
-        </div>
-      </div>
-
-      <div className="o-field">
-        <label className="o-field-label">Ações automáticas ao detectar</label>
-        <ToggleRow label="Desabilitar bot imediatamente" desc="Antes de qualquer processamento pelo LLM" value={disable} onChange={setDisable} />
-        <ToggleRow label="Registrar opt-out com timestamp" desc="Tabela lead_consents — necessário para LGPD" value={notify} onChange={setNotify} />
-        <ToggleRow label="Enviar confirmação ao lead" desc='Mensagem de "você foi removido da nossa lista"' value={confirm} onChange={setConfirm} />
-      </div>
-
-      {confirm && (
-        <div className="o-field">
-          <label className="o-field-label">Mensagem de confirmação ao lead</label>
-          <VariableTextarea value={confirmMsg} onChange={setConfirmMsg} variables={optOutVariables} />
-        </div>
-      )}
-    </ModalBase>
-  );
-}
-
-// ─── Modal: LGPD ─────────────────────────────────────────────
-function ModalLGPD({ config, onSave, onClose }: {
-  config: AgentConfig; onSave: (v: Partial<AgentConfig>) => void; onClose: () => void;
-}) {
-  const [mode, setMode] = useState(config.lgpd_mode);
-  const [msg, setMsg] = useState(config.lgpd_msg);
-  const lgpdVariables = buildVariableList(config.custom_variables || {});
-
-  return (
-    <ModalBase title="Consentimento LGPD" sub="Lei Geral de Proteção de Dados — obrigatório independente do tipo de API" onClose={onClose}
-      onSave={() => onSave({ lgpd_mode: mode, lgpd_msg: msg })}>
-      <div className="o-field">
-        <label className="o-field-label">Quando coletar consentimento</label>
-        <OptCard selected={mode === 'inbound'}  onClick={() => setMode('inbound')}  label="Inbound implícito"      desc="O lead entrou em contato — consentimento implícito registrado automaticamente." />
-        <OptCard selected={mode === 'explicit'} onClick={() => setMode('explicit')} label="Confirmação explícita"  desc="O agente envia mensagem pedindo confirmação antes de iniciar o fluxo." />
-        <OptCard selected={mode === 'outbound'} onClick={() => setMode('outbound')} label="Apenas no outbound"     desc="Coleta consentimento só quando o bot inicia o contato." />
-      </div>
-      {mode === 'explicit' && (
-        <div className="o-field">
-          <label className="o-field-label">Mensagem de opt-in explícito</label>
-          <VariableTextarea value={msg} onChange={setMsg} variables={lgpdVariables} />
-        </div>
-      )}
-    </ModalBase>
-  );
-}
-
-// ─── Modal: Reativação ────────────────────────────────────────
-function ModalReativacao({ config, onSave, onClose }: {
-  config: AgentConfig; onSave: (v: Partial<AgentConfig>) => void; onClose: () => void;
-}) {
-  const [mode, setMode] = useState(config.reactivation_mode);
-  const [msg, setMsg] = useState(config.reactivation_msg);
-  const reativacaoVariables = buildVariableList(config.custom_variables || {});
-
-  return (
-    <ModalBase title="Reativação de arquivados" sub="O que acontece quando um lead arquivado envia uma mensagem espontaneamente" onClose={onClose}
-      onSave={() => onSave({ reactivation_mode: mode, reactivation_msg: msg })}>
-      <div className="o-field">
-        <label className="o-field-label">Comportamento ao detectar retorno</label>
-        <OptCard selected={mode === 'reativar-notificar'} onClick={() => setMode('reativar-notificar')} label="Reativar e notificar operador" desc="Move para reengajamento, aciona playbook e notifica o operador imediatamente." />
-        <OptCard selected={mode === 'reiniciar'}           onClick={() => setMode('reiniciar')}          label="Reativar e reiniciar do início" desc="Move para to-prospect e reinicia o fluxo completo de qualificação." />
-        <OptCard selected={mode === 'retomar'}             onClick={() => setMode('retomar')}            label="Reativar e retomar do ponto exato" desc="Retoma do último estágio de qualificação atingido." />
-        <OptCard selected={mode === 'notificar-somente'}   onClick={() => setMode('notificar-somente')}  label="Manter arquivado e notificar" desc="O bot não responde. O operador recebe o alerta e decide manualmente." />
-      </div>
-      <div className="o-field">
-        <label className="o-field-label">Mensagem de reabertura</label>
-        <VariableTextarea value={msg} onChange={setMsg} variables={reativacaoVariables} />
-      </div>
-    </ModalBase>
   );
 }
 
@@ -383,16 +237,11 @@ function DrawerHorarioTrabalho({ config, onSave, onClose }: {
 // Componente principal
 // ─────────────────────────────────────────────────────────────
 
-type DrawerKey = 'limite' | 'intervalo' | 'midia' | 'delay_resposta' | 'horario_trabalho' | null;
-type ModalKey  = 'optout' | 'lgpd' | 'reativacao' | null;
+type DrawerKey = 'midia' | 'delay_resposta' | 'horario_trabalho' | null;
 
 export function CamadaPipeline({ config, onUpdate, phoneNumber }: CamadaPipelineProps) {
   const [drawer, setDrawer] = useState<DrawerKey>(null);
-  const [modal, setModal]   = useState<ModalKey>(null);
 
-  const optoutConfigured   = config.opt_out_keywords.length > 0;
-  const lgpdConfigured     = !!config.lgpd_mode;
-  const reatConfigured     = !!config.reactivation_mode;
   const mediaConfigured    = !!config.media_fallback;
 
   const fmtDelayFirst = (v: number) => v === 0 ? 'imediato' : v < 60 ? `${v}s` : `${Math.round(v / 60)}min`;
@@ -430,8 +279,6 @@ export function CamadaPipeline({ config, onUpdate, phoneNumber }: CamadaPipeline
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 14, marginBottom: 24 }}>
         <InfoCard label="Número conectado" value={phoneNumber ?? '—'} sub="Sessão QR via WhatsApp Web" status="ok" />
-        <EditCard label="Intervalo entre mensagens" value={`${config.interval_min}–${config.interval_max} segundos`} sub="Delay simulado de comportamento humano" onClick={() => setDrawer('intervalo')} status="ok" help="Intervalo aleatório entre mensagens consecutivas. Simula comportamento humano e reduz risco de ban pelo WhatsApp. Valores muito baixos aumentam a suspeita de automação." />
-        <EditCard label="Limite diário de disparos" value={`${config.daily_limit} mensagens/dia`} sub="Proteção comportamental" onClick={() => setDrawer('limite')} status="ok" help="Limite de disparos por dia neste número. Recomendado 150–300 para uso regular. Acima disso aumenta o risco de detecção e bloqueio pelo WhatsApp." />
         <EditCard
           label="Delay de resposta" sub="Tempo antes de responder o lead"
           value={`${bufferLabel} · 1ª msg: ${delayFirstLabel} · conversa: ${delayReplyLabel}`}
@@ -451,11 +298,6 @@ export function CamadaPipeline({ config, onUpdate, phoneNumber }: CamadaPipeline
         <span className="font-mono-orion" style={{ fontSize: 9, letterSpacing: '2.5px', textTransform: 'uppercase', color: 'var(--o-sub)' }}>
           Seção 1 · Comportamento por evento
         </span>
-        {(!optoutConfigured || !lgpdConfigured) && (
-          <span style={{ fontSize: 8, color: 'var(--o-hot)', fontFamily: '"DM Mono"', border: '1px solid var(--o-hot-b)', padding: '1px 6px', borderRadius: 2 }}>
-            {[!optoutConfigured, !lgpdConfigured].filter(Boolean).length} críticos
-          </span>
-        )}
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 14, marginBottom: 24 }}>
         <div className="o-edit-card" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 10 }}>
@@ -481,73 +323,54 @@ export function CamadaPipeline({ config, onUpdate, phoneNumber }: CamadaPipeline
           onClick={() => setDrawer('midia')} status={mediaConfigured ? 'ok' : 'warn'}
           help="O que fazer quando o lead envia mídia não processável. Áudio com 'Receber áudio' ativo é transcrito e não cai neste fluxo."
         />
-        <EditCard
-          label="Opt-out por palavra-chave" sub="STOP · PARAR · SAIR · CANCELAR"
-          value={optoutConfigured ? `${config.opt_out_keywords.length} palavras configuradas` : 'Não configurado'}
-          onClick={() => setModal('optout')} status={optoutConfigured ? 'ok' : 'miss'}
-          critical={!optoutConfigured}
-          help="Palavras que indicam que o lead quer parar de receber mensagens. Crítico: sem configuração, o bot continua contatando quem pediu para parar — risco direto de ban do número."
-        />
-        <EditCard
-          label="Consentimento LGPD" sub="Lei brasileira — obrigatório"
-          value={LGPD_LABELS[config.lgpd_mode] || 'Não configurado'}
-          onClick={() => setModal('lgpd')} status={lgpdConfigured ? 'ok' : 'miss'}
-          critical={!lgpdConfigured}
-          help="Define quando o agente coleta consentimento de uso de dados. Obrigatório por lei brasileira (LGPD). Pode ser implícito (inbound), explícito (confirmação) ou apenas no outbound."
-        />
-      </div>
-
-      {/* Seção 3: Reativação */}
-      <div className="o-section-hdr">
-        <span className="font-mono-orion" style={{ fontSize: 9, letterSpacing: '2.5px', textTransform: 'uppercase', color: 'var(--o-sub)' }}>
-          Seção 3 · Reativação e handoff
-        </span>
-        {!reatConfigured && (
-          <span style={{ fontSize: 8, color: 'var(--o-hot)', fontFamily: '"DM Mono"', border: '1px solid var(--o-hot-b)', padding: '1px 6px', borderRadius: 2 }}>
-            1 crítico
-          </span>
-        )}
-      </div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 14, marginBottom: 24 }}>
-        <EditCard
-          label="Reativação de arquivados" sub="Leads que retornam espontaneamente"
-          value={REATIVACAO_LABELS[config.reactivation_mode] || 'Não configurado'}
-          onClick={() => setModal('reativacao')} status={reatConfigured ? 'ok' : 'miss'}
-          critical={!reatConfigured}
-          help="O que acontece quando um lead arquivado envia uma mensagem espontaneamente: reativar o bot, reiniciar o fluxo, retomar do ponto exato, ou apenas notificar o operador sem responder."
-        />
+        <OptOutCard />
       </div>
 
       {/* Drawers */}
-      {drawer === 'limite'            && <DrawerLimite    value={config.daily_limit} onClose={() => setDrawer(null)} onSave={v => { onUpdate({ daily_limit: v }); setDrawer(null); }} />}
-      {drawer === 'intervalo'         && <DrawerIntervalo config={config} onClose={() => setDrawer(null)} onSave={v => { onUpdate(v); setDrawer(null); }} />}
       {drawer === 'midia'             && <DrawerMidia           config={config} onClose={() => setDrawer(null)} onSave={v => { onUpdate(v); setDrawer(null); }} />}
       {drawer === 'delay_resposta'    && <DrawerDelayResposta   config={config} onClose={() => setDrawer(null)} onSave={v => { onUpdate(v); setDrawer(null); }} />}
       {drawer === 'horario_trabalho'  && <DrawerHorarioTrabalho config={config} onClose={() => setDrawer(null)} onSave={v => { onUpdate(v); setDrawer(null); }} />}
-
-      {/* Modais */}
-      {modal === 'optout'    && <ModalOptOut    config={config} onClose={() => setModal(null)} onSave={v => { onUpdate(v); setModal(null); }} />}
-      {modal === 'lgpd'      && <ModalLGPD      config={config} onClose={() => setModal(null)} onSave={v => { onUpdate(v); setModal(null); }} />}
-      {modal === 'reativacao'&& <ModalReativacao config={config} onClose={() => setModal(null)} onSave={v => { onUpdate(v); setModal(null); }} />}
     </>
   );
 }
 
 // ─── Componentes internos ─────────────────────────────────────
 
-function EditCard({ label, value, sub, onClick, status, critical, help }: {
-  label: string; value: string; sub: string; onClick: () => void;
-  status: 'ok' | 'warn' | 'miss'; critical?: boolean; help?: string;
-}) {
-  const borderColor = critical ? 'var(--o-hot-b)' : 'var(--o-b0)';
-  const valueColor  = status === 'miss' ? 'var(--o-hot)' : status === 'warn' ? 'var(--o-warn)' : 'var(--o-text)';
+// Só leitura: a regra é fixa no CRM (services/opt_out.py) e não se configura
+function OptOutCard() {
+  const text = { fontSize: 11, color: 'var(--o-sub)', fontWeight: 300, lineHeight: 1.55, marginBottom: 8 };
   return (
-    <div className="o-edit-card" style={{ borderColor }} onClick={onClick}>
+    <div className="o-edit-card" style={{ cursor: 'default' }}>
+      <div className="font-mono-orion" style={{ fontSize: 8, letterSpacing: 2, textTransform: 'uppercase', color: 'var(--o-dim)', marginBottom: 6 }}>Pedido para parar (opt-out)</div>
+      <div style={{ fontSize: 13, color: 'var(--o-text)', marginBottom: 4 }}>Automático — não precisa configurar</div>
+      <div style={text}>
+        Quando o lead escreve “parar”, “pare”, “stop”, “sair” ou “descadastrar”, ou diz claramente que não quer
+        mais mensagens, o agente deixa de responder, o CRM para os envios automáticos para esse número e você é
+        avisado no cartão do lead. Frases vagas podem não ser reconhecidas.
+      </div>
+      <div style={text}>
+        Se o bot estava ativo, o lead recebe uma única confirmação: “Entendido! Removemos este número da nossa
+        lista e não enviaremos mais mensagens. Se quiser retomar, é só responder aqui.”
+      </div>
+      <div style={text}>
+        Só você reativa, no cartão do lead. As mensagens que você envia manualmente pelo CRM continuam saindo.
+      </div>
+    </div>
+  );
+}
+
+function EditCard({ label, value, sub, onClick, status, help }: {
+  label: string; value: string; sub: string; onClick: () => void;
+  status: 'ok' | 'warn'; help?: string;
+}) {
+  const valueColor = status === 'warn' ? 'var(--o-warn)' : 'var(--o-text)';
+  return (
+    <div className="o-edit-card" style={{ borderColor: 'var(--o-b0)' }} onClick={onClick}>
       <div className="font-mono-orion" style={{ fontSize: 8, letterSpacing: 2, textTransform: 'uppercase', color: 'var(--o-dim)', marginBottom: 6, display: 'flex', alignItems: 'center' }}>{label}{help && <FieldHelp text={help} />}</div>
       <div style={{ fontSize: 13, color: valueColor, marginBottom: 4 }}>{value}</div>
       <div style={{ fontSize: 11, color: 'var(--o-sub)', fontWeight: 300, marginBottom: 8 }}>{sub}</div>
-      <span className={`o-badge ${status === 'ok' ? 'o-badge-ok' : status === 'warn' ? 'o-badge-warn' : 'o-badge-miss'}`}>
-        {status === 'ok' ? 'Configurado' : status === 'warn' ? 'Parcial' : critical ? 'Crítico' : 'Pendente'}
+      <span className={`o-badge ${status === 'ok' ? 'o-badge-ok' : 'o-badge-warn'}`}>
+        {status === 'ok' ? 'Configurado' : 'Parcial'}
       </span>
       <span className="o-edit-arrow">›</span>
     </div>
@@ -640,28 +463,5 @@ function DrawerBase({ title, sub, onClose, onSave, children }: {
         </div>
       </div>
     </>
-  );
-}
-
-function ModalBase({ title, sub, onClose, onSave, children }: {
-  title: string; sub: string; onClose: () => void; onSave: () => void; children: React.ReactNode;
-}) {
-  return (
-    <div className="o-modal-overlay open" onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className="o-modal">
-        <div className="o-modal-header">
-          <div>
-            <div className="font-display" style={{ fontSize: 22, fontWeight: 400, color: 'var(--o-text)' }}>{title}</div>
-            <div style={{ fontSize: 12, color: 'var(--o-sub)', fontWeight: 300, marginTop: 3 }}>{sub}</div>
-          </div>
-          <button className="o-close-btn" onClick={onClose}>✕</button>
-        </div>
-        <div className="o-modal-body">{children}</div>
-        <div className="o-modal-footer">
-          <button className="o-btn o-btn-primary" onClick={onSave}>Salvar alterações</button>
-          <button className="o-btn" onClick={onClose}>Cancelar</button>
-        </div>
-      </div>
-    </div>
   );
 }
