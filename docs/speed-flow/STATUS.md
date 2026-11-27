@@ -20,10 +20,12 @@ Um ciclo = uma sessão = uma entrega verificável. Estados: `por abrir` · `em c
 | 8 | Blocos 2 e 3 do MVP: verdade e conversa natural | - | por abrir | - | análise fundamentada + consultor |
 | 9 | Documentos contra o código (77 por verificar) | - | por abrir | - | só leitura |
 
-## À espera do utilizador
+## Guardado até o utilizador autorizar
 
-| Pergunta | Desde |
+Não se volta a perguntar a cada relatório (pedido de 27/11); o resto avança sem confirmação.
+
+| Fica por fazer | Porquê espera |
 |---|---|
-| "publica": pôr no ramo principal os commits locais das skills | 26/11 |
-| Publicar A e B1, quando validadas (um "sim" por cada) | plano |
-| Corrigir os valores de antecedência do dossiê já gravados (altera dados) | plano |
+| Publicar as skills com commits locais | vai para o ramo principal e para o GitHub |
+| Publicar A e B1, depois de validadas | muda produção, envios e base de dados |
+| Corrigir os valores de antecedência do dossiê já gravados | altera dados |
