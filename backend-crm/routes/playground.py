@@ -31,6 +31,8 @@ from pydantic import BaseModel, ConfigDict, Field
 from core_client import fetch_core_ai_profile, fetch_core_ai_profile_by_id
 from services.audio_transcription import transcribe_audio_from_path
 from services.humanization import compute_reply_delay, compute_typing_ms, split_by_punctuation
+from services.opt_out import CONFIRMATION_TEXT, detect_opt_out
+from services.opt_out_actions import BOT_DISABLED_REASON
 from database import get_connection
 from security_core import CurrentUser, require_crm_access
 from services.ai_orchestrator.orchestrator import build_context_bundle_for_playground
@@ -284,10 +286,36 @@ def _reset_sandbox_lead(lead_id: int, user_id: int) -> None:
             (lead_id,),
         )
         cur.execute(
-            "UPDATE leads SET category = 'qualification' WHERE id = ? AND user_id = ?",
+            "UPDATE leads SET category = 'qualification', bot_disabled = 0, bot_disabled_reason = NULL "
+            "WHERE id = ? AND user_id = ?",
             (lead_id, user_id),
         )
         conn.commit()
+
+
+def _simulate_opt_out(lead_id: int, user_id: int, message: str) -> Optional[Tuple[Optional[str], str]]:
+    """Paridade com o WhatsApp real (services/whatsapp_inbound/inbound_handler.py::_handle_opt_out).
+
+    O contacto de teste não entra no registo de opt-out: o estado fica só no próprio lead.
+    Devolve (mensagem a enviar ou None, categoria), ou None numa mensagem normal.
+    """
+    with get_connection() as conn:
+        row = conn.execute(
+            "SELECT category, bot_disabled_reason FROM leads WHERE id = ? AND user_id = ?",
+            (lead_id, user_id),
+        ).fetchone()
+        category = (row["category"] if row else None) or "qualification"
+        if row and row["bot_disabled_reason"] == BOT_DISABLED_REASON:
+            return None, category
+        if not detect_opt_out(message):
+            return None
+        conn.execute(
+            "UPDATE leads SET bot_disabled = 1, bot_disabled_reason = ? WHERE id = ? AND user_id = ?",
+            (BOT_DISABLED_REASON, lead_id, user_id),
+        )
+        conn.commit()
+    _insert_message(lead_id, CONFIRMATION_TEXT, "outbound")
+    return CONFIRMATION_TEXT, category
 
 
 def _insert_message(lead_id: int, body: str, model: str) -> None:
@@ -745,6 +773,27 @@ def playground_chat(
     if not effective_message:
         raise HTTPException(status_code=422, detail="message é obrigatório quando is_opener=False")
     _insert_message(lead_id, effective_message, "inbound")
+
+    # ── Opt-out: não chega à IA ───────────────────────────────────────────────
+    opt_out_simulation = _simulate_opt_out(lead_id, user_id, effective_message)
+    if opt_out_simulation is not None:
+        reply, category = opt_out_simulation
+        return PlaygroundChatResponse(
+            lead_id=lead_id,
+            message_to_send=reply,
+            next_action="reply" if reply else "none",
+            lead_state=LeadState(category=category),
+            decision_trace=DecisionTrace(
+                agent_mode=ai_profile.get("agent_mode"),
+                presentation_variant=ai_profile.get("presentation_variant"),
+                mother_route="opt_out",
+                effective_route="opt_out",
+                ai_profile_id=body.ai_profile_id,
+                lead_id=lead_id,
+                lead_is_sandbox=True,
+                timestamp=datetime.now(timezone.utc).isoformat(),
+            ),
+        )
 
     # ── Delay simulado (paridade com WhatsApp real) ───────────────────────────
     with get_connection() as _conn_pg:

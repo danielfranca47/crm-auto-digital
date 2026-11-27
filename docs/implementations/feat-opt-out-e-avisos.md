@@ -58,6 +58,40 @@ confirmação com texto fixo; os lembretes param; o bot não volta sozinho.
 Um número gravado sem indicativo do país é reconhecido quando é o fim do número registado (9 dígitos ou
 mais).
 
+### Commits Fase 1
+
+| # | Commit | O que foi implementado |
+|---|---|---|
+| 1 | `2f99329` | Tabela, regra e testes |
+
+### Relatório da Fase 1 — o que mudou na prática
+
+**Antes:** não havia onde guardar quem pediu para parar.
+**Agora:** o sistema reconhece o pedido e tem onde o registar; ainda não age sobre ele.
+**Para validar:** Cenário P1.
+
+### Fase 2 — Entrada das mensagens
+
+| Arquivo | O que muda |
+|---|---|
+| `backend-crm/services/whatsapp_inbound/inbound_handler.py` | `_handle_opt_out` corre antes do limite do plano, da pausa, do bot desligado e da junção; mídia de quem pediu para parar não tem resposta |
+| `backend-crm/services/opt_out_actions.py` | Novo: regista, desliga o bot, encerra follow-up, fecha tarefas, avisa o dono |
+| `backend-crm/services/owner_notifications.py` | Novo: um aviso por contacto e tipo em 12 h |
+| `backend-crm/services/jobs_service.py` | `is_automatic_contact_job`, `cancel_pending_automatic_jobs` |
+| `backend-crm/services/followup_state.py` | Motivo de paragem `opt_out` |
+| `backend-crm/routes/playground.py` | Mesmo comportamento no teste; "reiniciar" volta a ligar o bot |
+| `backend-crm/tests/test_opt_out_inbound.py` | Novo |
+
+A confirmação só é enviada quando o agente estaria a responder (sem pausa geral e sem bot desligado, ou
+em gestão de reunião). Vai por envio direto, porque a fila passa a recusar mensagens para o contacto.
+
+### Relatório da Fase 2 — o que mudou na prática
+
+**Antes:** "PARAR" era tratado como outra mensagem qualquer.
+**Agora:** o contacto recebe a confirmação uma vez, o agente cala-se, as tarefas pendentes são fechadas e o
+dono recebe um aviso. Falta bloquear envios criados depois (fase 3) e mostrar o aviso no ecrã (fase 4).
+**Para validar:** Cenários P1, P2 e P3.
+
 ---
 
 ## Checks de Validação

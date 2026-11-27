@@ -43,6 +43,9 @@ from services.whatsapp_inbound.guardrail import (
     maybe_promote_lead_on_inbound,
 )
 from services.followup_state import stop_followup_on_inbound_reply
+from services.opt_out import CONFIRMATION_TEXT, detect_opt_out, is_opted_out
+from services.opt_out_actions import apply_opt_out
+from services.owner_notifications import NOTIFY_OPT_OUT_REPLY, notify_owner
 
 
 logger = logging.getLogger(__name__)
@@ -189,6 +192,101 @@ def build_job_payload(
     }
 
 
+def _bot_would_answer(conn: sqlite3.Connection, *, user_id: int, lead_id: int) -> bool:
+    """False com a pausa geral ou o bot desligado (há um humano a tratar do contacto)."""
+    pause = conn.execute(
+        "SELECT is_paused FROM bot_global_pause_state WHERE user_id = ?", (user_id,)
+    ).fetchone()
+    if pause and int(pause["is_paused"] or 0) == 1:
+        return False
+    lead = conn.execute(
+        "SELECT bot_disabled, bot_disabled_reason FROM leads WHERE id = ?", (lead_id,)
+    ).fetchone()
+    if not lead or int(lead["bot_disabled"] or 0) != 1:
+        return True
+    if lead["bot_disabled_reason"] != "meeting_scheduled":
+        return False
+    # Depois de uma marcação o agente continua a responder, se a gestão da reunião estiver ligada
+    try:
+        ai_profile = fetch_core_ai_profile_resolve(user_id) or {}
+    except Exception as exc:
+        logger.warning("[opt_out] falha ao buscar ai_profile user_id=%s: %s", user_id, exc)
+        return True
+    return bool(ai_profile.get("meeting_management_enabled", True))
+
+
+def _handle_opt_out(
+    *,
+    user_id: int,
+    provider: str,
+    instance_id: str,
+    phone: str,
+    message_text: str,
+    external_event_id: str,
+    payload: Dict[str, Any],
+) -> Optional[Dict[str, Any]]:
+    """Pedido de paragem, ou mensagem de quem já pediu: nunca chega à IA.
+
+    Corre antes do limite do plano, da pausa geral, do bot desligado e da junção de
+    mensagens, para nenhum pedido se perder. Devolve None numa mensagem normal.
+    """
+    with get_connection() as conn:
+        opted_out = is_opted_out(conn, user_id, phone)
+        if not opted_out and not detect_opt_out(message_text):
+            return None
+        if not insert_inbound_event(
+            conn,
+            provider=provider,
+            instance_id=instance_id,
+            external_event_id=external_event_id,
+            user_id=user_id,
+        ):
+            return {"status": "duplicate", "lead_id": None, "job_id": None}
+
+        lead_id, _created = find_or_create_lead_by_phone(
+            conn, user_id=user_id, phone_norm=phone, payload=payload
+        )
+        save_inbound_message(conn, lead_id=lead_id, body=message_text, user_id=user_id)
+
+        if opted_out:
+            notify_owner(
+                conn,
+                user_id=user_id,
+                lead_id=lead_id,
+                notification_type=NOTIFY_OPT_OUT_REPLY,
+                body=f"Escreveu depois de pedir para parar: «{message_text[:200]}»",
+            )
+            conn.commit()
+            return {"status": "skipped", "lead_id": lead_id, "job_id": None, "reason": "opted_out"}
+
+        confirm = _bot_would_answer(conn, user_id=user_id, lead_id=lead_id)
+        apply_opt_out(
+            conn,
+            user_id=user_id,
+            lead_id=lead_id,
+            phone=phone,
+            source="rule",
+            message_text=message_text,
+            message_id=external_event_id,
+        )
+        conn.commit()
+
+    if confirm:
+        # Envio direto: a fila deixa de aceitar mensagens para este contacto
+        if send_whatsapp_direct(instance_id, phone, CONFIRMATION_TEXT):
+            with get_connection() as conn:
+                conn.execute(
+                    "INSERT INTO messages (lead_id, channel, subject, body, model) VALUES (?, 'whatsapp', NULL, ?, 'outbound')",
+                    (lead_id, CONFIRMATION_TEXT),
+                )
+                conn.commit()
+        else:
+            logger.warning("[opt_out] falha ao enviar a confirmação lead_id=%s user_id=%s", lead_id, user_id)
+
+    logger.info("inbound_opt_out lead_id=%s user_id=%s confirmed=%s", lead_id, user_id, confirm)
+    return {"status": "opted_out", "lead_id": lead_id, "job_id": None, "confirmed": confirm}
+
+
 def _apply_media_fallback(
     user_id: int,
     instance_id: str,
@@ -218,6 +316,23 @@ def _apply_media_fallback(
 
     if behavior == "ignorar":
         return {"status": "ignored", "reason": "media_fallback_ignore"}
+
+    with get_connection() as _conn_opt:
+        if is_opted_out(_conn_opt, user_id, phone):
+            _opt_lead = _conn_opt.execute(
+                "SELECT id FROM leads WHERE user_id = ? AND phone = ? LIMIT 1", (user_id, phone)
+            ).fetchone()
+            if _opt_lead:
+                notify_owner(
+                    _conn_opt,
+                    user_id=user_id,
+                    lead_id=int(_opt_lead["id"]),
+                    notification_type=NOTIFY_OPT_OUT_REPLY,
+                    body="Escreveu depois de pedir para parar (áudio, imagem ou outro ficheiro)",
+                )
+                _conn_opt.commit()
+            logger.info("[media_fallback] user_id=%s skip reason=opted_out", user_id)
+            return {"status": "skipped", "reason": "opted_out"}
 
     with get_connection() as _conn_pause:
         _pause_row = _conn_pause.execute(
@@ -386,6 +501,18 @@ def handle_inbound(payload: Dict[str, Any]) -> Dict[str, Any]:
     if not message_text:
         raise HTTPException(status_code=400, detail="message_text vazio após processamento de mídia")
     # ──────────────────────────────────────────────────────────────────────────
+
+    opt_out_result = _handle_opt_out(
+        user_id=user_id,
+        provider=provider,
+        instance_id=parsed.instance_id,
+        phone=phone_norm,
+        message_text=message_text,
+        external_event_id=external_event_id,
+        payload=payload,
+    )
+    if opt_out_result is not None:
+        return opt_out_result
 
     received_at = parsed.timestamp or datetime.utcnow().isoformat()
     received_iso = str(received_at).replace(" ", "T")

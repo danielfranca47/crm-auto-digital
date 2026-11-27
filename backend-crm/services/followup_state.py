@@ -10,6 +10,7 @@ STOP_EXPLICIT_REJECTION = "explicit_rejection"
 STOP_HANDOFF_HUMAN = "handoff_human"
 STOP_MAX_ATTEMPTS_REACHED = "max_attempts_reached"
 STOP_MANUAL_CANCEL = "manual_cancel"
+STOP_OPT_OUT = "opt_out"
 
 _FOLLOWUP_SEND_NEXT_SCHEDULE = {
     "sdr_scheduler": {

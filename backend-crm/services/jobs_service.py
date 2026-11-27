@@ -605,6 +605,51 @@ def cancel_pending_appointment_jobs(conn: sqlite3.Connection, appointment_id: in
     return cancelled
 
 
+# Tipos que acabam numa mensagem automática para o contacto
+_AUTOMATIC_CONTACT_JOB_TYPES = {
+    TYPE_WHATSAPP_SEND,
+    TYPE_WHATSAPP_INBOUND,
+    TYPE_WHATSAPP_FOLLOWUP_TICK,
+    TYPE_WHATSAPP_FOLLOWUP_PREGENERATE,
+    TYPE_WHATSAPP_APPOINTMENT_REMINDER,
+    TYPE_WHATSAPP_PREAGENDAMENTO_CHECKIN,
+}
+
+
+def is_automatic_contact_job(job_type: str, payload: Optional[Dict[str, Any]]) -> bool:
+    """True se a tarefa envia uma mensagem automática ao contacto.
+
+    Ficam de fora o dossiê para o operador (`briefing`) e o que o dono manda à mão.
+    """
+    if normalize_job_type(job_type) not in _AUTOMATIC_CONTACT_JOB_TYPES:
+        return False
+    payload = payload or {}
+    return not payload.get("briefing") and payload.get("source") != "followup_send_now"
+
+
+def cancel_pending_automatic_jobs(conn: sqlite3.Connection, *, user_id: int, lead_id: int) -> int:
+    """Fecha como ignoradas as tarefas automáticas pendentes de um contacto (não faz commit)."""
+    rows = conn.execute(
+        "SELECT id, type, payload FROM jobs WHERE user_id = ? AND status = ?",
+        (user_id, JOB_STATUS_PENDING),
+    ).fetchall()
+    skip_result = json.dumps({"skipped": True, "reason": "opt_out"})
+    cancelled = 0
+    for row in rows:
+        try:
+            payload = json.loads(row["payload"] or "{}")
+        except (TypeError, ValueError):
+            continue
+        if payload.get("lead_id") != lead_id or not is_automatic_contact_job(row["type"], payload):
+            continue
+        conn.execute(
+            "UPDATE jobs SET status = ?, result = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND status = ?",
+            (JOB_STATUS_COMPLETED, skip_result, row["id"], JOB_STATUS_PENDING),
+        )
+        cancelled += 1
+    return cancelled
+
+
 _REMINDER_DEFAULTS_BY_TEMPLATE: Dict[str, List[int]] = {
     "hybrid_scheduler": [-1440, -120],  # Agent 3: -24h, -2h
 }
