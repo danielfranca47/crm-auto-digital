@@ -61,31 +61,16 @@ atualizações estão só em commits locais de `claude/intelligent-bell-270199` 
 frontend sem erros novos. Falta: Cenário P2 (ecrã local), C1 (contar em produção valores 1-24), "sim",
 publicar, C2. Ficheiro: `docs/implementations/fix-dossie-antecedencia.md`.
 
-**B1 · `feat/opt-out-e-avisos`** (`2f99329` fase 1, `c5e2813` fase 2): registo, regra, entrada das
-mensagens e Playground; 319 testes do CRM passam. Ficheiro:
-`docs/implementations/feat-opt-out-e-avisos.md` (falta registar o hash e o relatório depois da fase 3).
+**B1 · `feat/opt-out-e-avisos`** (`2f99329` fase 1, `c5e2813` fase 2, `dec7f3b` fase 3): registo, regra,
+entrada das mensagens, Playground e bloqueio dos envios automáticos; CRM 336 testes a passar, executor 557
+(2 falhas anteriores). CRM e executor publicam-se juntos. Falta fase 4 (ecrã), P2, fase 5, C1 e C2.
+Ficheiro: `docs/implementations/feat-opt-out-e-avisos.md`.
 
-### Fase 3 de B1: análise feita, sem código
-- **Ponto central do envio principal:** `backend-crm/routes/executor.py` `register_outbound`
-  (`/whatsapp/outbound`, ~1306). O executor só envia com `status` `reserved`/`reserved_exists`
-  (`runners/whatsapp.py:970`); outro estado (ex.: `opted_out`) conclui sem enviar.
-- **Envios que não passam por aí:** `runners/whatsapp.py:823` (correção de conflito de marcação) e `:882`
-  (ações do Fluxo de Venda com `suppress_llm_response`). Precisam de verificação própria.
-- **Fila:** uma função única (ex.: `skip_opted_out_jobs`) chamada em `get_next_job_internal`
-  (`routes/executor.py:153`) e em `jobs_service.fetch_next_job`, que feche como ignoradas as tarefas de
-  `is_automatic_contact_job` cujo destino está em opt-out.
-- **Prospeção:** `jobs_service.enqueue_whatsapp_jobs` salta com motivo `opt_out` (o select do lead tem de
-  trazer `user_id`).
-- Passam: dossiê para o operador e envios manuais do dono (`source=followup_send_now`; confirmar o payload
-  de `routes/agents.py` `/jobs/manual-whatsapp`).
-
-### Hipótese grave por verificar (antes de mais)
-O caminho do **lembrete de marcação** (`runners/whatsapp.py:496-600`) só chama
-`register_whatsapp_outbound` e `complete_job`; não vi nenhuma chamada de envio, e as únicas no executor
-estão em 363, 383, 823, 1056, 1161 e 1216. **Pode ser que os lembretes nunca sejam enviados.** Confirmar
-(quem envia os `outbound_events` `reserved`? `git log -S` sobre a função; só leitura em produção:
-contagem de lembretes com `outbound_events.status='sent'`). Se confirmar, é um gap novo e fora do plano:
-registar e levar ao consultor, sem corrigir dentro da fase 3.
+### Lembretes de marcação: nunca são enviados (confirmado a 27/11)
+Gap novo, fora do plano, sem correção. Prova na secção própria do ficheiro de B1. Ligado a ele, por
+confirmar: lembretes, follow-ups e check-ins podem ir para o número do próprio negócio
+(`services/followup_channel_context.py` devolve o `phone_e164` da ligação). Depois de confirmar, levar os
+dois ao consultor e acrescentar à planilha.
 
 ## Depois de B1
 B2 (transferência para humano) e C (texto por preencher) têm plano próprio. Antes de B2: fechar
