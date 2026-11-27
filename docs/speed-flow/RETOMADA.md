@@ -66,14 +66,14 @@ entrada das mensagens, Playground e bloqueio dos envios automáticos; CRM 336 te
 (2 falhas anteriores). CRM e executor publicam-se juntos. Falta fase 4 (ecrã), P2, fase 5, C1 e C2.
 Ficheiro: `docs/implementations/feat-opt-out-e-avisos.md`.
 
-### Lembretes de marcação: nunca são enviados (confirmado a 27/11)
-Gap novo, fora do plano, sem correção. Prova na secção própria do ficheiro de B1. Ligado a ele, por
-confirmar: lembretes, follow-ups e check-ins podem ir para o número do próprio negócio
-(`services/followup_channel_context.py` devolve o `phone_e164` da ligação). Depois de confirmar, levar os
-dois ao consultor e acrescentar à planilha.
+Fase 4 feita (`7b0f18e`): CRM 346 testes. Números acima atualizados pelo `STATUS.md`.
 
-## Depois de B1
-B2 (transferência para humano) e C (texto por preencher) têm plano próprio. Antes de B2: fechar
-`fix-data-dia-semana-agendamento`, `fix-duracao-conhecida-nao-gravada` e `fix-horario-livre-recusado`.
-Fica também: AI Profile + Fluxo de Venda (gaps G02-G15), blocos 2 e 3 do MVP (G18-G27) e 77 documentos
-por verificar.
+### Gaps novos de envios e agenda (G35-G39, 27/11)
+Lembrete e dossiê nunca são enviados, hora em UTC, destino errado latente e envios do Fluxo de Venda por
+verificar. Provas, ordem nova e âmbito: `$P\02-gaps\decisao-02-envios-agenda.md`. Planilha mais recente:
+`$P\02-gaps\gaps-crm-auto-digital-v4.xlsx`.
+
+## Ordem seguinte
+A do `STATUS.md` (decisão 02). Cada ramo novo tem plano próprio antes de código. Antes do resto de B2:
+fechar `fix-data-dia-semana-agendamento`, `fix-duracao-conhecida-nao-gravada` e
+`fix-horario-livre-recusado`.
