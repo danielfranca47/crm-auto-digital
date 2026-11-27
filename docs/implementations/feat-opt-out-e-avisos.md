@@ -114,6 +114,12 @@ dono recebe um aviso. Falta bloquear envios criados depois (fase 3) e mostrar o 
 Sem resposta do CRM, o executor não envia (mesmo critério do plano para o agente local).
 As tarefas agendadas para mais tarde só são fechadas na hora delas.
 
+### Commits Fase 3
+
+| # | Commit | O que foi implementado |
+|---|---|---|
+| 1 | `dec7f3b` | Bloqueio na fila, na reserva de envio, no executor e na prospeção |
+
 ### Relatório da Fase 3 — o que mudou na prática
 
 **Antes:** quem pedia para parar deixava de receber respostas, mas uma mensagem criada depois (prospeção,
