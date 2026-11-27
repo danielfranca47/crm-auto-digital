@@ -84,10 +84,16 @@ export function KanbanBoard({ onDashboard }: KanbanBoardProps) {
 
   const handleConfirmResume = async (mode: "previously_paused" | "all") => {
     try {
-      const count = await resumeAllBots(mode);
+      const { resumed, skippedOptOut } = await resumeAllBots(mode);
+      const skippedText =
+        skippedOptOut === 1
+          ? " 1 contato com pedido para parar não foi retomado."
+          : skippedOptOut > 1
+            ? ` ${skippedOptOut} contatos com pedido para parar não foram retomados.`
+            : "";
       toast({
         title: "Bot retomado",
-        description: `${count} lead(s) voltaram a receber respostas automáticas.`,
+        description: `${resumed} lead(s) voltaram a receber respostas automáticas.${skippedText}`,
       });
     } catch (error: any) {
       toast({

@@ -59,7 +59,15 @@ O botão de retomar abre um popup (`BotPauseResumeDialog.tsx`) com 2 opções:
 | `previously_paused` | Reativa só os leads com `bot_disabled_reason = 'global_pause'` |
 | `all` | Reativa todos os leads com `bot_disabled = 1` fora das categorias estruturalmente inativas — inclui leads pausados manualmente ou por regra de negócio (ex.: `category_closing`) |
 
-Em ambos os modos, `bot_global_pause_state.is_paused` volta a `0` ao final.
+Em ambos os modos:
+
+- Leads cujo telefone tem um pedido de paragem em vigor (`services/opt_out.py::is_opted_out`) não são
+  ligados nem alterados: só voltam pelo botão "Reativar bot" do cartão (ver
+  [`agents.md`](agents.md)).
+- A resposta é `{resumed_count, skipped_opt_out_count}`. O segundo conta os leads com pedido de paragem
+  que continuam com o bot desligado (fora das categorias inativas), incluindo pedidos feitos durante a
+  pausa; o aviso no ecrã mostra o número quando é maior que zero.
+- `bot_global_pause_state.is_paused` volta a `0` ao final.
 
 ---
 

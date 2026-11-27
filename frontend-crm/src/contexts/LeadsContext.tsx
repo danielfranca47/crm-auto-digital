@@ -47,7 +47,7 @@ interface LeadsContextType {
   botGlobalPaused: boolean;
   botGlobalPausedAt: string | null;
   pauseAllBots: () => Promise<number>;
-  resumeAllBots: (mode: 'previously_paused' | 'all') => Promise<number>;
+  resumeAllBots: (mode: 'previously_paused' | 'all') => Promise<{ resumed: number; skippedOptOut: number }>;
 }
 
 const LeadsContext = createContext<LeadsContextType | undefined>(undefined);
@@ -307,12 +307,12 @@ export function LeadsProvider({ children }: LeadsProviderProps) {
     return result.paused_count;
   };
 
-  const resumeAllBots = async (mode: 'previously_paused' | 'all'): Promise<number> => {
+  const resumeAllBots = async (mode: 'previously_paused' | 'all') => {
     const result = await api.resumeAllBots(mode);
     setBotGlobalPaused(false);
     setBotGlobalPausedAt(null);
     await reloadAllLeads();
-    return result.resumed_count;
+    return { resumed: result.resumed_count, skippedOptOut: result.skipped_opt_out_count };
   };
 
   // carregamento inicial — só em rotas privadas e se existir token (o provider envolve também

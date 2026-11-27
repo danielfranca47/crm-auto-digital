@@ -19,8 +19,10 @@ inbound_handler = importlib.util.module_from_spec(spec)
 sys.modules[spec.name] = inbound_handler
 spec.loader.exec_module(inbound_handler)
 
-from routes import playground
-from services.opt_out import CONFIRMATION_TEXT, is_opted_out
+from models import BotResumeModePayload
+from routes import bot_pause, playground
+from security_core import CurrentUser
+from services.opt_out import CONFIRMATION_TEXT, is_opted_out, register_opt_out, revoke_opt_out
 
 USER_ID = 123
 PHONE = "+351912345678"
@@ -85,6 +87,85 @@ class OptOutInboundTest(unittest.TestCase):
 
     def _pending_jobs(self):
         return self._rows("SELECT type FROM jobs WHERE status = 'pending'")
+
+    def _add_lead(self, phone, *, reason=None, category="qualification"):
+        with get_connection() as conn:
+            cur = conn.execute(
+                "INSERT INTO leads (user_id, companyName, contactName, phone, category, bot_disabled, bot_disabled_reason) "
+                "VALUES (?, 'x', 'Outro', ?, ?, ?, ?)",
+                (USER_ID, phone, category, 1 if reason else 0, reason),
+            )
+            conn.commit()
+            return cur.lastrowid
+
+    def _bot(self, lead_id):
+        row = self._rows("SELECT bot_disabled, bot_disabled_reason FROM leads WHERE id = ?", (lead_id,))[0]
+        return row["bot_disabled"], row["bot_disabled_reason"]
+
+    def _user(self):
+        return CurrentUser(id=USER_ID, email="dono@example.test", token="t", entitlements={})
+
+    def _pause(self):
+        bot_pause.pause_all_bots(current_user=self._user())
+
+    def _resume(self, mode):
+        result = bot_pause.resume_all_bots(BotResumeModePayload(mode=mode), current_user=self._user())
+        return result["resumed_count"], result["skipped_opt_out_count"]
+
+    def test_resume_all_leaves_out_who_asked_to_stop(self):
+        self._inbound("PARAR")
+        opted_out = self._lead()["id"]
+        manual = self._add_lead("+351911111111", reason="manual_disable")
+
+        self.assertEqual(self._resume("all"), (1, 1))
+        self.assertEqual(self._bot(opted_out), (1, "opt_out"))
+        self.assertEqual(self._bot(manual), (0, None))
+
+    def test_resume_counts_a_request_made_during_the_pause(self):
+        self._inbound("Olá")
+        opted_out = self._lead()["id"]
+        other = self._add_lead("+351911111111")
+        self._pause()
+        self._inbound("parar")
+
+        self.assertEqual(self._resume("previously_paused"), (1, 1))
+        self.assertEqual(self._bot(opted_out), (1, "opt_out"))
+        self.assertEqual(self._bot(other), (0, None))
+
+    def test_resume_checks_the_number_and_not_the_reason(self):
+        self._inbound("PARAR")
+        # Mesmo número noutro cartão, sem indicativo, parado só pela pausa geral
+        same_number = self._add_lead("912345678")
+        self._pause()
+
+        self.assertEqual(self._resume("previously_paused"), (0, 2))
+        self.assertEqual(self._bot(same_number), (1, "global_pause"))
+
+    def test_contact_stays_silent_after_resume_all(self):
+        self._inbound("PARAR")
+        self._resume("all")
+        self.send.reset_mock()
+
+        result = self._inbound("Qual é o horário?")
+
+        self.assertEqual(result["reason"], "opted_out")
+        self.send.assert_not_called()
+        self.assertEqual(self._pending_jobs(), [])
+        self.assertEqual(self._notifications()[-1]["type"], "opt_out_reply")
+
+    def test_resume_turns_on_a_revoked_request_and_ignores_inactive_or_foreign_ones(self):
+        self._inbound("PARAR")
+        revoked = self._lead()["id"]
+        client = self._add_lead("+351922222222", reason="opt_out", category="client-list")
+        foreign = self._add_lead("+351933333333", reason="manual_disable")
+        with get_connection() as conn:
+            revoke_opt_out(conn, user_id=USER_ID, phone=PHONE)
+            register_opt_out(conn, user_id=USER_ID, phone="+351922222222", source="rule")
+            register_opt_out(conn, user_id=USER_ID + 1, phone="+351933333333", source="rule")
+            conn.commit()
+
+        self.assertEqual(self._resume("all"), (2, 0))
+        self.assertEqual([self._bot(i)[0] for i in (revoked, foreign, client)], [0, 0, 1])
 
     def test_request_blocks_confirms_once_and_notifies(self):
         result = self._inbound("Não quero receber mais mensagens. PARAR")

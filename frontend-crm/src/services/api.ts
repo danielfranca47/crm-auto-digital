@@ -724,7 +724,7 @@ export const api = {
 
   resumeAllBots: async (
     mode: "previously_paused" | "all"
-  ): Promise<{ status: string; resumed_count: number }> => {
+  ): Promise<{ status: string; resumed_count: number; skipped_opt_out_count: number }> => {
     return apiClient.post(`/bot-pause/resume`, { mode });
   },
 

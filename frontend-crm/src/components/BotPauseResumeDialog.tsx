@@ -45,7 +45,8 @@ export function BotPauseResumeDialog({ open, onOpenChange, onConfirm }: BotPause
         <DialogHeader>
           <DialogTitle>Retomar o bot</DialogTitle>
           <DialogDescription>
-            Escolha quais leads devem voltar a receber respostas automáticas.
+            Escolha quais leads devem voltar a receber respostas automáticas. Quem pediu para não
+            receber mensagens continua desligado. Para reativar, use o cartão do contato.
           </DialogDescription>
         </DialogHeader>
 

@@ -5,6 +5,7 @@ import sqlite3
 from typing import Literal, Optional
 
 from services.lead_category_policy import BOT_STRUCTURALLY_INACTIVE_CATEGORIES
+from services.opt_out import is_opted_out
 
 GLOBAL_PAUSE_REASON = "global_pause"
 
@@ -108,28 +109,29 @@ def resume_all(
     - previously_paused: só os leads desativados pela própria pausa geral.
     - all: todos os leads desativados (manual ou por regra de negócio),
       exceto categorias estruturalmente inativas.
+
+    Em ambos os modos, quem pediu para parar continua desligado: só volta pelo cartão
+    do contacto. `skipped_opt_out_count` conta esses leads (fora das categorias inativas).
     """
     cur = conn.cursor()
 
-    if mode == "previously_paused":
-        rows = cur.execute(
-            """
-            SELECT id FROM leads
-             WHERE user_id = ? AND bot_disabled = 1 AND bot_disabled_reason = ?
-            """,
-            (user_id, GLOBAL_PAUSE_REASON),
-        ).fetchall()
-    else:
-        rows = cur.execute(
-            f"""
-            SELECT id FROM leads
-             WHERE user_id = ? AND bot_disabled = 1
-               AND lower(trim(coalesce(category, ''))) NOT IN ({_EXCLUDED_CATEGORIES_PLACEHOLDERS})
-            """,
-            (user_id, *BOT_STRUCTURALLY_INACTIVE_CATEGORIES),
-        ).fetchall()
+    disabled = cur.execute(
+        f"""
+        SELECT id, phone, bot_disabled_reason,
+               lower(trim(coalesce(category, ''))) IN ({_EXCLUDED_CATEGORIES_PLACEHOLDERS}) AS inactive
+          FROM leads
+         WHERE user_id = ? AND bot_disabled = 1
+        """,
+        (*BOT_STRUCTURALLY_INACTIVE_CATEGORIES, user_id),
+    ).fetchall()
+    opted_out = {int(r["id"]) for r in disabled if is_opted_out(conn, user_id, r["phone"])}
 
-    lead_ids = [int(r["id"]) for r in rows]
+    if mode == "previously_paused":
+        selected = [r for r in disabled if r["bot_disabled_reason"] == GLOBAL_PAUSE_REASON]
+    else:
+        selected = [r for r in disabled if not r["inactive"]]
+
+    lead_ids = [int(r["id"]) for r in selected if int(r["id"]) not in opted_out]
     if lead_ids:
         cur.executemany(
             """
@@ -145,4 +147,5 @@ def resume_all(
             _log_bot_disabled_changed(cur, lead_id=lead_id, user_id=user_id, disabled=False, reason=None)
 
     _upsert_pause_state(cur, user_id=user_id, is_paused=False)
-    return {"resumed_count": len(lead_ids)}
+    skipped = sum(1 for r in disabled if not r["inactive"] and int(r["id"]) in opted_out)
+    return {"resumed_count": len(lead_ids), "skipped_opt_out_count": skipped}

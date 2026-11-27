@@ -119,8 +119,9 @@ Passam o dossiê para o operador (`payload.briefing`) e os envios manuais do don
 contacto entra em `_AUTOMATIC_CONTACT_JOB_TYPES` (`jobs_service.py`).
 
 **Só o botão "Reativar bot" do cartão revoga o registo.** Voltar a ligar o bot por outro caminho
-(follow-up, resultado de reunião, cancelamento, pausa geral) não revoga, por isso o cartão
-consulta `GET /api/leads/{id}/opt-out` e mostra o bloqueio mesmo com o bot ligado. Reativar mostra
+(follow-up, resultado de reunião, cancelamento) não revoga, por isso o cartão
+consulta `GET /api/leads/{id}/opt-out` e mostra o bloqueio mesmo com o bot ligado. A retoma da
+pausa geral não liga quem pediu para parar ([`bot-global-pause.md`](bot-global-pause.md)). Reativar mostra
 um alerta com confirmação e chama `POST /api/leads/{id}/bot-disabled` com `revoke_opt_out=true`;
 sem esse campo a rota responde `409` e não muda nada.
 
