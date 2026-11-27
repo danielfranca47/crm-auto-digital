@@ -326,6 +326,30 @@ def ensure_notifications_table(conn: sqlite3.Connection) -> None:
     ensure_column(conn, "notifications", "body", "body TEXT")
 
 
+def ensure_contact_opt_outs_table(conn: sqlite3.Connection) -> None:
+    """Quem pediu para não receber mensagens automáticas (ver services/opt_out.py).
+
+    Chave por conta e telefone, para um contacto apagado e reimportado continuar bloqueado.
+    `revoked_at` preenchido = o dono voltou a permitir envios.
+    """
+    cur = conn.cursor()
+    cur.executescript(
+        """
+        CREATE TABLE IF NOT EXISTS contact_opt_outs (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER NOT NULL,
+            phone_digits TEXT NOT NULL,
+            source TEXT NOT NULL,
+            message_id TEXT,
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            revoked_at DATETIME
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_contact_opt_outs_user ON contact_opt_outs(user_id, revoked_at);
+        """
+    )
+
+
 def ensure_unmatched_payment_events_table(conn: sqlite3.Connection) -> None:
     """Cria tabela para eventos de pagamento sem lead vinculado (idempotente)."""
     cur = conn.cursor()
@@ -1372,6 +1396,9 @@ def init_db() -> None:
 
         # Notificações in-app
         ensure_notifications_table(conn)
+
+        # Contactos que pediram para não receber mensagens
+        ensure_contact_opt_outs_table(conn)
 
         # Eventos de pagamento sem lead vinculado (Agent 2)
         ensure_unmatched_payment_events_table(conn)
