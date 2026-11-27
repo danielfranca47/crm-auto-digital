@@ -164,6 +164,7 @@ Decisões tomadas durante a fase:
 
 | # | Commit | O que foi implementado |
 |---|---|---|
+| 1 | `7b0f18e` | Avisos no cartão, reativação, cartão de opt-out e campos escondidos |
 
 ### Relatório da Fase 4 — o que mudou na prática
 
