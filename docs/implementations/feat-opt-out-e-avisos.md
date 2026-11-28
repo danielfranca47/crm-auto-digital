@@ -200,30 +200,56 @@ A contagem do Cenário C1 não mostrou uso. Fica como limitação:
 
 ### Fase 6 — "Retomar todos" salta quem pediu para parar
 
-**Estado:** à espera do plano aprovado. Decidida pelo agente consultor a 27/11/2026 ("barato, e a limitação
-contradiz a regra de que só o dono reativa, um a um, com aviso").
+Decidida pelo agente consultor a 27/11/2026 ("barato, e a limitação contradiz a regra de que só o dono
+reativa, um a um, com aviso"). Plano aprovado a 27/11/2026.
 
 | Arquivo | O que muda |
 |---|---|
-| `backend-crm/services/bot_global_pause.py` | `resume_all` (os dois modos) não liga o bot de contactos com pedido de paragem em vigor e devolve `skipped_opt_out_count` |
-| `backend-crm/tests/test_bot_global_pause_opt_out.py` | Novo |
+| `backend-crm/services/bot_global_pause.py` | `resume_all` (os dois modos) não liga o bot de contactos com pedido de paragem em vigor, procurado pelo telefone, e devolve `skipped_opt_out_count` |
+| `backend-crm/tests/test_opt_out_inbound.py` | 5 testes novos |
 | `frontend-crm/src/services/api.ts`, `contexts/LeadsContext.tsx`, `components/KanbanBoard.tsx` | O aviso depois de retomar diz quantos ficaram de fora |
 | `frontend-crm/src/components/BotPauseResumeDialog.tsx` | A janela diz que quem pediu para parar continua desligado |
-| `docs/architecture/bot-global-pause.md` | Estado atual |
+| `docs/architecture/bot-global-pause.md`, `agents.md` | Estado atual |
+
+O número conta os contactos com pedido para parar que continuam com o bot desligado (fora de clientes,
+recusados e desqualificados), nos dois modos, incluindo quem pediu para parar durante a pausa.
+
+### Commits Fase 6
+
+| # | Commit | O que foi implementado |
+|---|---|---|
+| 1 | `c005daa` | Retoma salta quem pediu para parar e mostra quantos |
+
+### Relatório da Fase 6 — o que mudou na prática
+
+**Antes:** retomar o bot depois de uma pausa geral voltava a ligar quem tinha pedido para parar.
+**Agora:** essas pessoas continuam desligadas e o aviso diz quantas ficaram de fora. Para as ligar, só pelo
+cartão, uma a uma, com o alerta.
+**Testes:** CRM 351 a passar (eram 346). Tipos do ecrã: 66 erros, os mesmos de antes.
 
 ### Fase 7 — Playground: silêncio depois do opt-out
 
-**Estado:** à espera do plano aprovado.
-
 No P2, a mensagem a seguir ao "PARAR" dava **erro 500** em vez de ficar sem resposta (9 de 9 conversas):
-`routes/playground.py` passa `message_to_send=None` a um campo que só aceita texto. O teste automático da
+`routes/playground.py` passava `message_to_send=None` a um campo que só aceita texto. O teste automático da
 fase 2 só experimentava a função interna, não a rota. O WhatsApp real não passa por aqui.
 
 | Arquivo | O que muda |
 |---|---|
 | `backend-crm/routes/playground.py` | Resposta vazia em vez de `None` |
-| `backend-crm/tests/test_opt_out_inbound.py` | Teste pela rota do Playground |
+| `backend-crm/tests/test_opt_out_inbound.py` | Teste pela rota do Playground (falhava antes da correção) |
 | `frontend-crm/src/pages/Playground.tsx` | Sem resposta, não aparece uma bolha vazia |
+
+### Commits Fase 7
+
+| # | Commit | O que foi implementado |
+|---|---|---|
+| 1 | `c24b2e2` | Silêncio no Playground |
+
+### Relatório da Fase 7 — o que mudou na prática
+
+**Antes:** no Playground, depois de "PARAR", a mensagem seguinte dava erro.
+**Agora:** fica sem resposta, como no WhatsApp.
+**Testes:** CRM 352 a passar. Tipos do ecrã: 66 erros, os mesmos de antes.
 
 ---
 
@@ -267,9 +293,20 @@ descreve um envio que não acontece.
 - [x] Pedidos de paragem detetados; frases normais ("posso cancelar a marcação?") não (27/11/2026)
 
 ### Cenário P2 — Playground, 3 agentes
-- [ ] "PARAR" recebe a confirmação uma vez
-- [ ] A mensagem seguinte não tem resposta
-- [ ] "Qual é o horário de atendimento?" não é tratado como opt-out
+- [x] "PARAR" recebe a confirmação uma vez (27/11/2026: 9 de 9; um segundo "PARAR" não repete)
+- [x] A mensagem seguinte não tem resposta (27/11/2026: 9 de 9, depois da fase 7; antes, erro em 9 de 9)
+- [x] "Qual é o horário de atendimento?" não é tratado como opt-out (27/11/2026: 9 de 9)
+
+Por API, com o código do ramo, cópias das bases e sem ligações de WhatsApp: 3 agentes, 3 repetições em
+paralelo, conversa "horário de atendimento?" → "A que horas abrem?" → "PARAR" → "horário de atendimento?" →
+"PARAR". Os agentes 01 e 02 voltaram ao estilo de resposta ativo (o de omissão) antes de correr.
+
+**Visto no teste, fora desta implementação (não corrigido):**
+- "Qual é o horário de atendimento?" dispara a transferência para humano nos 3 agentes (9 de 9), pela
+  palavra "atendimento" (`backend-executors/app/services/fast_path.py`, `reason=keyword_handoff`). No
+  WhatsApp real o dono veria "Pediu para falar com uma pessoa". Já tem correção própria prevista.
+- "A que horas abrem?": os agentes 01 e 02 (contas fictícias) respondem com uma pergunta e não dizem o
+  horário (6 de 6); o agente 03 responde.
 
 ### Cenário P3 — Envios (ambiente local)
 - [x] Prospeção, follow-up e lembrete não saem para quem pediu para parar (27/11/2026: testes automáticos;
@@ -299,8 +336,75 @@ descreve um envio que não acontece.
 
 Decisão: a fase 5 fica como limitação e não se implementa.
 
+### Cenário P5 — "Retomar todos" e Playground no ecrã (ambiente local)
+- [x] A janela "Retomar o bot" diz que quem pediu para parar continua desligado (28/11/2026)
+- [x] Depois de "Reativar todos", o aviso mostra "2 lead(s) voltaram a receber respostas automáticas. 1
+  contato com pedido para parar não foi retomado." (28/11/2026)
+- [x] O cartão desse contacto continua "Bot pausado — Pediu para não receber mensagens" (28/11/2026)
+- [x] Playground: depois de "PARAR", a pergunta seguinte fica sem resposta, sem erro nem bolha vazia
+  (28/11/2026)
+
+Browser local, cópia das bases, conta e contactos de teste, nenhum WhatsApp enviado. Capturas (só nesta
+pasta de trabalho): `.claude/agentes/prints/p6-1-janela-retomar.jpg`, `p6-2-aviso-contagem.jpg`,
+`p6-3-cartao-bloqueado.jpg`, `p7-1-playground-silencio.jpg`.
+
+### Cenário R1 — Envio real num telemóvel de teste (antes de publicar)
+- [ ] A confirmação chega ao telemóvel e é enviada uma só vez
+- [ ] Depois do "PARAR" não chega mais nada, nem o follow-up pendente
+- [ ] "Reativar todos" deixa o contacto desligado; "Reativar bot" no cartão volta a responder
+
+Condição posta pelo agente consultor: o B1 não se publica sem este teste.
+
+**O que precisas de ter**
+- **Telemóvel A:** um WhatsApp de teste que faz de negócio. Nunca o número de um cliente.
+- **Telemóvel B:** outro número, que faz de cliente (pode ser o teu).
+- Este computador ligado.
+
+**Como começar:** abre uma conversa com o Claude e escreve:
+`prepara o Cenário R1 do opt-out (docs/implementations/feat-opt-out-e-avisos.md)`
+
+O Claude trata da parte técnica: liga o sistema neste computador com o código do ramo, com uma base de dados
+vazia (para nada antigo ser enviado a ninguém), abre um endereço público temporário para o WhatsApp entregar
+as mensagens ao computador e cria a conta de teste. Antes disso confirma que existe a chave do fornecedor de
+WhatsApp neste computador; a ligação de teste é criada nesse fornecedor.
+
+**O que fazes tu**
+1. No ecrã que o Claude abrir: "Identidade do Agente" → "Conexão". No telemóvel A: WhatsApp → Aparelhos
+   ligados → Ligar um aparelho → lê o código.
+2. No B, escreve ao A: `Olá, quero saber os preços`. Tem de chegar uma resposta (prova que o envio funciona).
+3. Diz ao Claude `já respondeu`. Ele agenda um follow-up para daqui a 5 minutos.
+4. Logo a seguir, no B: `PARAR`. Chega **uma vez**: "Entendido! Removemos este número da nossa lista e não
+   enviaremos mais mensagens. Se quiser retomar, é só responder aqui."
+5. No B: `Qual é o preço?`. Não chega nada.
+6. Espera 10 minutos. Não chega nada ao B, e o A não manda mensagem a si próprio.
+7. No ecrã: o cartão do contacto mostra o aviso. Carrega em pausar o bot (botão no topo do quadro), depois
+   em retomar → "Reativar todos". O aviso diz que 1 contato não foi retomado. No B: `Olá`. Não chega nada.
+8. No cartão: "Reativar bot" → confirma no alerta. No B: `Olá`. Volta a responder.
+9. Diz `terminei`. No telemóvel A, remove o aparelho ligado. O Claude desliga tudo.
+
+**Passa se** cada passo der o resultado escrito. Se algum falhar, não se publica.
+
 ### Cenário C2 — Produção (depois de publicar)
 - [ ] "PARAR" de um número de teste: confirmação, cartão com aviso, sem mais mensagens
+
+**Antes:** R1 passou e deste o "sim" para publicar. Publicar é juntar o ramo no principal e enviar; o CRM,
+o serviço de envio e o ecrã mudam juntos, e a tabela nova cria-se sozinha. Evita publicar em hora de muito
+movimento: enquanto o CRM reinicia, as mensagens extra (mídia, Fluxo de Venda, 2.ª bolha) não saem.
+
+**O que fazes tu**, no CRM de sempre (internet), numa conta tua de teste:
+1. "Identidade do Agente" → "Conexão": liga o telemóvel A. Não ligues nenhum número de cliente novo
+   enquanto não estiver publicada a correção do destino das mensagens de agenda.
+2. No B: `Olá`. Chega resposta.
+3. No B: `PARAR`. Chega a confirmação uma vez.
+4. No B: `Olá outra vez`. Não chega nada.
+5. No CRM: o cartão mostra "Pediu para não receber mensagens" ou "Escreveu depois de pedir para parar".
+6. No cartão: "Reativar bot" → confirma. No B: `Olá`. Volta a responder.
+7. Diz ao Claude o que viste. Se o teste acabou, remove o aparelho ligado no A, se não o quiseres manter.
+
+### Junção com o ramo principal (verificada em 28/11/2026, sem juntar nem publicar)
+- O ramo está à frente de `origin/main` (`bad536d`) e não está atrás: junta sem conflitos.
+- Também junta sem conflitos com `fix/dossie-antecedencia` (guardada).
+- A cópia deste computador do ramo `main` está 4 commits atrás do GitHub: atualizar antes de juntar.
 
 ---
 
@@ -313,5 +417,4 @@ Decisão: a fase 5 fica como limitação e não se implementa.
   conta com muito movimento, uma etiqueta antiga pode deixar de aparecer.
 - Até à parte B2, uma transferência por engano da lista de palavras aparece como "Pediu para falar com uma
   pessoa".
-- "Retomar todos" (pausa geral) volta a ligar o bot de quem pediu para parar; os envios continuam
-  bloqueados e o cartão mostra o bloqueio.
+- O envio em lote do programa local não consulta o registo (ver "Fase 5").
