@@ -14,7 +14,7 @@ Um ciclo = uma sessão = uma entrega verificável. Estados: `por abrir` · `em c
 | 2 | A: validar no ecrã e contar em produção | `fix/dossie-antecedencia` | concluído 27/11 | `local_c7460476-5e05-4887-a127-4800ee781d21` | P2 passou; C1 = 1 de 4 perfis. O dossiê nunca é enviado: A fica guardada (decisão 02) |
 | 3 | B1 fase 4: ecrã (avisos, reativar, cartão, aviso do Resumo) | `feat/opt-out-e-avisos` | concluído 27/11 | `local_a18c38f6-981d-47cf-8da1-f0b0339f3d79` | `7b0f18e`; repetido pela orquestradora: CRM 346, tipos 66 (iguais ao ramo principal), capturas vistas |
 | 4 | B1 fecho: "Retomar todos" salta quem pediu para parar; Playground nos 3 agentes; contagem da prospeção em massa | `feat/opt-out-e-avisos` | à espera do utilizador | `local_9483d003-da40-4bb7-abcf-9e50c5159e56` | `db009e8`; repetido pela orquestradora: CRM 352, executor 557 (2 falhas antigas), tipos 66. Playground 9/9. Fase 5 não feita (sem uso). **Falta o Cenário R1 (envio real, dois telemóveis) e o "sim" para publicar** |
-| 5 | Inventário dos envios (só leitura) + 3 contagens da decisão 02 | - | à espera do utilizador | cartão (28/11) | pode correr enquanto o R1 espera; primeira parte da análise do Fluxo de Venda |
+| 5 | Inventário dos envios (só leitura) + 3 contagens da decisão 02 | - | concluído 28/11 | `local_0b435784-3e48-4afb-9beb-daa9e04ea382` | [inventário](02-gaps/inventario-envios.md) (`04f9d36`), gaps G40-G51. G44 (só a 1.ª bolha é guardada) confirmado no código pela orquestradora. Ordem a rever pelo consultor (pedido 28/11) |
 | 10 | Envios de agenda: fuso, destino, lembrete, tarefas antigas, esconder dossiê (plano próprio) | `fix/envios-de-agenda` | por abrir | - | depois do 5; a parte A fica guardada, não se publica sozinha |
 | 11 | Transferência por engano: tirar as palavras soltas do atalho (plano próprio) | por criar | por abrir | - | depois do 10 |
 | 7 | AI Profile + Fluxo de Venda: analisar e planear | - | por abrir | - | entregável da semana; em sequência, usa o inventário |
@@ -25,7 +25,7 @@ Um ciclo = uma sessão = uma entrega verificável. Estados: `por abrir` · `em c
 | 9 | Documentos contra o código (77 por verificar) | - | por abrir | - | só leitura |
 
 Ordem e razões: [decisão 02](02-gaps/decisao-02-envios-agenda.md) (consultor, 27/11). Planilha mais recente:
-`02-gaps/gaps-crm-auto-digital-v4.xlsx` (G01-G39).
+`02-gaps/gaps-crm-auto-digital-v5.xlsx` (G01-G51).
 
 **Condição:** nenhum cliente novo liga o WhatsApp antes de publicada a correção do destino (G36).
 
