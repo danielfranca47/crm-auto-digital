@@ -14,20 +14,26 @@ Um ciclo = uma sessão = uma entrega verificável. Estados: `por abrir` · `em c
 | 2 | A: validar no ecrã e contar em produção | `fix/dossie-antecedencia` | concluído 27/11 | `local_c7460476-5e05-4887-a127-4800ee781d21` | P2 passou; C1 = 1 de 4 perfis. O dossiê nunca é enviado: A fica guardada (decisão 02) |
 | 3 | B1 fase 4: ecrã (avisos, reativar, cartão, aviso do Resumo) | `feat/opt-out-e-avisos` | concluído 27/11 | `local_a18c38f6-981d-47cf-8da1-f0b0339f3d79` | `7b0f18e`; repetido pela orquestradora: CRM 346, tipos 66 (iguais ao ramo principal), capturas vistas |
 | 4 | B1 fecho: "Retomar todos" salta quem pediu para parar; Playground nos 3 agentes; contagem da prospeção em massa | `feat/opt-out-e-avisos` | à espera do utilizador | `local_9483d003-da40-4bb7-abcf-9e50c5159e56` | `db009e8`; repetido pela orquestradora: CRM 352, executor 557 (2 falhas antigas), tipos 66. Playground 9/9. Fase 5 não feita (sem uso). **Falta o Cenário R1 (envio real, dois telemóveis) e o "sim" para publicar** |
-| 5 | Inventário dos envios (só leitura) + 3 contagens da decisão 02 | - | concluído 28/11 | `local_0b435784-3e48-4afb-9beb-daa9e04ea382` | [inventário](02-gaps/inventario-envios.md) (`04f9d36`), gaps G40-G51. G44 (só a 1.ª bolha é guardada) confirmado no código pela orquestradora. Ordem a rever pelo consultor (pedido 28/11) |
-| 10 | Envios de agenda: fuso, destino, lembrete, tarefas antigas, esconder dossiê (plano próprio) | `fix/envios-de-agenda` | por abrir | - | depois do 5; a parte A fica guardada, não se publica sozinha |
-| 11 | Transferência por engano: tirar as palavras soltas do atalho (plano próprio) | por criar | por abrir | - | depois do 10 |
-| 7 | AI Profile + Fluxo de Venda: analisar e planear | - | por abrir | - | entregável da semana; em sequência, usa o inventário |
-| 12 | Os 3 agentes passam a bancada por API | - | por abrir | - | entregável da semana |
+| 5 | Inventário dos envios (só leitura) + 3 contagens da decisão 02 | - | concluído 28/11 | `local_0b435784-3e48-4afb-9beb-daa9e04ea382` | [inventário](02-gaps/inventario-envios.md) (`04f9d36`), gaps G40-G51. G44 (só a 1.ª bolha é guardada) confirmado no código pela orquestradora. Ordem revista pelo consultor (decisão 03) |
+| 7 | AI Profile + Fluxo de Venda: analisar e planear | - | à espera do utilizador | cartão (28/11) | entregável 1; inclui reenvio do G45, G46 e G48; acaba quando o plano for aprovado |
+| 13 | G44 + registo do G45: guardar na conversa tudo o que sai (plano próprio) | a partir de `feat/opt-out-e-avisos` | por abrir | - | depois do 7; a parte do G45 cai primeiro |
+| 11 | Transferência por engano: tirar as palavras soltas do atalho (plano próprio) | por criar | por abrir | - | antes da bancada |
+| 12 | Os 3 agentes passam a bancada por API, com um cenário pelo caminho real | - | por abrir | - | entregável 2; sobre o ramo do 13 com o 11 |
+| 10 | Agenda: fase 1 (destino, fuso obrigatório, esconder envios), depois lembrete e check-in, depois tarefas antigas | `fix/envios-de-agenda` | por abrir | - | sai da semana; a fase 1 é obrigatória antes do primeiro cliente |
 | 5b | Resto de B2: transferência para humano | `fix/travoes-handoff` | por abrir | - | depois das 3 implementações de agenda; cai se faltar tempo |
-| 6 | C: texto por preencher (plano próprio) | `fix/marcador-abertura` | por abrir | - | por último; cai se faltar tempo |
+| 6 | C: texto por preencher (plano próprio) | `fix/marcador-abertura` | por abrir | - | cai primeiro |
 | 8 | Blocos 2 e 3 do MVP: verdade e conversa natural | - | por abrir | - | análise fundamentada + consultor |
 | 9 | Documentos contra o código (77 por verificar) | - | por abrir | - | só leitura |
 
-Ordem e razões: [decisão 02](02-gaps/decisao-02-envios-agenda.md) (consultor, 27/11). Planilha mais recente:
+Ordem (de cima para baixo a partir do 7) e razões: [decisão 03](02-gaps/decisao-03-ordem-apos-inventario.md)
+(consultor, 28/11). Planilha mais recente:
 `02-gaps/gaps-crm-auto-digital-v5.xlsx` (G01-G51).
 
-**Condição:** nenhum cliente novo liga o WhatsApp antes de publicada a correção do destino (G36).
+**Condição:** nenhum cliente liga o WhatsApp antes de publicada a fase 1 da agenda (destino, fuso e esconder
+os envios que não saem).
+
+**MVP entregue** (publicar não conta): plano da análise aprovado; os 3 agentes passam a bancada; um cenário
+pelo caminho real confirma a conversa guardada inteira.
 
 Observado no ciclo 4, sem correção: "Qual é o horário de atendimento?" transfere para uma pessoa nos 3
 agentes (ciclo 11); a "A que horas abrem?" os agentes 01 e 02 respondem com outra pergunta (ciclo 12).
@@ -42,5 +48,7 @@ Não se volta a perguntar a cada relatório (pedido de 27/11); o resto avança s
 | Publicar as skills com commits locais | vai para o ramo principal e para o GitHub |
 | Publicar B1, depois de validada (CRM e executor juntos) | muda produção, envios e base de dados |
 | Cenário R1: envio real do opt-out (passos no ficheiro de B1) | precisa de dois telemóveis (um faz de negócio, nunca o de um cliente) e do computador ligado; envia mensagens reais |
-| Dossiê: esconder no MVP (seguido por omissão) em vez de corrigir | escolha de negócio do utilizador |
+| Esconder no MVP (seguido por omissão): dossiê, "Enviar agora", prospeção pelo ecrã, pós-compra, anexo do follow-up | escolha de negócio do utilizador |
+| Data do primeiro cliente e quem liga o WhatsApp (por omissão: sem data, liga o utilizador) | só o utilizador sabe |
+| Commit dos casos do consultor em `C:\projetos\modelos-agents` | é outro projeto, no ramo principal dele |
 | Corrigir valores, fusos ou reuniões já gravados | altera dados, conta a conta |
