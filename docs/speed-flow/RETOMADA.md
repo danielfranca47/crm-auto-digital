@@ -71,9 +71,9 @@ Fase 4 feita (`7b0f18e`): CRM 346 testes. Números acima atualizados pelo `STATU
 ### Gaps novos de envios e agenda (G35-G39, 27/11)
 Lembrete e dossiê nunca são enviados, hora em UTC, destino errado latente e envios do Fluxo de Venda por
 verificar. Provas, ordem nova e âmbito: `$P\02-gaps\decisao-02-envios-agenda.md`. Planilha mais recente:
-`$P\02-gaps\gaps-crm-auto-digital-v4.xlsx`.
+`$P\02-gaps\gaps-crm-auto-digital-v5.xlsx` (G01-G51). Inventário: `$P\02-gaps\inventario-envios.md`.
 
 ## Ordem seguinte
-A do `STATUS.md` (decisão 02). Cada ramo novo tem plano próprio antes de código. Antes do resto de B2:
+A do `STATUS.md` (`$P\02-gaps\decisao-03-ordem-apos-inventario.md`, que substitui a ordem da decisão 02). Cada ramo novo tem plano próprio antes de código. Antes do resto de B2:
 fechar `fix-data-dia-semana-agendamento`, `fix-duracao-conhecida-nao-gravada` e
 `fix-horario-livre-recusado`.
