@@ -74,6 +74,7 @@ verificar. Provas, ordem nova e âmbito: `$P\02-gaps\decisao-02-envios-agenda.md
 `$P\02-gaps\gaps-crm-auto-digital-v5.xlsx` (G01-G51). Inventário: `$P\02-gaps\inventario-envios.md`.
 
 ## Ordem seguinte
-A do `STATUS.md` (`$P\02-gaps\decisao-03-ordem-apos-inventario.md`, que substitui a ordem da decisão 02). Cada ramo novo tem plano próprio antes de código. Antes do resto de B2:
+A do `STATUS.md` (`$P\02-gaps\decisao-04-ai-profile.md`, que substitui a ordem das decisões 02 e 03).
+Análise e plano do AI Profile + Fluxo de Venda: `$P\03-plano\ai-profile-fluxo-de-venda.md`. Cada ramo novo tem plano próprio antes de código. Antes do resto de B2:
 fechar `fix-data-dia-semana-agendamento`, `fix-duracao-conhecida-nao-gravada` e
 `fix-horario-livre-recusado`.

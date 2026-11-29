@@ -15,22 +15,29 @@ Um ciclo = uma sessão = uma entrega verificável. Estados: `por abrir` · `em c
 | 3 | B1 fase 4: ecrã (avisos, reativar, cartão, aviso do Resumo) | `feat/opt-out-e-avisos` | concluído 27/11 | `local_a18c38f6-981d-47cf-8da1-f0b0339f3d79` | `7b0f18e`; repetido pela orquestradora: CRM 346, tipos 66 (iguais ao ramo principal), capturas vistas |
 | 4 | B1 fecho: "Retomar todos" salta quem pediu para parar; Playground nos 3 agentes; contagem da prospeção em massa | `feat/opt-out-e-avisos` | à espera do utilizador | `local_9483d003-da40-4bb7-abcf-9e50c5159e56` | `db009e8`; repetido pela orquestradora: CRM 352, executor 557 (2 falhas antigas), tipos 66. Playground 9/9. Fase 5 não feita (sem uso). **Falta o Cenário R1 (envio real, dois telemóveis) e o "sim" para publicar** |
 | 5 | Inventário dos envios (só leitura) + 3 contagens da decisão 02 | - | concluído 28/11 | `local_0b435784-3e48-4afb-9beb-daa9e04ea382` | [inventário](02-gaps/inventario-envios.md) (`04f9d36`), gaps G40-G51. G44 (só a 1.ª bolha é guardada) confirmado no código pela orquestradora. Ordem revista pelo consultor (decisão 03) |
-| 7 | AI Profile + Fluxo de Venda: analisar e planear | - | a verificar | `local_6db7ac2f-4f2a-418c-8b8a-37433df1ba67` | entregável 1. [Análise e plano F1-F6](03-plano/ai-profile-fluxo-de-venda.md) (`1d96b12`); preço e link confirmados no código pela orquestradora. P1-P7 no consultor (29/11); depois falta o utilizador aprovar o plano |
-| 13 | G44 + registo do G45: guardar na conversa tudo o que sai (plano próprio) | a partir de `feat/opt-out-e-avisos` | por abrir | - | depois do 7; a parte do G45 cai primeiro |
+| 7 | AI Profile + Fluxo de Venda: analisar e planear | - | à espera do utilizador | `local_6db7ac2f-4f2a-418c-8b8a-37433df1ba67` | entregável 1. [Análise e plano F1-F6](03-plano/ai-profile-fluxo-de-venda.md) (`1d96b12`), P1-P7 decididas ([decisão 04](02-gaps/decisao-04-ai-profile.md)). **Falta aprovar o plano** |
+| 13 | G44 + G45a: guardar na conversa tudo o que sai (plano próprio) | a partir de `feat/opt-out-e-avisos` | à espera do utilizador | cartão (29/11) | o G45a cai primeiro |
+| 14 | F1: o agente sabe o preço e nunca manda link falso (plano próprio) | a partir do 13 | por abrir | - | pede o plano F1-F6 aprovado |
 | 11 | Transferência por engano: tirar as palavras soltas do atalho (plano próprio) | por criar | por abrir | - | antes da bancada |
-| 12 | Os 3 agentes passam a bancada por API, com um cenário pelo caminho real | - | por abrir | - | entregável 2; sobre o ramo do 13 com o 11 |
-| 10 | Agenda: fase 1 (destino, fuso obrigatório, esconder envios), depois lembrete e check-in, depois tarefas antigas | `fix/envios-de-agenda` | por abrir | - | sai da semana; a fase 1 é obrigatória antes do primeiro cliente |
-| 5b | Resto de B2: transferência para humano | `fix/travoes-handoff` | por abrir | - | depois das 3 implementações de agenda; cai se faltar tempo |
+| 15 | F3: Fluxo chega à marcação (V1) + esconder e desligar o score | por criar | por abrir | - | o V1 cai antes do score |
+| 12 | Os 3 agentes passam a bancada por API, com um cenário pelo caminho real (corrigir `montar.py` antes) | - | por abrir | - | entregável 2. **Fim da semana** |
+| 16 | F2: o ecrã deixa de enganar + esconder os envios que não saem | por criar | por abrir | - | obrigatória antes do primeiro cliente |
+| 10 | Agenda: fase 1 (destino e fuso), depois lembrete e check-in, depois tarefas antigas | `fix/envios-de-agenda` | por abrir | - | fase 1 obrigatória antes do primeiro cliente |
+| 17 | F4: sai uma vez e só conta o que saiu | por criar | por abrir | - | G46 e G48 caem primeiro |
+| 18 | V4: intenção de compra em qualquer fase (agente 02) | por criar | por abrir | - | cai |
+| 19 | F5: abertura e transferência passam a valer | por criar | por abrir | - | o passo da abertura cai |
+| 5b | Resto de B2: transferência para humano | `fix/travoes-handoff` | por abrir | - | depois das 3 implementações de agenda; cai |
+| 20 | F6: falas antigas mudam para o Fluxo | por criar | por abrir | - | cai cedo |
 | 6 | C: texto por preencher (plano próprio) | `fix/marcador-abertura` | por abrir | - | cai primeiro |
 | 8 | Blocos 2 e 3 do MVP: verdade e conversa natural | - | por abrir | - | análise fundamentada + consultor |
 | 9 | Documentos contra o código (77 por verificar) | - | por abrir | - | só leitura |
 
-Ordem (de cima para baixo a partir do 7) e razões: [decisão 03](02-gaps/decisao-03-ordem-apos-inventario.md)
-(consultor, 28/11). Planilha mais recente:
+Ordem (de cima para baixo a partir do 7) e razões: [decisão 04](02-gaps/decisao-04-ai-profile.md)
+(consultor, 29/11). Planilha mais recente:
 `02-gaps/gaps-crm-auto-digital-v5.xlsx` (G01-G51).
 
-**Condição:** nenhum cliente liga o WhatsApp antes de publicada a fase 1 da agenda (destino, fuso e esconder
-os envios que não saem).
+**Condição:** nenhum cliente liga o WhatsApp antes de publicadas a fase 1 da agenda (destino e fuso) e a F2
+(esconder os envios que não saem).
 
 **MVP entregue** (publicar não conta): plano da análise aprovado; os 3 agentes passam a bancada; um cenário
 pelo caminho real confirma a conversa guardada inteira.
@@ -45,6 +52,7 @@ Não se volta a perguntar a cada relatório (pedido de 27/11); o resto avança s
 
 | Fica por fazer | Porquê espera |
 |---|---|
+| Aprovar o plano F1-F6 com os ajustes da decisão 04 | decisão do utilizador; fecha o entregável 1 |
 | Publicar as skills com commits locais | vai para o ramo principal e para o GitHub |
 | Publicar B1, depois de validada (CRM e executor juntos) | muda produção, envios e base de dados |
 | Cenário R1: envio real do opt-out (passos no ficheiro de B1) | precisa de dois telemóveis (um faz de negócio, nunca o de um cliente) e do computador ligado; envia mensagens reais |
