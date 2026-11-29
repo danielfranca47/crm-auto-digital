@@ -16,9 +16,9 @@ Um ciclo = uma sessão = uma entrega verificável. Estados: `por abrir` · `em c
 | 4 | B1 fecho: "Retomar todos" salta quem pediu para parar; Playground nos 3 agentes; contagem da prospeção em massa | `feat/opt-out-e-avisos` | à espera do utilizador | `local_9483d003-da40-4bb7-abcf-9e50c5159e56` | `db009e8`; repetido pela orquestradora: CRM 352, executor 557 (2 falhas antigas), tipos 66. Playground 9/9. Fase 5 não feita (sem uso). **Falta o Cenário R1 (envio real, dois telemóveis) e o "sim" para publicar** |
 | 5 | Inventário dos envios (só leitura) + 3 contagens da decisão 02 | - | concluído 28/11 | `local_0b435784-3e48-4afb-9beb-daa9e04ea382` | [inventário](02-gaps/inventario-envios.md) (`04f9d36`), gaps G40-G51. G44 (só a 1.ª bolha é guardada) confirmado no código pela orquestradora. Ordem revista pelo consultor (decisão 03) |
 | 7 | AI Profile + Fluxo de Venda: analisar e planear | - | à espera do utilizador | `local_6db7ac2f-4f2a-418c-8b8a-37433df1ba67` | entregável 1. [Análise e plano F1-F6](03-plano/ai-profile-fluxo-de-venda.md) (`1d96b12`), P1-P7 decididas ([decisão 04](02-gaps/decisao-04-ai-profile.md)). **Falta aprovar o plano** |
-| 13 | G44 + G45a: guardar na conversa tudo o que sai (plano próprio) | a partir de `feat/opt-out-e-avisos` | à espera do utilizador | cartão (29/11) | o G45a cai primeiro |
+| 13 | G44 + G45a: guardar na conversa tudo o que sai | `feat/opt-out-e-avisos--conversa-inteira` | concluído 29/11 | `local_12e22051-3dbf-4679-bb85-8a129f950458` | `53d18d9`..`0bfb84d`; repetido pela orquestradora: CRM 372, executor 570 (2 falhas antigas). Caminho real local 12/12. Falta C1 depois de publicar, com o opt-out. Junta-se só ao ramo pai |
 | 14 | F1: o agente sabe o preço e nunca manda link falso (plano próprio) | a partir do 13 | por abrir | - | pede o plano F1-F6 aprovado |
-| 11 | Transferência por engano: tirar as palavras soltas do atalho (plano próprio) | por criar | por abrir | - | antes da bancada |
+| 11 | Transferência por engano: tirar as palavras soltas do atalho (plano próprio) | por confirmar | à espera do utilizador | `local_8725d912-c23e-4aa6-9b05-00398db83f9f` | em paralelo ao 13; tem um pedido por responder na própria sessão |
 | 15 | F3: Fluxo chega à marcação (V1) + esconder e desligar o score | por criar | por abrir | - | o V1 cai antes do score |
 | 12 | Os 3 agentes passam a bancada por API, com um cenário pelo caminho real (corrigir `montar.py` antes) | - | por abrir | - | entregável 2. **Fim da semana** |
 | 16 | F2: o ecrã deixa de enganar + esconder os envios que não saem | por criar | por abrir | - | obrigatória antes do primeiro cliente |
@@ -45,6 +45,10 @@ pelo caminho real confirma a conversa guardada inteira.
 Observado no ciclo 4, sem correção: "Qual é o horário de atendimento?" transfere para uma pessoa nos 3
 agentes (ciclo 11); a "A que horas abrem?" os agentes 01 e 02 respondem com outra pergunta (ciclo 12).
 O envio em lote do programa local não respeita o "parar" (limitação escrita em B1).
+
+Observado no ciclo 13, sem correção, a levar ao consultor na próxima ronda: **G52**, no agente 02 a
+recuperação de carrinho só olha para a primeira bolha (link de pagamento noutra bolha não a inicia; só lido no
+código). Falta pô-lo na planilha.
 
 ## Guardado até o utilizador autorizar
 
