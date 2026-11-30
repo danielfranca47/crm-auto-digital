@@ -17,7 +17,7 @@ Um ciclo = uma sessão = uma entrega verificável. Estados: `por abrir` · `em c
 | 5 | Inventário dos envios (só leitura) + 3 contagens da decisão 02 | - | concluído 28/11 | `local_0b435784-3e48-4afb-9beb-daa9e04ea382` | [inventário](02-gaps/inventario-envios.md) (`04f9d36`), gaps G40-G51. G44 (só a 1.ª bolha é guardada) confirmado no código pela orquestradora. Ordem revista pelo consultor (decisão 03) |
 | 7 | AI Profile + Fluxo de Venda: analisar e planear | - | à espera do utilizador | `local_6db7ac2f-4f2a-418c-8b8a-37433df1ba67` | entregável 1. [Análise e plano F1-F6](03-plano/ai-profile-fluxo-de-venda.md) (`1d96b12`), P1-P7 decididas ([decisão 04](02-gaps/decisao-04-ai-profile.md)). **Falta aprovar o plano** |
 | 13 | G44 + G45a: guardar na conversa tudo o que sai | `feat/opt-out-e-avisos--conversa-inteira` | concluído 29/11 | `local_12e22051-3dbf-4679-bb85-8a129f950458` | `53d18d9`..`0bfb84d`; repetido pela orquestradora: CRM 372, executor 570 (2 falhas antigas). Caminho real local 12/12. Falta C1 depois de publicar, com o opt-out. Junta-se só ao ramo pai |
-| 14 | F1: o agente sabe o preço e nunca manda link falso (plano próprio) | a partir do 13 | por abrir | - | pede o plano F1-F6 aprovado |
+| 14 | F1: o agente sabe o preço e nunca manda link falso (plano próprio) | a partir do 13 | em curso | `local_396a1668-2fce-4c49-ba8a-e38a41ade9b3` | aberto a 30/11 só para o plano; **nenhum código antes de o utilizador aprovar** |
 | 11 | Transferência por engano: tirar as palavras soltas do atalho (plano próprio) | `fix/atalho-transferencia` | concluído 29/11 | `local_8725d912-c23e-4aa6-9b05-00398db83f9f` | `b2f1c8b`, `76b8865`; repetido pela orquestradora: executor 632 (2 falhas antigas), junta sem conflitos ao `main` e ao ramo do 13. Playground: horário e "desligar o som" 0 de 9, pedidos de pessoa 9 de 9. **Falta o "sim" para publicar** |
 | 15 | F3: Fluxo chega à marcação (V1) + esconder e desligar o score | por criar | por abrir | - | o V1 cai antes do score |
 | 12 | Os 3 agentes passam a bancada por API, com um cenário pelo caminho real (corrigir `montar.py` antes) | - | por abrir | - | entregável 2. **Fim da semana** |
@@ -50,9 +50,12 @@ Observado no ciclo 13, sem correção, a levar ao consultor na próxima ronda: *
 recuperação de carrinho só olha para a primeira bolha (link de pagamento noutra bolha não a inicia; só lido no
 código). Falta pô-lo na planilha.
 
-Observado no ciclo 11, a levar ao consultor na mesma ronda: com o atalho corrigido, pedidos de pessoa fora da
-lista ("Preciso de suporte", que antes transferia, e "Me liga") não transferem nem avisam o dono até ao resto
-da transferência (5b, B2), hoje marcado como "cai se faltar tempo". Aceite no plano do ciclo 11.
+Observado no ciclo 11, no consultor desde 30/11 (com o G52): com o atalho corrigido, pedidos fora da lista
+("Preciso de suporte" e "Quero fazer uma reclamação", que antes transferiam, e "Me liga") não transferem nem
+avisam o dono até ao resto da transferência (5b, B2), hoje marcado como "cai se faltar tempo". Confirmado no
+código: o sinal da Mãe só é registado.
+
+Sessões dos ciclos 1, 2, 3, 5, 11 e 13 arquivadas a 30/11, a pedido do utilizador; os ramos ficam.
 
 ## Guardado até o utilizador autorizar
 
