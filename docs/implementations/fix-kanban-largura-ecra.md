@@ -101,6 +101,12 @@ já pausado, o botão de retomar continua só com contorno vermelho, para os doi
 Decisões: sem inércia; listeners nativos e não do React, porque eventos de menus e diálogos em
 portal borbulhariam até ao quadro; toque de fora, porque o deslize nativo já o cobre.
 
+### Commits Fase 3
+
+| # | Commit | O que foi implementado |
+|---|---|---|
+| 1 | `d677d645` | Arrastar o fundo do quadro |
+
 ### Relatório da Fase 3 — o que mudou na prática
 
 **Antes:** o quadro só deslizava pela barra, pela roda do rato ou pelo touchpad.
