@@ -75,7 +75,8 @@ verificar. Provas, ordem nova e âmbito: `$P\02-gaps\decisao-02-envios-agenda.md
 
 ## Ordem seguinte
 A do `STATUS.md` (`$P\02-gaps\decisao-04-ai-profile.md`, que substitui a ordem das decisões 02 e 03, com os
-ajustes de `$P\02-gaps\decisao-05-transferencia-e-carrinho.md` e `$P\02-gaps\decisao-06-aviso-ao-dono.md`).
+ajustes de `$P\02-gaps\decisao-05-transferencia-e-carrinho.md`, `$P\02-gaps\decisao-06-aviso-ao-dono.md` e
+`$P\02-gaps\decisao-07-invencoes.md`).
 Análise e plano do AI Profile + Fluxo de Venda: `$P\03-plano\ai-profile-fluxo-de-venda.md`. Cada ramo novo tem plano próprio antes de código. Antes do resto de B2:
 fechar `fix-data-dia-semana-agendamento`, `fix-duracao-conhecida-nao-gravada` e
 `fix-horario-livre-recusado`.
