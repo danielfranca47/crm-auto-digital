@@ -84,6 +84,12 @@ follow-up e a etapa da venda. Telefone, origem e data ficam no fim.
 | `types/crm.ts`, `data/mockData.ts` | `emptyHint` por coluna |
 | `components/KanbanColumn.tsx`, `KanbanBoard.tsx` | Mostram a frase, ou o aviso de pesquisa sem resultados |
 
+### Commits Fase 2
+
+| # | Commit | O que foi implementado |
+|---|---|---|
+| 1 | `ed37ac87` | Frases das colunas vazias |
+
 ### Relatório da Fase 2 — o que mudou na prática
 
 **Antes:** toda coluna vazia dizia "Nenhum lead", mesmo quando era a pesquisa a esconder os leads.
