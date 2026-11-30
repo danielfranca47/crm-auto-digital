@@ -75,6 +75,12 @@ computador.
 | `components/KanbanColumn.tsx` | 16px entre o título da coluna e o primeiro cartão |
 | `components/CrmHeader.tsx` | Pausar o bot usa a variante `destructive` |
 
+### Commits Fase 2
+
+| # | Commit | O que foi implementado |
+|---|---|---|
+| 1 | `87b4fd7d` | Barra de scroll, espaço no topo e botão de pausar |
+
 ### Relatório da Fase 2 — o que mudou na prática
 
 **Antes:** barra fina e cinzenta, cartões colados ao título e botão de pausar igual aos outros.
