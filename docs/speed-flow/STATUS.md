@@ -17,11 +17,11 @@ Um ciclo = uma sessão = uma entrega verificável. Estados: `por abrir` · `em c
 | 5 | Inventário dos envios (só leitura) + 3 contagens da decisão 02 | - | concluído 28/11 | `local_0b435784-3e48-4afb-9beb-daa9e04ea382` | [inventário](02-gaps/inventario-envios.md) (`04f9d36`), gaps G40-G51. G44 (só a 1.ª bolha é guardada) confirmado no código pela orquestradora. Ordem revista pelo consultor (decisão 03) |
 | 7 | AI Profile + Fluxo de Venda: analisar e planear | - | à espera do utilizador | `local_6db7ac2f-4f2a-418c-8b8a-37433df1ba67` | entregável 1. [Análise e plano F1-F6](03-plano/ai-profile-fluxo-de-venda.md) (`1d96b12`), P1-P7 decididas ([decisão 04](02-gaps/decisao-04-ai-profile.md)). **Falta aprovar o plano** |
 | 13 | G44 + G45a: guardar na conversa tudo o que sai | `feat/opt-out-e-avisos--conversa-inteira` | concluído 29/11 | `local_12e22051-3dbf-4679-bb85-8a129f950458` | `53d18d9`..`0bfb84d`; repetido pela orquestradora: CRM 372, executor 570 (2 falhas antigas). Caminho real local 12/12. Falta C1 depois de publicar, com o opt-out. Junta-se só ao ramo pai |
-| 14 | F1: o agente sabe o preço e nunca manda link falso (plano próprio) | `feat/opt-out-e-avisos--oferta-e-link` | em curso | `local_396a1668-2fce-4c49-ba8a-e38a41ade9b3` | planos aprovados pelo utilizador a 30/11, na própria sessão. Fases 1-4 feitas (`7a38c06`..`8f228a0`); repetido pela orquestradora: CRM 378, executor 686 (2 falhas antigas). Ecrã ainda não visto no browser. **G52 (fase 5) aprovado**, a sessão parou depois da aprovação e foi mandada retomar. Antes de publicar: opt-out e conversa inteira primeiro; 1 conta com o "preço antigo" que parece o atual; 1 conta que vende está sem link |
+| 14 | F1: o agente sabe o preço e nunca manda link falso (plano próprio) | `feat/opt-out-e-avisos--oferta-e-link` | concluído 30/11 | `local_396a1668-2fce-4c49-ba8a-e38a41ade9b3` | planos F1 e G52 aprovados pelo utilizador na própria sessão; `7a38c06`..`ade4954`; repetido pela orquestradora: CRM 393, executor 686 (2 falhas antigas). Playground (da sessão): preço certo, 9/9 sem link falso. Por ver: ecrã no browser, WhatsApp real, carrinho pelo caminho real. Antes de publicar: opt-out e conversa inteira primeiro; 1 conta com o "preço antigo" que parece o atual; 1 conta que vende está sem link |
 | 11 | Transferência por engano: tirar as palavras soltas do atalho (plano próprio) | `fix/atalho-transferencia` | concluído 29/11 | `local_8725d912-c23e-4aa6-9b05-00398db83f9f` | `b2f1c8b`, `76b8865`; repetido pela orquestradora: executor 632 (2 falhas antigas), junta sem conflitos ao `main` e ao ramo do 13. Playground: horário e "desligar o som" 0 de 9, pedidos de pessoa 9 de 9. **Publica-se só junto com o 21** (decisão 05) |
 | 21 | Atalho: frases completas de reclamação e de pessoa; o "vou confirmar com a equipa" cria aviso no CRM | `fix/atalho-transferencia` (fase nova) | por abrir | - | depois do 14, antes do 15 ([decisão 06](02-gaps/decisao-06-aviso-ao-dono.md)) |
 | 15 | F3: Fluxo chega à marcação (V1) + esconder e desligar o score | por criar | por abrir | - | o V1 cai antes do score |
-| 12 | Os 3 agentes passam a bancada por API, com um cenário pelo caminho real (corrigir `montar.py` antes) | - | por abrir | - | entregável 2. **Fim da semana** |
+| 12 | Os 3 agentes passam a bancada por API, com um cenário pelo caminho real (corrigir `montar.py` antes) | - | por abrir | - | entregável 2. **Fim da semana**. A bancada precisa de `offer_pack.checkout_link` (ciclo 14) |
 | 16 | F2: o ecrã deixa de enganar + esconder os envios que não saem | por criar | por abrir | - | obrigatória antes do primeiro cliente |
 | 10 | Agenda: fase 1 (destino e fuso), depois lembrete e check-in, depois tarefas antigas | `fix/envios-de-agenda` | por abrir | - | fase 1 obrigatória antes do primeiro cliente |
 | 22 | O sinal da Mãe passa a transferir (prova do sinal e medida de avisos falsos) | por criar | por abrir | - | depois da agenda; fora da condição do primeiro cliente |
@@ -53,6 +53,12 @@ O envio em lote do programa local não respeita o "parar" (limitação escrita e
 Resposta do utilizador (30/11): o dono lê as conversas no próprio telemóvel "em muitos casos". Resultado na
 decisão 06; as respostas às dúvidas C1-C6 do 14 foram enviadas à sessão.
 
+Observado no ciclo 14, sem correção (falta pôr na planilha e levar ao consultor): o agente às vezes pergunta
+se pode ser ele a enviar o link; o agente 01 com "preço só depois" ignora a pergunta do preço; links em blocos
+de Mensagem do Fluxo não iniciam a recuperação de carrinho; gravar no ecrã apaga os `items` com preço do
+assistente inicial; recibo de reserva com "Massagista" fixo; a 3.ª tentativa do carrinho diz "a oferta
+expira hoje" sem configuração.
+
 Sessões dos ciclos 1, 2, 3, 5, 11 e 13 arquivadas a 30/11, a pedido do utilizador; os ramos ficam.
 
 ## Guardado até o utilizador autorizar
@@ -65,6 +71,8 @@ Não se volta a perguntar a cada relatório (pedido de 27/11); o resto avança s
 | Publicar as skills com commits locais | vai para o ramo principal e para o GitHub |
 | Publicar B1, depois de validada (CRM e executor juntos) | muda produção, envios e base de dados |
 | Publicar o atalho de transferência, junto com o 21 | muda produção e as regras do agente |
+| Publicar o preço e o link (ciclo 14), depois do opt-out e da conversa inteira | muda as respostas de todas as contas, pagamento e envios |
+| Confirmar o "preço antigo" de 1 conta e guardar o link de pagamento na conta que vende | dados de clientes |
 | Aviso ao dono só no CRM; frases novas no atalho com o bot ligado; aviso no ecrã a quem usa o "preço antigo" como atual (seguidos por omissão) | escolhas de negócio do utilizador (decisão 06) |
 | Cenário R1: envio real do opt-out (passos no ficheiro de B1) | precisa de dois telemóveis (um faz de negócio, nunca o de um cliente) e do computador ligado; envia mensagens reais |
 | Esconder no MVP (seguido por omissão): dossiê, "Enviar agora", prospeção pelo ecrã, pós-compra, anexo do follow-up | escolha de negócio do utilizador |
