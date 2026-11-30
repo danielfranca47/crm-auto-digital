@@ -572,6 +572,7 @@ export function KanbanBoard({ onDashboard }: KanbanBoardProps) {
                 notificationTypesByLead={notificationTypesByLead}
                 businessTimezone={businessTimezone}
                 phaseSequence={phaseSequence}
+                isSearching={searchTerm.trim().length > 0}
                 fullWidth={stackVertical}
                 collapsible={stackVertical}
                 isCollapsed={isCollapsed(column.id)}
@@ -596,6 +597,7 @@ export function KanbanBoard({ onDashboard }: KanbanBoardProps) {
                   notificationTypesByLead={notificationTypesByLead}
                   businessTimezone={businessTimezone}
                   phaseSequence={phaseSequence}
+                  isSearching={searchTerm.trim().length > 0}
                   fullWidth={stackVertical}
                   collapsible={stackVertical}
                   isCollapsed={isCollapsed(column.id)}

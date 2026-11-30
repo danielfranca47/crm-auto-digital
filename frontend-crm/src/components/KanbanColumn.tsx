@@ -19,6 +19,7 @@ interface KanbanColumnProps {
   notificationTypesByLead?: Map<string, string[]>;
   businessTimezone: string;
   phaseSequence?: SalesFlowPhaseId[];
+  isSearching?: boolean;
   fullWidth?: boolean;
   collapsible?: boolean;
   isCollapsed?: boolean;
@@ -39,6 +40,7 @@ export function KanbanColumn({
   notificationTypesByLead,
   businessTimezone,
   phaseSequence,
+  isSearching,
   fullWidth,
   collapsible,
   isCollapsed,
@@ -104,7 +106,9 @@ export function KanbanColumn({
 
           {column.leads.length === 0 && (
             <div className="text-center text-muted-foreground py-8">
-              <p className="text-sm">Nenhum lead</p>
+              <p className="text-sm">
+                {isSearching ? "Nenhum lead corresponde à pesquisa" : column.emptyHint ?? "Nenhum lead"}
+              </p>
             </div>
           )}
         </div>

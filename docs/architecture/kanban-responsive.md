@@ -55,6 +55,11 @@ o conteúdo.
   está sobre uma coluna — se ela estiver colapsada, expande sozinha para
   revelar o conteúdo antes do drop.
 
+## Coluna vazia
+
+Mostra o `emptyHint` da coluna (`src/data/mockData.ts`, onde vivem as colunas do
+quadro). Com pesquisa ativa, mostra "Nenhum lead corresponde à pesquisa".
+
 ## Header (`CrmHeader.tsx`)
 
 Usa `flex-wrap` (Tailwind, sem JS) para não estourar em telas estreitas:

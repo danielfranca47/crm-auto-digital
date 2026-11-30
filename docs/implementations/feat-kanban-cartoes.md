@@ -62,6 +62,12 @@ Decisões:
 | `contexts/LeadsContext.tsx` | `lastMovement` sem fuso lido como UTC |
 | `lib/leadCardDates.ts` (novo) | Textos de data do cartão |
 
+### Commits Fase 1
+
+| # | Commit | O que foi implementado |
+|---|---|---|
+| 1 | `0f23188d` | Cartão, notificações por tipo, datas e docs |
+
 ### Relatório da Fase 1 — o que mudou na prática
 
 **Antes:** o cartão era uma lista cinzenta; o que precisava de resposta confundia-se com o resto.
@@ -78,33 +84,47 @@ follow-up e a etapa da venda. Telefone, origem e data ficam no fim.
 | `types/crm.ts`, `data/mockData.ts` | `emptyHint` por coluna |
 | `components/KanbanColumn.tsx`, `KanbanBoard.tsx` | Mostram a frase, ou o aviso de pesquisa sem resultados |
 
+### Relatório da Fase 2 — o que mudou na prática
+
+**Antes:** toda coluna vazia dizia "Nenhum lead", mesmo quando era a pesquisa a esconder os leads.
+**Agora:** cada coluna vazia explica que leads ficam ali; com pesquisa, diz que nada corresponde.
+**Para validar:** Cenário P7.
+
 ---
 
 ## Checks de Validação
 
 ### Cenário P1 — Hierarquia
-- [ ] Cartão com todas as pendências e cartão sem nenhuma, em tema claro e escuro
+- [x] Cartão com todas as pendências e cartão sem nenhuma, em tema claro e escuro
+- **Validado em:** 30/11/2026, Chrome automatizado com API simulada: tema claro e escuro, capturas
 
 ### Cenário P2 — Notificações
-- [ ] Cada tipo mostra o texto certo e abre o destino certo (follow-up → Central; outros → lead)
+- [x] Cada tipo mostra o texto certo e abre o destino certo (follow-up → Central; outros → lead)
+- **Validado em:** 30/11/2026, Chrome automatizado com API simulada: os 3 tipos conhecidos e um desconhecido
 
 ### Cenário P3 — Datas
-- [ ] Compromisso hoje, amanhã e mais tarde, com o fuso do negócio diferente do navegador
+- [x] Compromisso hoje, amanhã e mais tarde, com o fuso do negócio diferente do navegador
+- **Validado em:** 30/11/2026, Chrome automatizado com API simulada: negócio em São Paulo, navegador em Lisboa: hoje, amanhã e 09/12
 
 ### Cenário P4 — Barra de etapas
-- [ ] 4, 5 e 7 etapas conforme o agente; escondida em Monitorado, À Prospectar, Clientes e arquivados
+- [x] 4, 5 e 7 etapas conforme o agente; escondida em Monitorado, À Prospectar, Clientes e arquivados
+- **Validado em:** 30/11/2026, Chrome automatizado com API simulada: 4, 5 e 7 etapas; escondida em Monitorado, À Prospectar e Clientes. Arquivados não foram abertos (mesma regra)
 
 ### Cenário P5 — Interação
-- [ ] Arrastar, menu, WhatsApp e abrir cartão; menu e notificação também por teclado
+- [x] Arrastar, menu, WhatsApp e abrir cartão; menu e notificação também por teclado
+- **Validado em:** 30/11/2026, Chrome automatizado com API simulada: arrasto com rato grava a coluna certa; menu e notificação por Enter. Arrasto por toque e por teclado não testados
 
 ### Cenário P6 — Textos longos
-- [ ] Nome, URL e observação longos não transbordam, no computador e em 375 px
+- [x] Nome, URL e observação longos não transbordam, no computador e em 375 px
+- **Validado em:** 30/11/2026, Chrome automatizado com API simulada: 2900 px e 375 px; sem a correção a página passava de 1500 px
 
 ### Cenário P7 — Coluna vazia
-- [ ] Frase própria sem pesquisa; "Nenhum lead corresponde à pesquisa" com pesquisa
+- [x] Frase própria sem pesquisa; "Nenhum lead corresponde à pesquisa" com pesquisa
+- **Validado em:** 30/11/2026, Chrome automatizado com API simulada: com e sem pesquisa
 
 ### Cenário P8 — Prospecção
-- [ ] Página sem alterações visuais
+- [x] Página sem alterações visuais
+- **Validado em:** 30/11/2026, Chrome automatizado com API simulada: captura igual à de main
 
 ### Cenário C1 — Conta real
 - [ ] Quadro de uma conta com leads reais: notificação, compromisso e follow-up conferem com o lead aberto
