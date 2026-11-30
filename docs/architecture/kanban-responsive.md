@@ -39,7 +39,7 @@ isMobile (largura < 768px) && isPortrait (orientação retrato)
 - **Altura (lado a lado):** o quadro ocupa `100svh` menos a barra do menu (`3rem`),
   com mínimo de `32rem`. As colunas preenchem essa altura e a lista de leads
   desliza dentro delas, por isso a barra horizontal fica sempre visível no
-  computador. Um aviso no topo (consumo, WhatsApp) faz a página deslizar na
+  computador (`.kanban-scrollbar` em `index.css`: 12px, token `primary`). Um aviso no topo (consumo, WhatsApp) faz a página deslizar na
   vertical o tamanho do aviso.
 - **Empilhado:** altura livre; a página desliza na vertical.
 - O cartão é `relative` para conter o texto `sr-only` da barra de etapas: solto,

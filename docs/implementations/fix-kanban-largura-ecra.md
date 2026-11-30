@@ -65,9 +65,30 @@ a apertar a pesquisa.
 computador.
 **Para validar:** Cenários P1 a P7 e C1.
 
+### Fase 2 — Ajustes visuais (pedido de 30/11/2026)
+
+**Objetivo:** barra de scroll visível, cartões com respiro no topo e pausa do bot com destaque de perigo.
+
+| Arquivo (`frontend-crm/src/`) | O que muda |
+|---|---|
+| `index.css`, `components/KanbanBoard.tsx` | `.kanban-scrollbar`: 12px (era 6px), cor `primary` |
+| `components/KanbanColumn.tsx` | 16px entre o título da coluna e o primeiro cartão |
+| `components/CrmHeader.tsx` | Pausar o bot usa a variante `destructive` |
+
+### Relatório da Fase 2 — o que mudou na prática
+
+**Antes:** barra fina e cinzenta, cartões colados ao título e botão de pausar igual aos outros.
+**Agora:** barra azul e mais alta, cartões com espaço no topo e botão de pausar vermelho. Com o bot
+já pausado, o botão de retomar continua só com contorno vermelho, para os dois estados se distinguirem.
+**Para validar:** Cenário P8.
+
 ---
 
 ## Checks de Validação
+
+### Cenário P8 — Ajustes visuais
+- [x] Barra azul, espaço no topo das colunas e botão de pausar vermelho, nos dois temas e nos dois estados do bot
+- **Validado em:** 30/11/2026, Chrome automatizado com API simulada: barra de 12px, 16px no topo; Firefox não testado
 
 ### Cenário P1 — Largura
 - [x] 1920, 1280, 1024 e 812×375: página e cabeçalho com a largura exata; só o quadro desliza

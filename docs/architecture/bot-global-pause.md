@@ -94,7 +94,7 @@ Playground não é afetado — ambiente de teste isolado, não passa pelo webhoo
 | Arquivo | Responsabilidade |
 |---|---|
 | `frontend-crm/src/contexts/LeadsContext.tsx` | Estado `botGlobalPaused`/`botGlobalPausedAt`; `pauseAllBots()`/`resumeAllBots(mode)`; carrega o status junto do polling de leads (30s) |
-| `frontend-crm/src/components/CrmHeader.tsx` | Botão pause/play ao lado do toggle de tema. Props `botGlobalPaused`/`onTogglePause` são opcionais — outras páginas que reusam o header (`ProspectionBoard.tsx`, `AssistenteIA.tsx`) simplesmente não passam esses props e não exibem o botão |
+| `frontend-crm/src/components/CrmHeader.tsx` | Botão pause/play ao lado do toggle de tema: pausar é `destructive` (fundo vermelho); com o bot pausado, retomar tem só contorno e ícone vermelhos. Props `botGlobalPaused`/`onTogglePause` são opcionais — outras páginas que reusam o header (`ProspectionBoard.tsx`, `AssistenteIA.tsx`) simplesmente não passam esses props e não exibem o botão |
 | `frontend-crm/src/components/KanbanBoard.tsx` | Clique: se ativo, pausa direto (sem popup); se pausado, abre o popup de retomada |
 | `frontend-crm/src/components/BotPauseResumeDialog.tsx` | Popup com as 2 opções de retomada |
 | `frontend-crm/src/components/LeadCardDialog.tsx` | Mapeia `bot_disabled_reason="global_pause"` para "Pausado pelo botão geral" no card do lead |

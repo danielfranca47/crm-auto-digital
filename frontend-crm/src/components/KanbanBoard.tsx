@@ -561,7 +561,7 @@ export function KanbanBoard({ onDashboard }: KanbanBoardProps) {
             </div>
           </div>
 
-          <div className={stackVertical ? "flex flex-col gap-4 pb-6" : "flex flex-1 min-h-0 gap-4 overflow-x-auto pb-4 custom-scrollbar"}>
+          <div className={stackVertical ? "flex flex-col gap-4 pb-6" : "flex flex-1 min-h-0 gap-4 overflow-x-auto pb-4 kanban-scrollbar"}>
             {filteredColumns.map((column) => (
               <KanbanColumn
                 key={column.id}
