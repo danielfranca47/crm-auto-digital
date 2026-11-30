@@ -5,6 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Skeleton } from "@/components/ui/skeleton";
 import { useUsage } from "@/hooks/useUsage";
 import { PlanLimitsCard, UsageData } from "@/components/PlanLimitsCard";
+import { pickCrmSubscription } from "@/lib/subscription";
 import { AlertCircle, Gauge, RefreshCw, Sparkles } from "lucide-react";
 
 function formatLimitValue(limit: number | null | undefined) {
@@ -58,7 +59,7 @@ export default function UsoDoPlano() {
   const entitlements = data?.entitlements;
   const limits = (entitlements?.limits ?? {}) as Record<string, number | boolean | null | undefined>;
   const usage = data?.usage as UsageData | undefined;
-  const crmProduct = entitlements?.products?.find((product) => product?.product_code === "crm");
+  const crmProduct = pickCrmSubscription(entitlements).product;
 
   const dailyUsage = usage?.daily;
 

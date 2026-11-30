@@ -6,6 +6,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useUsage } from "@/hooks/useUsage";
 import { api, type GoogleCalendarStatus } from "@/services/api";
 import { useToast } from "@/hooks/use-toast";
+import { pickCrmSubscription } from "@/lib/subscription";
 import { AlertCircle, CalendarDays, CheckCircle2, Gauge, RefreshCw, Sparkles } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
@@ -107,9 +108,7 @@ export default function MinhaConta() {
     }
   }
   const entitlements = data?.entitlements;
-  const crmProduct = entitlements?.products?.find(
-    (product) => product?.product_code === "crm"
-  );
+  const crmProduct = pickCrmSubscription(entitlements).product;
   const limits = entitlements?.limits ?? {};
 
   return (

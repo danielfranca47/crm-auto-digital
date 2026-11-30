@@ -200,6 +200,8 @@ login OK → Protected (valida sessão em /users/me)
 - `frontend-crm/src/lib/subscription.ts` — `pickCrmSubscription(entitlements)`: a assinatura activa
   ganha sempre; sem activa, vale a de `current_period_end` mais recente. Estados: `active`,
   `expired`, `cancelled` (qualquer outro status não-activo), `none` (nunca teve assinatura do CRM).
+  As páginas "Minha conta" e "Uso do plano" usam esta função para mostrar o plano — o core devolve
+  também as assinaturas antigas, por isso nunca escolher a primeira linha do produto.
 - `frontend-crm/src/hooks/useSubscriptionStatus.ts` — React Query, chave `["entitlements"]`
   (`ENTITLEMENTS_QUERY_KEY`), partilhada por gate, shell, `LeadsContext` e página de Assinatura.
   Só consulta com token guardado e fora das rotas públicas (`isPublicPath`, em

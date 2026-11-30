@@ -1,12 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { apiClient } from "@/lib/api-client";
 import { useApiErrorHandler } from "./useApiErrorHandler";
+import type { EntitlementsResponse } from "@/services/api";
 
 type UsageResponse = {
-  entitlements?: {
-    products?: Array<{ product_code?: string; plan_code?: string; status?: string }>;
-    limits?: Record<string, number | null>;
-  };
+  entitlements?: EntitlementsResponse;
   usage?: Record<string, unknown>;
 };
 
