@@ -44,10 +44,11 @@ export function CrmHeader({
         {onTogglePause && (
           <Button
             onClick={onTogglePause}
-            variant="ghost"
+            variant={botGlobalPaused ? "ghost" : "destructive"}
             size="sm"
-            className={`border transition-smooth ${botGlobalPaused ? "border-destructive/40 text-destructive hover:bg-destructive/10" : "border-border hover:bg-muted"}`}
+            className={`border transition-smooth ${botGlobalPaused ? "border-destructive/40 text-destructive hover:bg-destructive/10" : "border-transparent"}`}
             title={botGlobalPaused ? "Bot pausado — clique para retomar" : "Pausar bot para todos os leads"}
+            aria-label={botGlobalPaused ? "Retomar bot" : "Pausar bot para todos os leads"}
           >
             {botGlobalPaused ? <Play className="w-4 h-4" /> : <Pause className="w-4 h-4" />}
           </Button>

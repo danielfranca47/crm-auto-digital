@@ -219,4 +219,30 @@ All colors MUST be HSL.
   .custom-scrollbar::-webkit-scrollbar-thumb:hover {
     background: hsl(var(--muted-foreground) / 0.5);
   }
+
+  /* Barra horizontal do quadro Kanban: mais alta e na cor de destaque */
+  .kanban-scrollbar::-webkit-scrollbar {
+    height: 12px;
+  }
+
+  .kanban-scrollbar::-webkit-scrollbar-track {
+    background: hsl(var(--muted));
+    border-radius: 6px;
+  }
+
+  .kanban-scrollbar::-webkit-scrollbar-thumb {
+    background: hsl(var(--primary));
+    border-radius: 6px;
+  }
+
+  .kanban-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: hsl(var(--primary) / 0.8);
+  }
+
+  /* Firefox não tem ::-webkit-scrollbar (no Chrome, scrollbar-color anularia as regras acima) */
+  @supports not selector(::-webkit-scrollbar) {
+    .kanban-scrollbar {
+      scrollbar-color: hsl(var(--primary)) hsl(var(--muted));
+    }
+  }
 }

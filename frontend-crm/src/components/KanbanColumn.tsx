@@ -85,7 +85,7 @@ export function KanbanColumn({
       {!collapsed && (
         <div
           className={cn(
-            "p-4 pt-0 custom-scrollbar overflow-y-auto overflow-x-hidden min-w-0",
+            "p-4 custom-scrollbar overflow-y-auto overflow-x-hidden min-w-0",
             fullWidth ? "max-h-[calc(100vh-200px)]" : "flex-1 min-h-0"
           )}
         >
