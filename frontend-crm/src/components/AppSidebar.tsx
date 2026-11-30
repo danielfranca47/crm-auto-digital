@@ -15,7 +15,7 @@ import {
   CalendarDays,
   Users2,
 } from "lucide-react";
-import { NavLink, useNavigate } from "react-router-dom";
+import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/services/api";
@@ -72,8 +72,18 @@ export function AppSidebar() {
       ? { label: "...", className: "bg-primary text-primary-foreground" }
       : null;
 
-  const getNavCls = ({ isActive }: { isActive: boolean }) =>
-    isActive ? "bg-muted text-primary font-medium" : "hover:bg-muted/50";
+  const { pathname } = useLocation();
+  const currentPath = pathname.replace(/\/+$/, "") || "/";
+
+  // As classes vão em texto no botão: com `asChild`, uma função em `className` não é executada.
+  const buttonProps = (title: string, url?: string) => {
+    const isActive = url === currentPath;
+    return {
+      isActive,
+      tooltip: title,
+      className: isActive ? "bg-muted text-primary" : "hover:bg-muted/50",
+    };
+  };
 
   async function onLogout() {
     if (loggingOut) return;
@@ -97,9 +107,9 @@ export function AppSidebar() {
             <SidebarMenu>
               {items.map((item) => (
                 <SidebarMenuItem key={item.title}>
-                  <SidebarMenuButton asChild>
-                    <NavLink to={item.url} end className={getNavCls}>
-                      <item.icon className="mr-2 h-4 w-4" />
+                  <SidebarMenuButton asChild {...buttonProps(item.title, item.url)}>
+                    <NavLink to={item.url} end>
+                      <item.icon className="h-4 w-4" />
                       <span>{item.title}</span>
                     </NavLink>
                   </SidebarMenuButton>
@@ -114,9 +124,9 @@ export function AppSidebar() {
           <SidebarGroupContent>
             <SidebarMenu>
               <SidebarMenuItem>
-                <SidebarMenuButton asChild>
-                  <NavLink to="/spy-agent" end className={getNavCls}>
-                    <Eye className="mr-2 h-4 w-4" />
+                <SidebarMenuButton asChild {...buttonProps("Agente Espião", "/spy-agent")}>
+                  <NavLink to="/spy-agent" end>
+                    <Eye className="h-4 w-4" />
                     <span className="flex-1">Agente Espião</span>
                     {spyBadge && (
                       <span className={`ml-1 rounded-full px-1.5 py-0.5 text-[10px] font-semibold leading-none ${spyBadge.className}`}>
@@ -127,9 +137,9 @@ export function AppSidebar() {
                 </SidebarMenuButton>
               </SidebarMenuItem>
               <SidebarMenuItem>
-                <SidebarMenuButton asChild>
-                  <NavLink to="/monitoramento" end className={getNavCls}>
-                    <Users2 className="mr-2 h-4 w-4" />
+                <SidebarMenuButton asChild {...buttonProps("Monitoramento", "/monitoramento")}>
+                  <NavLink to="/monitoramento" end>
+                    <Users2 className="h-4 w-4" />
                     <span className="flex-1">Monitoramento</span>
                   </NavLink>
                 </SidebarMenuButton>
@@ -144,17 +154,17 @@ export function AppSidebar() {
             <SidebarMenu>
               {accountItems.map((item) => (
                 <SidebarMenuItem key={item.title}>
-                  <SidebarMenuButton asChild>
-                    <NavLink to={item.url} end className={getNavCls}>
-                      <item.icon className="mr-2 h-4 w-4" />
+                  <SidebarMenuButton asChild {...buttonProps(item.title, item.url)}>
+                    <NavLink to={item.url} end>
+                      <item.icon className="h-4 w-4" />
                       <span>{item.title}</span>
                     </NavLink>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
               ))}
               <SidebarMenuItem>
-                <SidebarMenuButton onClick={onLogout} disabled={loggingOut}>
-                  <LogOut className="mr-2 h-4 w-4" />
+                <SidebarMenuButton onClick={onLogout} disabled={loggingOut} {...buttonProps("Sair")}>
+                  <LogOut className="h-4 w-4" />
                   <span>{loggingOut ? "Saindo..." : "Sair"}</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>
