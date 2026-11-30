@@ -29,6 +29,7 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
+  useSidebar,
 } from "@/components/ui/sidebar";
 
 const items = [
@@ -72,6 +73,9 @@ export function AppSidebar() {
       ? { label: "...", className: "bg-primary text-primary-foreground" }
       : null;
 
+  const { setOpenMobile } = useSidebar();
+  const closeMobileMenu = () => setOpenMobile(false);
+
   const { pathname } = useLocation();
   const currentPath = pathname.replace(/\/+$/, "") || "/";
 
@@ -100,7 +104,8 @@ export function AppSidebar() {
 
   return (
     <Sidebar collapsible="icon">
-      <SidebarContent>
+      {/* No telemóvel o painel fica sem fundo: o `bg-sidebar` do componente não tem token definido. */}
+      <SidebarContent className="bg-background">
         <SidebarGroup>
           <SidebarGroupLabel>Navegação</SidebarGroupLabel>
           <SidebarGroupContent>
@@ -108,7 +113,7 @@ export function AppSidebar() {
               {items.map((item) => (
                 <SidebarMenuItem key={item.title}>
                   <SidebarMenuButton asChild {...buttonProps(item.title, item.url)}>
-                    <NavLink to={item.url} end>
+                    <NavLink to={item.url} end onClick={closeMobileMenu}>
                       <item.icon className="h-4 w-4" />
                       <span>{item.title}</span>
                     </NavLink>
@@ -125,7 +130,7 @@ export function AppSidebar() {
             <SidebarMenu>
               <SidebarMenuItem>
                 <SidebarMenuButton asChild {...buttonProps("Agente Espião", "/spy-agent")}>
-                  <NavLink to="/spy-agent" end>
+                  <NavLink to="/spy-agent" end onClick={closeMobileMenu}>
                     <Eye className="h-4 w-4" />
                     <span className="flex-1">Agente Espião</span>
                     {spyBadge && (
@@ -138,7 +143,7 @@ export function AppSidebar() {
               </SidebarMenuItem>
               <SidebarMenuItem>
                 <SidebarMenuButton asChild {...buttonProps("Monitoramento", "/monitoramento")}>
-                  <NavLink to="/monitoramento" end>
+                  <NavLink to="/monitoramento" end onClick={closeMobileMenu}>
                     <Users2 className="h-4 w-4" />
                     <span className="flex-1">Monitoramento</span>
                   </NavLink>
@@ -155,7 +160,7 @@ export function AppSidebar() {
               {accountItems.map((item) => (
                 <SidebarMenuItem key={item.title}>
                   <SidebarMenuButton asChild {...buttonProps(item.title, item.url)}>
-                    <NavLink to={item.url} end>
+                    <NavLink to={item.url} end onClick={closeMobileMenu}>
                       <item.icon className="h-4 w-4" />
                       <span>{item.title}</span>
                     </NavLink>
