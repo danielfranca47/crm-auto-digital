@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { ToastAction } from "@/components/ui/toast";
 import { toast } from "@/hooks/use-toast";
 import { useUsage } from "@/hooks/useUsage";
-import { RefreshCw, ArrowDownToLine, ArrowUpFromLine, Timer, FastForward } from "lucide-react";
+import { RefreshCw, ArrowDownToLine, ArrowUpFromLine, Timer, FastForward, FlaskConical } from "lucide-react";
 import { api, type PlaygroundChatResponse, type PlaygroundAutoItem, type PlaygroundAppointmentEvent } from "@/services/api";
 import { API_BASE } from "@/lib/api-client";
 import { PlaygroundConfigModal, type PlaygroundSession } from "@/components/playground/PlaygroundConfigModal";
@@ -203,6 +203,7 @@ export default function Playground() {
   );
 
   const [session, setSession] = useState<PlaygroundSession | null>(null);
+  const [configOpen, setConfigOpen] = useState(true);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [feedbacks, setFeedbacks] = useState<FeedbackItem[]>([]);
   const [agentReport, setAgentReport] = useState<AgentReportEntry[]>([]);
@@ -219,6 +220,7 @@ export default function Playground() {
 
   function handleNewSession() {
     setSession(null);
+    setConfigOpen(true);
     setMessages([]);
     setFeedbacks([]);
     setAgentReport([]);
@@ -642,7 +644,20 @@ export default function Playground() {
   return (
     <>
       {/* Modal de configuração */}
-      <PlaygroundConfigModal open={!session} onStart={handleStart} />
+      <PlaygroundConfigModal
+        open={!session && configOpen}
+        onOpenChange={setConfigOpen}
+        onStart={handleStart}
+      />
+
+      {/* Modal fechado sem sessão — permite reabrir a configuração */}
+      {!session && !configOpen && (
+        <div className="flex flex-col items-center justify-center gap-3 h-full p-6 text-center">
+          <FlaskConical className="h-8 w-8 text-muted-foreground" />
+          <p className="text-sm text-muted-foreground">Nenhuma sessão de playground iniciada.</p>
+          <Button onClick={() => setConfigOpen(true)}>Configurar sessão</Button>
+        </div>
+      )}
 
       {/* Layout principal — só visível depois da sessão iniciada */}
       {session && (
