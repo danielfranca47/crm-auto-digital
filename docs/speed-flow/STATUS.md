@@ -17,7 +17,7 @@ Um ciclo = uma sessão = uma entrega verificável. Estados: `por abrir` · `em c
 | 5 | Inventário dos envios (só leitura) + 3 contagens da decisão 02 | - | concluído 28/11 | `local_0b435784-3e48-4afb-9beb-daa9e04ea382` | [inventário](02-gaps/inventario-envios.md) (`04f9d36`), gaps G40-G51. G44 (só a 1.ª bolha é guardada) confirmado no código pela orquestradora. Ordem revista pelo consultor (decisão 03) |
 | 7 | AI Profile + Fluxo de Venda: analisar e planear | - | à espera do utilizador | `local_6db7ac2f-4f2a-418c-8b8a-37433df1ba67` | entregável 1. [Análise e plano F1-F6](03-plano/ai-profile-fluxo-de-venda.md) (`1d96b12`), P1-P7 decididas ([decisão 04](02-gaps/decisao-04-ai-profile.md)). **Falta aprovar o plano** |
 | 13 | G44 + G45a: guardar na conversa tudo o que sai | `feat/opt-out-e-avisos--conversa-inteira` | concluído 29/11 | `local_12e22051-3dbf-4679-bb85-8a129f950458` | `53d18d9`..`0bfb84d`; repetido pela orquestradora: CRM 372, executor 570 (2 falhas antigas). Caminho real local 12/12. Falta C1 depois de publicar, com o opt-out. Junta-se só ao ramo pai |
-| 14 | F1: o agente sabe o preço e nunca manda link falso (plano próprio) | a partir do 13 | em curso | `local_396a1668-2fce-4c49-ba8a-e38a41ade9b3` | aberto a 30/11 só para o plano; passou a incluir o G52 (decisão 05, enviada à sessão); **nenhum código antes de o utilizador aprovar** |
+| 14 | F1: o agente sabe o preço e nunca manda link falso (plano próprio) | `feat/opt-out-e-avisos--oferta-e-link` | em curso | `local_396a1668-2fce-4c49-ba8a-e38a41ade9b3` | **plano aprovado pelo utilizador a 30/11**, na própria sessão; em implementação. O plano aprovado deixa o G52 à espera do consultor: a decisão 05 foi enviada à sessão e está em fila |
 | 11 | Transferência por engano: tirar as palavras soltas do atalho (plano próprio) | `fix/atalho-transferencia` | concluído 29/11 | `local_8725d912-c23e-4aa6-9b05-00398db83f9f` | `b2f1c8b`, `76b8865`; repetido pela orquestradora: executor 632 (2 falhas antigas), junta sem conflitos ao `main` e ao ramo do 13. Playground: horário e "desligar o som" 0 de 9, pedidos de pessoa 9 de 9. **Publica-se só junto com o 21** (decisão 05) |
 | 21 | Fatia de B2: o dono é avisado (sinais da Mãe e das Filhas) e a reclamação volta ao atalho | `fix/atalho-transferencia` (fase nova) | por abrir | - | depois do 14, antes do 15. Começa por confirmar que a Mãe dá o sinal |
 | 15 | F3: Fluxo chega à marcação (V1) + esconder e desligar o score | por criar | por abrir | - | o V1 cai antes do score |
@@ -48,6 +48,9 @@ Observado no ciclo 4, sem correção: "Qual é o horário de atendimento?" trans
 agentes (ciclo 11); a "A que horas abrem?" os agentes 01 e 02 respondem com outra pergunta (ciclo 12).
 O envio em lote do programa local não respeita o "parar" (limitação escrita em B1).
 
+Resposta do utilizador (30/11): o dono lê as conversas no próprio telemóvel "em muitos casos". Levada ao
+consultor, com as dúvidas C1-C6 do plano do 14; a posição do 21 pode mudar.
+
 Sessões dos ciclos 1, 2, 3, 5, 11 e 13 arquivadas a 30/11, a pedido do utilizador; os ramos ficam.
 
 ## Guardado até o utilizador autorizar
@@ -61,7 +64,6 @@ Não se volta a perguntar a cada relatório (pedido de 27/11); o resto avança s
 | Publicar B1, depois de validada (CRM e executor juntos) | muda produção, envios e base de dados |
 | Publicar o atalho de transferência, junto com a fatia do 21 | muda produção e as regras do agente |
 | Transferência: bot continua ligado e avisa o dono; reclamação volta ao atalho (seguido por omissão) | escolha de negócio do utilizador |
-| Dizer se o dono lê as conversas no próprio telemóvel (se sim, a fatia 21 desce na ordem) | só o utilizador sabe |
 | Cenário R1: envio real do opt-out (passos no ficheiro de B1) | precisa de dois telemóveis (um faz de negócio, nunca o de um cliente) e do computador ligado; envia mensagens reais |
 | Esconder no MVP (seguido por omissão): dossiê, "Enviar agora", prospeção pelo ecrã, pós-compra, anexo do follow-up | escolha de negócio do utilizador |
 | Data do primeiro cliente e quem liga o WhatsApp (por omissão: sem data, liga o utilizador) | só o utilizador sabe |
