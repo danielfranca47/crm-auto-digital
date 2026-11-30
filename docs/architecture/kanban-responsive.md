@@ -27,9 +27,23 @@ isMobile (largura < 768px) && isPortrait (orientação retrato)
   que decide `w-full` vs. `w-72 flex-shrink-0`.
 - No modo empilhado (retrato), cada coluna pode ser colapsada/expandida
   manualmente (ver "Colapso de colunas", abaixo). Cada coluna mantém seu
-  próprio scroll interno vertical (`calc(100vh - 200px)`) quando expandida.
+  próprio scroll interno vertical quando expandida (no modo empilhado, até
+  `calc(100vh - 200px)`).
 - A lógica de drag-and-drop (`@dnd-kit`, sensors, `closestCorners`) não muda
   entre os modos — só a direção do flex container e a largura da coluna.
+
+## Scroll: só o quadro desliza para o lado
+
+- **Largura:** a coluna de conteúdo do `AppShell` (`App.tsx`) tem `min-w-0`. Sem
+  isso cresce até caberem todas as colunas, e o cabeçalho desliza com a página.
+- **Altura (lado a lado):** o quadro ocupa `100svh` menos a barra do menu (`3rem`),
+  com mínimo de `32rem`. As colunas preenchem essa altura e a lista de leads
+  desliza dentro delas, por isso a barra horizontal fica sempre visível no
+  computador. Um aviso no topo (consumo, WhatsApp) faz a página deslizar na
+  vertical o tamanho do aviso.
+- **Empilhado:** altura livre; a página desliza na vertical.
+- O cartão é `relative` para conter o texto `sr-only` da barra de etapas: solto,
+  esse texto escapa ao `overflow` do quadro e alarga a página.
 
 ## Colapso de colunas (retrato mobile)
 
@@ -62,10 +76,13 @@ quadro). Com pesquisa ativa, mostra "Nenhum lead corresponde à pesquisa".
 
 ## Header (`CrmHeader.tsx`)
 
-Usa `flex-wrap` (Tailwind, sem JS) para não estourar em telas estreitas:
-título, busca (`SearchAutocomplete`) e bloco de botões podem cair em linhas
-separadas. A busca usa `order-3` para sempre cair por último em mobile,
-ocupando a largura toda da própria linha.
+Usa `flex-wrap` (Tailwind, sem JS). É o mesmo na Prospecção e no Assistente IA.
+
+- Abaixo de `xl` a busca (`SearchAutocomplete`) tem linha própria, por último
+  (`order-3`); a partir de `xl` partilha a linha com o título e os botões.
+- Abaixo de `2xl` "Dashboard de Métricas" mostra só o ícone, com `aria-label`.
+- Fixo no topo (`sticky`), exceto em ecrãs com até 500px de altura (telemóvel
+  deitado), onde taparia boa parte do quadro.
 
 ## Campo de observações (`LeadCard.tsx`)
 
