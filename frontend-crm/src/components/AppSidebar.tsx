@@ -14,9 +14,12 @@ import {
   Eye,
   CalendarDays,
   Users2,
+  Info,
+  type LucideIcon,
 } from "lucide-react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useState } from "react";
+import * as TooltipPrimitive from "@radix-ui/react-tooltip";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/services/api";
 
@@ -27,28 +30,138 @@ import {
   SidebarGroupContent,
   SidebarGroupLabel,
   SidebarMenu,
+  SidebarMenuAction,
   SidebarMenuButton,
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
-const items = [
+type SidebarLink = {
+  title: string;
+  url: string;
+  icon: LucideIcon;
+  description?: string;
+};
+
+const items: SidebarLink[] = [
   { title: "Dashboard", url: "/dashboard", icon: BarChart3 },
-  { title: "CRM Comercial", url: "/", icon: Users },
-  { title: "Agenda", url: "/agenda", icon: CalendarDays },
-  { title: "Follow-ups", url: "/follow-ups", icon: MessageSquareDot },
-  { title: "Prospecção", url: "/prospeccao", icon: Search },
-  { title: "Assistente IA", url: "/assistente-ia", icon: Bot },
-  { title: "Pesquisa", url: "/pesquisa", icon: FileSearch },
-  { title: "Playground IA", url: "/playground", icon: FlaskConical },
+  {
+    title: "CRM Comercial",
+    url: "/",
+    icon: Users,
+    description:
+      "Veja todos os seus contatos organizados por etapa da venda, do primeiro contato até virar cliente. Arraste os cartões para mudar de etapa.",
+  },
+  {
+    title: "Agenda",
+    url: "/agenda",
+    icon: CalendarDays,
+    description:
+      "Seus compromissos por mês, semana ou dia. Se conectar o Google Calendar, os eventos dele também aparecem aqui.",
+  },
+  {
+    title: "Follow-ups",
+    url: "/follow-ups",
+    icon: MessageSquareDot,
+    description:
+      "Mensagens programadas para retomar a conversa com quem parou de responder. Você pode editar, pausar ou cancelar cada uma.",
+  },
+  {
+    title: "Prospecção",
+    url: "/prospeccao",
+    icon: Search,
+    description:
+      "Comece a conversa com novos contatos por e-mail, WhatsApp ou ligação, um a um ou vários de uma vez.",
+  },
+  {
+    title: "Assistente IA",
+    url: "/assistente-ia",
+    icon: Bot,
+    description:
+      "Envie uma planilha de contatos e transforme cada linha em um cartão do CRM. A IA também pode escrever as mensagens para você.",
+  },
+  {
+    title: "Pesquisa",
+    url: "/pesquisa",
+    icon: FileSearch,
+    description:
+      "Histórico das empresas abordadas pelo app Gerador de Leads: quem recebeu mensagem, quem falhou e quem está na fila.",
+  },
+  {
+    title: "Playground IA",
+    url: "/playground",
+    icon: FlaskConical,
+    description:
+      "Converse com o seu agente como se fosse um cliente e veja como ele responde. É só um teste: nenhum cliente recebe mensagem.",
+  },
 ];
 
-const accountItems = [
-  { title: "Identidade do Agente", url: "/ai-profile", icon: Sparkles },
+const accountItems: SidebarLink[] = [
+  {
+    title: "Identidade do Agente",
+    url: "/ai-profile",
+    icon: Sparkles,
+    description:
+      "Configure o seu agente: quem ele é, como fala, o que vende, o que pergunta e o que precisa saber.",
+  },
   { title: "Minha conta", url: "/minha-conta", icon: UserCircle },
   { title: "Uso do plano", url: "/uso-do-plano", icon: Gauge },
   { title: "Assinatura", url: "/assinatura", icon: CreditCard },
 ];
+
+const SPY_AGENT_DESCRIPTION =
+  "Observa suas conversas reais no WhatsApp por alguns dias e depois sugere como configurar o seu agente.";
+const MONITORING_DESCRIPTION =
+  "Acompanhe as conversas de WhatsApp da sua equipe e veja quem está sem resposta. Aqui a IA só observa, nunca responde.";
+
+const keepTooltipOpen = (event: React.SyntheticEvent) => event.preventDefault();
+
+/** Ícone de info ao lado do link: fica fora dele para não mudar de página ao ser tocado. */
+function InfoHint({ title, description }: { title: string; description: string }) {
+  const { isMobile } = useSidebar();
+
+  const trigger = (
+    <SidebarMenuAction
+      type="button"
+      aria-label={`O que é ${title}?`}
+      className="text-muted-foreground hover:text-primary focus-visible:text-primary [&>svg]:size-3.5"
+    >
+      <Info />
+    </SidebarMenuAction>
+  );
+
+  // O tooltip do Radix não abre ao toque, por isso no telemóvel a explicação usa um popover.
+  if (isMobile) {
+    return (
+      <Popover>
+        <PopoverTrigger asChild>{trigger}</PopoverTrigger>
+        <PopoverContent side="bottom" align="end" collisionPadding={12} className="w-64 p-3 text-sm">
+          {description}
+        </PopoverContent>
+      </Popover>
+    );
+  }
+
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild onPointerDown={keepTooltipOpen} onClick={keepTooltipOpen}>
+        {trigger}
+      </TooltipTrigger>
+      <TooltipPrimitive.Portal>
+        <TooltipContent
+          side="right"
+          collisionPadding={12}
+          onPointerDownOutside={(event) => event.preventDefault()}
+          className="max-w-64 leading-relaxed"
+        >
+          {description}
+        </TooltipContent>
+      </TooltipPrimitive.Portal>
+    </Tooltip>
+  );
+}
 
 export function AppSidebar() {
   const navigate = useNavigate();
@@ -118,6 +231,7 @@ export function AppSidebar() {
                       <span>{item.title}</span>
                     </NavLink>
                   </SidebarMenuButton>
+                  {item.description && <InfoHint title={item.title} description={item.description} />}
                 </SidebarMenuItem>
               ))}
             </SidebarMenu>
@@ -140,6 +254,7 @@ export function AppSidebar() {
                     )}
                   </NavLink>
                 </SidebarMenuButton>
+                <InfoHint title="Agente Espião" description={SPY_AGENT_DESCRIPTION} />
               </SidebarMenuItem>
               <SidebarMenuItem>
                 <SidebarMenuButton asChild {...buttonProps("Monitoramento", "/monitoramento")}>
@@ -148,6 +263,7 @@ export function AppSidebar() {
                     <span className="flex-1">Monitoramento</span>
                   </NavLink>
                 </SidebarMenuButton>
+                <InfoHint title="Monitoramento" description={MONITORING_DESCRIPTION} />
               </SidebarMenuItem>
             </SidebarMenu>
           </SidebarGroupContent>
@@ -165,6 +281,7 @@ export function AppSidebar() {
                       <span>{item.title}</span>
                     </NavLink>
                   </SidebarMenuButton>
+                  {item.description && <InfoHint title={item.title} description={item.description} />}
                 </SidebarMenuItem>
               ))}
               <SidebarMenuItem>
