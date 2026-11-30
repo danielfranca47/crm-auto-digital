@@ -2,6 +2,15 @@
 
 Só a sessão orquestradora escreve neste ficheiro. Contexto e regras: [RETOMADA.md](RETOMADA.md).
 
+## Urgente (30/11/2026)
+
+O repositório `crm-auto-digital` está **público** no GitHub e o ramo principal tem 22 gravações de áudio (não
+ouvidas); o histórico tem `backend-crm/.env.local` (`fc44f5e` a `7bab7d8`, não aberto). Confirmado pela
+orquestradora; `backup-crm-com-agente` também está público (sem áudios na versão atual, histórico não revisto);
+`biz-digitize-hub-35` é privado. Em 14 dias o GitHub contou 221 clones de 129 origens (pode incluir máquinas
+automáticas). Por fazer pelo utilizador: tornar privados, trocar as chaves, ouvir os áudios. Não publicar os
+documentos de `04-dados/` enquanto estiver público.
+
 ## Ciclos
 
 Um ciclo = uma sessão = uma entrega verificável. Estados: `por abrir` · `em curso` · `a verificar` ·
@@ -22,7 +31,7 @@ Um ciclo = uma sessão = uma entrega verificável. Estados: `por abrir` · `em c
 | 21 | Atalho: frases completas de reclamação e de pessoa; o "vou confirmar com a equipa" cria aviso no CRM | `fix/atalho-transferencia` e `feat/opt-out-e-avisos--aviso-confirmar` | concluído 30/11 | `local_ce2a4112-1a96-4ee1-82a3-6e626e08a99e` | Frases: `9ba3f5a`, `bf03add`, 12/12 e controlos 0/6 (Playground da sessão); repetido: executor 661. Aviso: `f3f7b2f`..`c05397c`, corrigido (promessa sem "equipa" avisa; 5/5 nas respostas guardadas, antes 3); repetido: CRM 400, executor 745 (2 falhas antigas em ambos). Por ver: uma promessa sem "equipa" ao vivo, o cartão no ecrã, WhatsApp real. A pasta do ramo do aviso é a da sessão (`youthful-lederberg-582cc8`): **não arquivar antes de juntar** |
 | 23 | verdade-1: o agente não afirma o que não sabe sobre alergias, gravidez, saúde e pagamentos | `feat/opt-out-e-avisos--verdade-1` | à espera do utilizador | `local_b5bda499-ceca-4eec-9cb4-419fd9b5515a` | plano aprovado na própria sessão; `f84a8f7`..`03f4b3f`; repetido pela orquestradora: CRM 407, executor 920 (2 falhas antigas). Playground (da sessão): campo em branco 54/54, 0 "é seguro", 0/27 perguntas normais trocadas. **Não passou:** frases indiretas 11, 11, 14 e 15 em 20 (alvo 18); verificação por IA medida à parte 19-20. Pergunta nessa sessão se a liga. Consultor ouvido (formas de pagamento na trava; recepção fora; branco = "não sei"; frase neutra BR+PT). Não arquivar antes de confirmar a pasta |
 | 15 | F3: Fluxo chega à marcação (V1) + esconder e desligar o score | por criar | por abrir | - | o V1 cai antes do score |
-| 24 | Proteção de dados: inventário, lacunas e rascunhos (sem código) | `docs/speed-flow/04-dados/` (ramo da sessão) | à espera do utilizador | `local_a925324c-4b3d-4939-9590-6578f4c10b49` | condição do primeiro cliente; aberto a 30/11, tem um pedido por responder na própria sessão |
+| 24 | Proteção de dados: inventário, lacunas e rascunhos (sem código) | `claude/peaceful-ardinghelli-813127` (não enviar) | à espera do utilizador | `local_a925324c-4b3d-4939-9590-6578f4c10b49` | documentos prontos em `15ad5b7`, em `docs/speed-flow/04-dados/` (ficheiro 02 primeiro). Código que bloqueia dados reais: 4 a 6 dias (estimativa da sessão; consultor 1 a 2). Recomenda não pôr dados reais antes (1 a 3 semanas, sobretudo advogado). 8 decisões do dono. Não é parecer jurídico; produção não vista |
 | 12 | Os 3 agentes passam a bancada por API, com um cenário pelo caminho real (corrigir `montar.py` antes) | - | por abrir | - | entregável 2. **Fim da semana**. A bancada precisa de `offer_pack.checkout_link` (ciclo 14) |
 | 16 | F2: o ecrã deixa de enganar + esconder os envios que não saem | por criar | por abrir | - | obrigatória antes do primeiro cliente |
 | 10 | Agenda: fase 1 (destino e fuso), depois lembrete e check-in, depois tarefas antigas | `fix/envios-de-agenda` | por abrir | - | fase 1 obrigatória antes do primeiro cliente |
