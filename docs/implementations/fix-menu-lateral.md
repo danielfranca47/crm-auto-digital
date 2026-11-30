@@ -43,6 +43,19 @@ oferece (`isActive`, `tooltip`, `useSidebar`). `components/ui/` e os tokens de c
 |---|---|
 | `frontend-crm/src/components/AppSidebar.tsx` | `isActive` e classes em texto a partir de `useLocation()`; `tooltip` em todos os itens; sem `mr-2` |
 
+#### Commits Fase 1
+
+| # | Commit | O que foi implementado |
+|---|---|---|
+| 1 | `876cac37` | Página atual destacada, nomes no menu recolhido, espaçamento |
+
+#### Relatório da Fase 1 — o que mudou na prática
+
+**Antes:** todos os itens do menu apareciam a azul, sem indicar a página atual, e o menu recolhido
+mostrava só ícones.
+**Agora:** só a página atual fica destacada e cada ícone mostra o nome ao passar o rato.
+**Para validar:** Cenários P1 e P2.
+
 ### Fase 2 — Telemóvel
 
 **Objetivo:** painel opaco que fecha ao escolher uma página.
@@ -51,25 +64,51 @@ oferece (`isActive`, `tooltip`, `useSidebar`). `components/ui/` e os tokens de c
 |---|---|
 | `frontend-crm/src/components/AppSidebar.tsx` | `bg-background` no `SidebarContent`; `setOpenMobile(false)` ao tocar num item |
 
+#### Commits Fase 2
+
+| # | Commit | O que foi implementado |
+|---|---|---|
+| 1 | `b578a8f3` | Fundo no painel e fecho ao escolher uma página |
+
+#### Relatório da Fase 2 — o que mudou na prática
+
+**Antes:** no telemóvel o menu aparecia transparente e continuava aberto depois de escolher uma
+página.
+**Agora:** o painel tem fundo e fecha sozinho.
+**Para validar:** Cenário P3.
+
 ---
 
 ## Checks de Validação
 
+Os cenários P foram corridos em 30/11/2026 num Chrome sem janela, numa página de teste temporária
+com o `AppSidebar` real, sem login nem backend. Os cinco problemas foram reproduzidos nessa página
+antes da correção.
+
 ### Cenário P1 — Página atual
-- [ ] Abrir Dashboard, Agenda e Monitoramento
-- [ ] Confirmar: só o item da página atual fica destacado
+- [x] Abrir Dashboard, Agenda e Monitoramento
+- [x] Confirmar: só o item da página atual fica destacado
+- **Validado em:** 30/11/2026 — destaque único em `/dashboard`, `/agenda`, `/monitoramento` e `/`,
+  e acompanha a navegação por clique
 
 ### Cenário P2 — Menu recolhido
-- [ ] Recolher o menu (Ctrl+B) e passar o rato por cada ícone
-- [ ] Confirmar: cada ícone mostra o nome
+- [x] Recolher o menu e passar o rato por cada ícone
+- [x] Confirmar: cada ícone mostra o nome
+- **Validado em:** 30/11/2026 — os 15 itens mostraram o nome (recolhido pelo botão do menu)
 
 ### Cenário P3 — Telemóvel
-- [ ] Estreitar a janela (menos de 768 px) e abrir o menu
-- [ ] Confirmar: o painel tem fundo opaco e fecha ao escolher uma página
+- [x] Estreitar a janela (menos de 768 px) e abrir o menu
+- [x] Confirmar: o painel tem fundo opaco e fecha ao escolher uma página
+- **Validado em:** 30/11/2026 — janela de 390 px, fundo opaco e painel fechado após o clique
 
 ### Cenário P4 — Sem regressões
-- [ ] Confirmar: o selo do "Agente Espião" aparece quando há sessão
-- [ ] Tocar em "Sair" e confirmar que volta ao ecrã de login
+- [x] Confirmar: o selo do "Agente Espião" aparece quando há sessão
+- [x] Tocar em "Sair" e confirmar que volta ao ecrã de login
+- **Validado em:** 30/11/2026 — selo "Novo" com sessão simulada; "Sair" navegou para `/login`
+
+### Cenário C1 — Aplicação real, com sessão iniciada
+- [ ] Abrir o CRM a partir desta branch, com backend, e iniciar sessão
+- [ ] Confirmar: destaque, nomes, menu no telemóvel e "Sair" comportam-se como em P1 a P4
 
 ---
 
@@ -77,3 +116,6 @@ oferece (`isActive`, `tooltip`, `useSidebar`). `components/ui/` e os tokens de c
 
 - As cores `sidebar-*` usadas por `components/ui/sidebar.tsx` não estão definidas nos tokens.
 - Rever grupos e nomes dos itens (ex.: "Pesquisa" e "Prospecção").
+- O painel do menu no telemóvel não tem `DialogTitle`, e a consola avisa que falta para leitores de
+  ecrã (`components/ui/sidebar.tsx`).
+- No menu recolhido, o selo do "Agente Espião" não aparece.
