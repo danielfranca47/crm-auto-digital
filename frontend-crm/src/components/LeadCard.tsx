@@ -154,7 +154,7 @@ export function LeadCard({
       {...attributes}
       {...listeners}
       onClick={() => !isDragging && onOpenCard(lead.id)}
-      className="lead-card p-4 mb-3 space-y-3 cursor-grab active:cursor-grabbing hover:transform-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className="lead-card relative p-4 mb-3 space-y-3 cursor-grab active:cursor-grabbing hover:transform-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
       <div className="flex justify-between items-start gap-2">
         <div className="min-w-0 space-y-1">

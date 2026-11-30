@@ -30,6 +30,7 @@ import { FollowUpTransitionModal } from "./FollowUpTransitionModal";
 import { BotPauseResumeDialog } from "./BotPauseResumeDialog";
 import { ProspectConfirmModal } from "./ProspectConfirmModal";
 import { useNotifications } from "@/hooks/useNotifications";
+import { cn } from "@/lib/utils";
 import { useBusinessTimezone } from "@/hooks/useBusinessTimezone";
 import { SALES_FLOW_PHASES_BY_AGENT_MODE } from "@/types/agente";
 import type { SalesFlowPhaseId } from "@/types/agente";
@@ -484,7 +485,12 @@ export function KanbanBoard({ onDashboard }: KanbanBoardProps) {
   };
 
   return (
-    <div className="min-h-screen bg-background relative">
+    <div
+      className={cn(
+        "bg-background relative",
+        stackVertical ? "min-h-screen" : "flex flex-col h-[calc(100svh-3rem)] min-h-[32rem]"
+      )}
+    >
       <CrmHeader
         onNewLead={() => setIsNewLeadModalOpen(true)}
         onDashboard={onDashboard}
@@ -502,7 +508,7 @@ export function KanbanBoard({ onDashboard }: KanbanBoardProps) {
         onConfirm={handleConfirmResume}
       />
 
-      <main className="p-6">
+      <main className={cn("p-6", !stackVertical && "flex flex-1 min-h-0 flex-col pb-0")}>
         {leadsError && (
           <Alert variant="destructive" className="mb-4">
             <AlertCircle className="h-4 w-4" />
@@ -555,7 +561,7 @@ export function KanbanBoard({ onDashboard }: KanbanBoardProps) {
             </div>
           </div>
 
-          <div className={stackVertical ? "flex flex-col gap-4 pb-6" : "flex gap-4 overflow-x-auto pb-6"}>
+          <div className={stackVertical ? "flex flex-col gap-4 pb-6" : "flex flex-1 min-h-0 gap-4 overflow-x-auto pb-4 custom-scrollbar"}>
             {filteredColumns.map((column) => (
               <KanbanColumn
                 key={column.id}

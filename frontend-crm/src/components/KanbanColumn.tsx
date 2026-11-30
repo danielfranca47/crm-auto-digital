@@ -4,6 +4,7 @@ import { useDroppable } from "@dnd-kit/core";
 import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import type { SalesFlowPhaseId } from "@/types/agente";
 import { ChevronDown, ChevronRight } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 interface KanbanColumnProps {
   column: KanbanColumnType;
@@ -52,7 +53,10 @@ export function KanbanColumn({
   const collapsed = collapsible && isCollapsed;
 
   return (
-    <div ref={setNodeRef} className={`kanban-column ${collapsed ? "" : "min-h-[600px]"} ${fullWidth ? "w-full" : "w-72 flex-shrink-0"}`}>
+    <div ref={setNodeRef} className={cn(
+        "kanban-column",
+        fullWidth ? cn("w-full", !collapsed && "min-h-[600px]") : "flex h-full w-72 shrink-0 flex-col"
+      )}>
       <div className="kanban-column-header p-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-1 min-w-0">
@@ -80,8 +84,10 @@ export function KanbanColumn({
 
       {!collapsed && (
         <div
-          className="p-4 pt-0 custom-scrollbar overflow-y-auto overflow-x-hidden min-w-0"
-          style={{ maxHeight: 'calc(100vh - 200px)' }}
+          className={cn(
+            "p-4 pt-0 custom-scrollbar overflow-y-auto overflow-x-hidden min-w-0",
+            fullWidth ? "max-h-[calc(100vh-200px)]" : "flex-1 min-h-0"
+          )}
         >
           <SortableContext items={column.leads.map(lead => lead.id)} strategy={verticalListSortingStrategy}>
             {column.leads.map((lead) => (
