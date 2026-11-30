@@ -30,6 +30,7 @@ import { FollowUpTransitionModal } from "./FollowUpTransitionModal";
 import { BotPauseResumeDialog } from "./BotPauseResumeDialog";
 import { ProspectConfirmModal } from "./ProspectConfirmModal";
 import { useNotifications } from "@/hooks/useNotifications";
+import { useBusinessTimezone } from "@/hooks/useBusinessTimezone";
 import { SALES_FLOW_PHASES_BY_AGENT_MODE } from "@/types/agente";
 import type { SalesFlowPhaseId } from "@/types/agente";
 import { api } from "@/services/api";
@@ -133,7 +134,8 @@ export function KanbanBoard({ onDashboard }: KanbanBoardProps) {
   // única conta = um único ai_profile, então basta buscar agent_mode uma vez aqui, não
   // por card. Reaproveita a mesma chamada a getAiProfileMe() já feita para agent_type.
   const [phaseSequence, setPhaseSequence] = useState<SalesFlowPhaseId[]>([]);
-  const { notifiedLeadIds } = useNotifications();
+  const { notificationTypesByLead } = useNotifications();
+  const businessTimezone = useBusinessTimezone();
   const isMobile = useIsMobile();
   const isPortrait = useIsPortrait();
   const stackVertical = isMobile && isPortrait;
@@ -567,8 +569,10 @@ export function KanbanBoard({ onDashboard }: KanbanBoardProps) {
                 onCancelMeeting={handleCancelMeeting}
                 onOpenCard={handleOpenCard}
                 onDeleteLead={handleDeleteLead}
-                notifiedLeadIds={notifiedLeadIds}
+                notificationTypesByLead={notificationTypesByLead}
+                businessTimezone={businessTimezone}
                 phaseSequence={phaseSequence}
+                isSearching={searchTerm.trim().length > 0}
                 fullWidth={stackVertical}
                 collapsible={stackVertical}
                 isCollapsed={isCollapsed(column.id)}
@@ -590,8 +594,10 @@ export function KanbanBoard({ onDashboard }: KanbanBoardProps) {
                   onCancelMeeting={handleCancelMeeting}
                   onOpenCard={handleOpenCard}
                   onDeleteLead={handleDeleteLead}
-                  notifiedLeadIds={notifiedLeadIds}
+                  notificationTypesByLead={notificationTypesByLead}
+                  businessTimezone={businessTimezone}
                   phaseSequence={phaseSequence}
+                  isSearching={searchTerm.trim().length > 0}
                   fullWidth={stackVertical}
                   collapsible={stackVertical}
                   isCollapsed={isCollapsed(column.id)}

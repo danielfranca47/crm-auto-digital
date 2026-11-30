@@ -34,9 +34,21 @@ export function useNotifications() {
     [notifications]
   );
 
+  /** Tipos de notificação não lida por lead, sem repetição. */
+  const notificationTypesByLead = useMemo(() => {
+    const byLead = new Map<string, string[]>();
+    for (const n of notifications) {
+      if (n.lead_id === null) continue;
+      const types = byLead.get(String(n.lead_id)) ?? [];
+      if (!types.includes(n.type)) byLead.set(String(n.lead_id), [...types, n.type]);
+    }
+    return byLead;
+  }, [notifications]);
+
   return {
     notifications,
     notifiedLeadIds,
+    notificationTypesByLead,
     markRead: markReadMutation.mutate,
     markAllRead: markAllReadMutation.mutate,
   };

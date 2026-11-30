@@ -16,8 +16,10 @@ interface KanbanColumnProps {
   onCancelMeeting: (lead: Lead) => void;
   onOpenCard: (leadId: string) => void;
   onDeleteLead: (leadId: string) => Promise<void>;
-  notifiedLeadIds?: Set<string>;
+  notificationTypesByLead?: Map<string, string[]>;
+  businessTimezone: string;
   phaseSequence?: SalesFlowPhaseId[];
+  isSearching?: boolean;
   fullWidth?: boolean;
   collapsible?: boolean;
   isCollapsed?: boolean;
@@ -35,8 +37,10 @@ export function KanbanColumn({
   onCancelMeeting,
   onOpenCard,
   onDeleteLead,
-  notifiedLeadIds,
+  notificationTypesByLead,
+  businessTimezone,
   phaseSequence,
+  isSearching,
   fullWidth,
   collapsible,
   isCollapsed,
@@ -93,7 +97,8 @@ export function KanbanColumn({
                 onCancelMeeting={onCancelMeeting}
                 onOpenCard={onOpenCard}
                 onDeleteLead={onDeleteLead}
-                hasReplyNotification={notifiedLeadIds?.has(lead.id) ?? false}
+                notificationTypes={notificationTypesByLead?.get(lead.id)}
+                businessTimezone={businessTimezone}
                 phaseSequence={phaseSequence}
               />
             ))}
@@ -101,7 +106,9 @@ export function KanbanColumn({
 
           {column.leads.length === 0 && (
             <div className="text-center text-muted-foreground py-8">
-              <p className="text-sm">Nenhum lead</p>
+              <p className="text-sm">
+                {isSearching ? "Nenhum lead corresponde à pesquisa" : column.emptyHint ?? "Nenhum lead"}
+              </p>
             </div>
           )}
         </div>

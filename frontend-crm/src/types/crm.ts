@@ -86,6 +86,8 @@ export type LeadStatus =
 export interface KanbanColumn {
   id: LeadStatus;
   title: string;
+  /** Frase mostrada quando a coluna está vazia. */
+  emptyHint?: string;
   leads: Lead[];
   color: string;
 }

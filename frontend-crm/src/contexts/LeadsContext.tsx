@@ -3,6 +3,7 @@ import { useLocation } from 'react-router-dom';
 import { Lead, KanbanColumn, NewLeadForm, LeadStatus, LeadAppointment } from '@/types/crm';
 import { ProspectionLead, ProspectionColumn, ProspectionMethod } from '@/types/prospection';
 import { KANBAN_COLUMNS, ARCHIVED_COLUMNS } from '@/data/mockData';
+import { parseUtcTimestamp } from '@/lib/leadCardDates';
 import { api } from '../services/api';
 import { clearAuthToken, readAuthToken } from '../lib/auth-token';
 import { isPublicPath } from '../lib/public-routes';
@@ -118,7 +119,7 @@ function mapRawLead(raw: any): Lead {
     bot_disabled_reason: raw.bot_disabled_reason ?? raw.botDisabledReason ?? null,
     collabMonitorInstanceId: raw.collab_monitor_instance_id ?? raw.collabMonitorInstanceId ?? null,
     createdAt: raw.createdAt ? new Date(raw.createdAt) : new Date(),
-    lastMovement: raw.lastMovement ? new Date(raw.lastMovement) : new Date(),
+    lastMovement: raw.lastMovement ? parseUtcTimestamp(raw.lastMovement) : new Date(),
     nextScheduledAction,
   };
 }
