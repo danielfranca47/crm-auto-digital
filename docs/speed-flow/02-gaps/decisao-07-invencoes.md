@@ -45,4 +45,7 @@ Um modelo mais forte perto de zero invenções (a segunda verificação desce); 
 2. Temas: os quatro campos acima.
 3. O dono lê todos os dias as conversas do primeiro cliente até a bancada passar.
 
-**Premissa por confirmar:** o primeiro cliente é de Portugal.
+**Premissa corrigida pelo utilizador (30/11):** os clientes serão na maioria **do Brasil e de Portugal** (o
+consultor tinha assumido só Portugal). A frase honesta, as palavras da trava, as moedas e a proteção de
+dados (LGPD e RGPD) têm de servir os dois; o plano da verdade-1 resolve e leva as dúvidas ao consultor. O
+perfil tem uma coluna `language` (por omissão `pt-BR`) sem campo no ecrã.

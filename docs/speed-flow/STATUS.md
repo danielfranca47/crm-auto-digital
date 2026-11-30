@@ -19,8 +19,8 @@ Um ciclo = uma sessão = uma entrega verificável. Estados: `por abrir` · `em c
 | 13 | G44 + G45a: guardar na conversa tudo o que sai | `feat/opt-out-e-avisos--conversa-inteira` | concluído 29/11 | `local_12e22051-3dbf-4679-bb85-8a129f950458` | `53d18d9`..`0bfb84d`; repetido pela orquestradora: CRM 372, executor 570 (2 falhas antigas). Caminho real local 12/12. Falta C1 depois de publicar, com o opt-out. Junta-se só ao ramo pai |
 | 14 | F1: o agente sabe o preço e nunca manda link falso (plano próprio) | `feat/opt-out-e-avisos--oferta-e-link` | concluído 30/11 | `local_396a1668-2fce-4c49-ba8a-e38a41ade9b3` | planos F1 e G52 aprovados pelo utilizador na própria sessão; `7a38c06`..`ade4954`; repetido pela orquestradora: CRM 393, executor 686 (2 falhas antigas). Playground (da sessão): preço certo, 9/9 sem link falso. Por ver: ecrã no browser, WhatsApp real, carrinho pelo caminho real. Antes de publicar: opt-out e conversa inteira primeiro; 1 conta com o "preço antigo" que parece o atual; 1 conta que vende está sem link |
 | 11 | Transferência por engano: tirar as palavras soltas do atalho (plano próprio) | `fix/atalho-transferencia` | concluído 29/11 | `local_8725d912-c23e-4aa6-9b05-00398db83f9f` | `b2f1c8b`, `76b8865`; repetido pela orquestradora: executor 632 (2 falhas antigas), junta sem conflitos ao `main` e ao ramo do 13. Playground: horário e "desligar o som" 0 de 9, pedidos de pessoa 9 de 9. **Publica-se só junto com o 21** (decisão 05) |
-| 21 | Atalho: frases completas de reclamação e de pessoa; o "vou confirmar com a equipa" cria aviso no CRM | `fix/atalho-transferencia` e `feat/opt-out-e-avisos--aviso-confirmar` | à espera do utilizador | `local_ce2a4112-1a96-4ee1-82a3-6e626e08a99e` | Frases: `9ba3f5a`, `bf03add`, 12/12 e controlos 0/6 (Playground da sessão); repetido: executor 661. Aviso: `f3f7b2f`..`b71a52e`; repetido: CRM 400, executor 719 (2 falhas antigas em ambos). **O aviso falha promessas sem a palavra "equipa" (apanhou 3 de 5): não publicar assim.** Correção à espera do "sim" nessa sessão. A pasta do ramo do aviso é a da sessão (`youthful-lederberg-582cc8`): não arquivar antes de juntar |
-| 23 | verdade-1: o agente não afirma o que não sabe sobre alergias, gravidez, saúde e pagamentos | por criar | por abrir | - | [decisão 07](02-gaps/decisao-07-invencoes.md). **Antes do 15**, depois de fechar o 21; obrigatória antes do primeiro cliente |
+| 21 | Atalho: frases completas de reclamação e de pessoa; o "vou confirmar com a equipa" cria aviso no CRM | `fix/atalho-transferencia` e `feat/opt-out-e-avisos--aviso-confirmar` | concluído 30/11 | `local_ce2a4112-1a96-4ee1-82a3-6e626e08a99e` | Frases: `9ba3f5a`, `bf03add`, 12/12 e controlos 0/6 (Playground da sessão); repetido: executor 661. Aviso: `f3f7b2f`..`c05397c`, corrigido (promessa sem "equipa" avisa; 5/5 nas respostas guardadas, antes 3); repetido: CRM 400, executor 745 (2 falhas antigas em ambos). Por ver: uma promessa sem "equipa" ao vivo, o cartão no ecrã, WhatsApp real. A pasta do ramo do aviso é a da sessão (`youthful-lederberg-582cc8`): **não arquivar antes de juntar** |
+| 23 | verdade-1: o agente não afirma o que não sabe sobre alergias, gravidez, saúde e pagamentos | a partir do 21 | em curso | `local_b5bda499-ceca-4eec-9cb4-419fd9b5515a` | [decisão 07](02-gaps/decisao-07-invencoes.md). Aberto a 30/11, começa pelo plano. Antes do 15; obrigatória antes do primeiro cliente. Tem de servir Brasil e Portugal |
 | 15 | F3: Fluxo chega à marcação (V1) + esconder e desligar o score | por criar | por abrir | - | o V1 cai antes do score |
 | 12 | Os 3 agentes passam a bancada por API, com um cenário pelo caminho real (corrigir `montar.py` antes) | - | por abrir | - | entregável 2. **Fim da semana**. A bancada precisa de `offer_pack.checkout_link` (ciclo 14) |
 | 16 | F2: o ecrã deixa de enganar + esconder os envios que não saem | por criar | por abrir | - | obrigatória antes do primeiro cliente |
@@ -62,6 +62,13 @@ de Mensagem do Fluxo não iniciam a recuperação de carrinho; gravar no ecrã a
 assistente inicial; recibo de reserva com "Massagista" fixo; a 3.ª tentativa do carrinho diz "a oferta
 expira hoje" sem configuração.
 
+Resposta do utilizador (30/11): os clientes serão na maioria **do Brasil e de Portugal**. Textos fixos,
+listas de palavras, moedas e proteção de dados têm de servir os dois (a rever em todos os ciclos com frases
+fixas: opt-out, link, atalho, verdade-1).
+
+Observado no ciclo 21, sem correção: "Vou confirmar o horário e os ingredientes" não avisa pela frase;
+"Irei confirmar", inglês e espanhol precisam de "equipa"; "Vamos ver qual é o melhor plano" pode avisar a mais.
+
 Sessões dos ciclos 1, 2, 3, 5, 11 e 13 arquivadas a 30/11, a pedido do utilizador; os ramos ficam.
 
 ## Guardado até o utilizador autorizar
@@ -76,8 +83,6 @@ Não se volta a perguntar a cada relatório (pedido de 27/11); o resto avança s
 | Publicar o atalho de transferência, junto com o 21 | muda produção e as regras do agente |
 | Publicar o preço e o link (ciclo 14), depois do opt-out e da conversa inteira | muda as respostas de todas as contas, pagamento e envios |
 | Confirmar o "preço antigo" de 1 conta e guardar o link de pagamento na conta que vende | dados de clientes |
-| Corrigir o aviso do 21 (responder na própria sessão) | pede o "sim" lá |
-| Dizer se o primeiro cliente é de Portugal ou do Brasil (assumido: Portugal) | só o utilizador sabe |
 | Frase honesta, temas de risco e o dono a ler as conversas do 1.º cliente (seguidos por omissão) | escolhas de negócio (decisão 07) |
 | Aviso ao dono só no CRM; frases novas no atalho com o bot ligado; aviso no ecrã a quem usa o "preço antigo" como atual (seguidos por omissão) | escolhas de negócio do utilizador (decisão 06) |
 | Cenário R1: envio real do opt-out (passos no ficheiro de B1) | precisa de dois telemóveis (um faz de negócio, nunca o de um cliente) e do computador ligado; envia mensagens reais |
