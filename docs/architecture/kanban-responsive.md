@@ -64,7 +64,26 @@ ocupando a largura toda da própria linha.
 
 ## Campo de observações (`LeadCard.tsx`)
 
-O parágrafo de observações usa `line-clamp-2 break-words`: limita a 2 linhas
-visíveis e força a quebra de palavras/URLs longas sem espaço, para não
-vazarem horizontalmente pela largura do card (especialmente relevante no
-modo empilhado, onde a coluna é `w-full`).
+O parágrafo de observações e o nome usam `line-clamp-2
+[overflow-wrap:anywhere]`: limita a 2 linhas visíveis e quebra palavras/URLs
+longas sem espaço. `anywhere` (e não `break-words`) porque também reduz a
+largura mínima do texto: no modo empilhado, onde a coluna é `w-full`, uma URL
+longa alargaria a página inteira.
+
+## Ordem do conteúdo do cartão (`LeadCard.tsx`)
+
+Nome e ações → pendências → barra de etapas → observações → telefone, origem e
+última atualização. Só aparece o que existe no lead.
+
+| Pendência | Fonte | Ao clicar |
+|---|---|---|
+| Notificação não lida, uma linha por tipo | `notificationTypesByLead` (`useNotifications`) | `followup_paused_by_reply` abre `/follow-ups?leadId=`; os outros tipos abrem o lead |
+| Compromisso ("hoje, 15:00") | `lead.nextScheduledAction`, no fuso do negócio (`useBusinessTimezone`, lido uma vez em `KanbanBoard`) | — |
+| Follow-up ("2 de 3 enviados") | `lead.followup_contract`, só na coluna `follow-up` | — |
+
+- Os textos de data vivem em `src/lib/leadCardDates.ts`. "Atualizado há N dias"
+  mede a última alteração do lead (`lastMovement`, UTC), não o silêncio do cliente.
+- O cartão inteiro é arrastável por rato, toque e teclado: os controlos dentro
+  dele param a propagação desses eventos para não iniciar um arrasto.
+- O efeito de levantar de `.lead-card:hover` é anulado aqui
+  (`hover:transform-none`) e continua na Prospecção, que partilha a classe.

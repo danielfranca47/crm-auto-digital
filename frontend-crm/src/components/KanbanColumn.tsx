@@ -16,7 +16,8 @@ interface KanbanColumnProps {
   onCancelMeeting: (lead: Lead) => void;
   onOpenCard: (leadId: string) => void;
   onDeleteLead: (leadId: string) => Promise<void>;
-  notifiedLeadIds?: Set<string>;
+  notificationTypesByLead?: Map<string, string[]>;
+  businessTimezone: string;
   phaseSequence?: SalesFlowPhaseId[];
   fullWidth?: boolean;
   collapsible?: boolean;
@@ -35,7 +36,8 @@ export function KanbanColumn({
   onCancelMeeting,
   onOpenCard,
   onDeleteLead,
-  notifiedLeadIds,
+  notificationTypesByLead,
+  businessTimezone,
   phaseSequence,
   fullWidth,
   collapsible,
@@ -93,7 +95,8 @@ export function KanbanColumn({
                 onCancelMeeting={onCancelMeeting}
                 onOpenCard={onOpenCard}
                 onDeleteLead={onDeleteLead}
-                hasReplyNotification={notifiedLeadIds?.has(lead.id) ?? false}
+                notificationTypes={notificationTypesByLead?.get(lead.id)}
+                businessTimezone={businessTimezone}
                 phaseSequence={phaseSequence}
               />
             ))}

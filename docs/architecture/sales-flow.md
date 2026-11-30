@@ -535,7 +535,7 @@ Todas adicionadas via `ensure_column()` em `backend-crm/database.py`.
 
 ## Visualização no Kanban (funil resumido)
 
-O card do lead no Kanban (`frontend-crm/src/components/LeadCard.tsx`) mostra um breadcrumb compacto — uma bolinha por fase do pipeline do `agent_mode` da conta — resumindo o progresso do lead no Fluxo de Venda, sem detalhar os gatilhos individuais.
+O card do lead no Kanban (`frontend-crm/src/components/LeadCard.tsx`) mostra uma barra compacta — um segmento por fase do pipeline do `agent_mode` da conta — e o texto "Etapa N de M", resumindo o progresso do lead no Fluxo de Venda, sem detalhar os gatilhos individuais. O nome da fase fica no tooltip e no texto para leitores de ecrã, porque a coluna já o mostra. Sem fase atual na sequência do agente (Monitorado, À Prospectar, Lista de Clientes, arquivados), a barra não aparece.
 
 **Dados usados** (já expostos pela API de leads via `dict(row)`, sem endpoint novo):
 - `lead.category` → fase atual, mapeada para `phase_id` por uma tabela local em `LeadCard.tsx` (`CATEGORY_TO_PHASE_ID`, espelha `_ROUTE_TO_PHASE_ID` do backend)
@@ -543,12 +543,12 @@ O card do lead no Kanban (`frontend-crm/src/components/LeadCard.tsx`) mostra um 
 
 **Sequência de fases:** `KanbanBoard.tsx` busca `ai_profile.agent_mode` **uma única vez** por sessão (não por card — uma conta tem um único AI Profile) no mesmo `useEffect` que já resolvia `profileAgentType`, deriva a sequência via `SALES_FLOW_PHASES_BY_AGENT_MODE` (mesma normalização do builder: `sdr_scheduler`→`agenda`, `closer`→`direto`) e passa como prop (`phaseSequence`) através de `KanbanColumn` até `LeadCard`.
 
-**Estado de cada bolinha** (componente `SalesFlowFunnel` em `LeadCard.tsx`):
+**Estado de cada segmento** (componente `SalesFlowProgress` em `LeadCard.tsx`):
 - **Concluída:** `phase_id ∈ lead.phasesTriggered`, ou fase anterior à atual na sequência (fallback para leads sem `phases_triggered` populado)
-- **Atual:** `phase_id === CATEGORY_TO_PHASE_ID[lead.category]` — bolinha maior, com contorno
-- **Futura:** as demais — cor apagada (baixa opacidade)
+- **Atual:** `phase_id === CATEGORY_TO_PHASE_ID[lead.category]` — na cor da fase
+- **Futura:** as demais — token `border` (as concluídas usam `muted-foreground`)
 
-Cor de cada fase vem de `SALES_FLOW_PHASE_COLORS` (`frontend-crm/src/types/agente.ts`), partilhada com o builder (`CamadaFluxoVenda.tsx`) para a mesma fase ter sempre a mesma cor nos dois lugares.
+A cor da fase atual vem de `SALES_FLOW_PHASE_COLORS` (`frontend-crm/src/types/agente.ts`), partilhada com o builder (`CamadaFluxoVenda.tsx`) para a mesma fase ter sempre a mesma cor nos dois lugares.
 
 ---
 
