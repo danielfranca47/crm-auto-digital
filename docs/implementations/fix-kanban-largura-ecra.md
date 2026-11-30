@@ -52,6 +52,12 @@ a apertar a pesquisa.
 | `components/KanbanBoard.tsx`, `KanbanColumn.tsx` | Quadro com a altura restante do ecrã; lista com scroll dentro da coluna |
 | `components/CrmHeader.tsx`, `SearchAutocomplete.tsx` | Pesquisa com largura útil; não fixo em ecrãs baixos |
 
+### Commits Fase 1
+
+| # | Commit | O que foi implementado |
+|---|---|---|
+| 1 | `9766a9ae` | Largura, altura e cabeçalho |
+
 ### Relatório da Fase 1 — o que mudou na prática
 
 **Antes:** para ver as últimas colunas, a página toda deslizava e o cabeçalho saía do ecrã.
