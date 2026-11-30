@@ -17,8 +17,9 @@ Um ciclo = uma sessão = uma entrega verificável. Estados: `por abrir` · `em c
 | 5 | Inventário dos envios (só leitura) + 3 contagens da decisão 02 | - | concluído 28/11 | `local_0b435784-3e48-4afb-9beb-daa9e04ea382` | [inventário](02-gaps/inventario-envios.md) (`04f9d36`), gaps G40-G51. G44 (só a 1.ª bolha é guardada) confirmado no código pela orquestradora. Ordem revista pelo consultor (decisão 03) |
 | 7 | AI Profile + Fluxo de Venda: analisar e planear | - | à espera do utilizador | `local_6db7ac2f-4f2a-418c-8b8a-37433df1ba67` | entregável 1. [Análise e plano F1-F6](03-plano/ai-profile-fluxo-de-venda.md) (`1d96b12`), P1-P7 decididas ([decisão 04](02-gaps/decisao-04-ai-profile.md)). **Falta aprovar o plano** |
 | 13 | G44 + G45a: guardar na conversa tudo o que sai | `feat/opt-out-e-avisos--conversa-inteira` | concluído 29/11 | `local_12e22051-3dbf-4679-bb85-8a129f950458` | `53d18d9`..`0bfb84d`; repetido pela orquestradora: CRM 372, executor 570 (2 falhas antigas). Caminho real local 12/12. Falta C1 depois de publicar, com o opt-out. Junta-se só ao ramo pai |
-| 14 | F1: o agente sabe o preço e nunca manda link falso (plano próprio) | a partir do 13 | em curso | `local_396a1668-2fce-4c49-ba8a-e38a41ade9b3` | aberto a 30/11 só para o plano; **nenhum código antes de o utilizador aprovar** |
-| 11 | Transferência por engano: tirar as palavras soltas do atalho (plano próprio) | `fix/atalho-transferencia` | concluído 29/11 | `local_8725d912-c23e-4aa6-9b05-00398db83f9f` | `b2f1c8b`, `76b8865`; repetido pela orquestradora: executor 632 (2 falhas antigas), junta sem conflitos ao `main` e ao ramo do 13. Playground: horário e "desligar o som" 0 de 9, pedidos de pessoa 9 de 9. **Falta o "sim" para publicar** |
+| 14 | F1: o agente sabe o preço e nunca manda link falso (plano próprio) | a partir do 13 | em curso | `local_396a1668-2fce-4c49-ba8a-e38a41ade9b3` | aberto a 30/11 só para o plano; passou a incluir o G52 (decisão 05, enviada à sessão); **nenhum código antes de o utilizador aprovar** |
+| 11 | Transferência por engano: tirar as palavras soltas do atalho (plano próprio) | `fix/atalho-transferencia` | concluído 29/11 | `local_8725d912-c23e-4aa6-9b05-00398db83f9f` | `b2f1c8b`, `76b8865`; repetido pela orquestradora: executor 632 (2 falhas antigas), junta sem conflitos ao `main` e ao ramo do 13. Playground: horário e "desligar o som" 0 de 9, pedidos de pessoa 9 de 9. **Publica-se só junto com o 21** (decisão 05) |
+| 21 | Fatia de B2: o dono é avisado (sinais da Mãe e das Filhas) e a reclamação volta ao atalho | `fix/atalho-transferencia` (fase nova) | por abrir | - | depois do 14, antes do 15. Começa por confirmar que a Mãe dá o sinal |
 | 15 | F3: Fluxo chega à marcação (V1) + esconder e desligar o score | por criar | por abrir | - | o V1 cai antes do score |
 | 12 | Os 3 agentes passam a bancada por API, com um cenário pelo caminho real (corrigir `montar.py` antes) | - | por abrir | - | entregável 2. **Fim da semana** |
 | 16 | F2: o ecrã deixa de enganar + esconder os envios que não saem | por criar | por abrir | - | obrigatória antes do primeiro cliente |
@@ -32,12 +33,13 @@ Um ciclo = uma sessão = uma entrega verificável. Estados: `por abrir` · `em c
 | 8 | Blocos 2 e 3 do MVP: verdade e conversa natural | - | por abrir | - | análise fundamentada + consultor |
 | 9 | Documentos contra o código (77 por verificar) | - | por abrir | - | só leitura |
 
-Ordem (de cima para baixo a partir do 7) e razões: [decisão 04](02-gaps/decisao-04-ai-profile.md)
-(consultor, 29/11). Planilha mais recente:
-`02-gaps/gaps-crm-auto-digital-v5.xlsx` (G01-G51).
+Ordem (de cima para baixo a partir do 7; o 21 vem entre o 14 e o 15) e razões:
+[decisão 04](02-gaps/decisao-04-ai-profile.md) (29/11), ajustada pela
+[decisão 05](02-gaps/decisao-05-transferencia-e-carrinho.md) (30/11). Planilha mais recente:
+`02-gaps/gaps-crm-auto-digital-v6.xlsx` (G01-G52).
 
-**Condição:** nenhum cliente liga o WhatsApp antes de publicadas a fase 1 da agenda (destino e fuso) e a F2
-(esconder os envios que não saem).
+**Condição:** nenhum cliente liga o WhatsApp antes de publicadas a fase 1 da agenda (destino e fuso), a F2
+(esconder os envios que não saem) e o atalho com a fatia (11 + 21).
 
 **MVP entregue** (publicar não conta): plano da análise aprovado; os 3 agentes passam a bancada; um cenário
 pelo caminho real confirma a conversa guardada inteira.
@@ -45,15 +47,6 @@ pelo caminho real confirma a conversa guardada inteira.
 Observado no ciclo 4, sem correção: "Qual é o horário de atendimento?" transfere para uma pessoa nos 3
 agentes (ciclo 11); a "A que horas abrem?" os agentes 01 e 02 respondem com outra pergunta (ciclo 12).
 O envio em lote do programa local não respeita o "parar" (limitação escrita em B1).
-
-Observado no ciclo 13, sem correção, a levar ao consultor na próxima ronda: **G52**, no agente 02 a
-recuperação de carrinho só olha para a primeira bolha (link de pagamento noutra bolha não a inicia; só lido no
-código). Falta pô-lo na planilha.
-
-Observado no ciclo 11, no consultor desde 30/11 (com o G52): com o atalho corrigido, pedidos fora da lista
-("Preciso de suporte" e "Quero fazer uma reclamação", que antes transferiam, e "Me liga") não transferem nem
-avisam o dono até ao resto da transferência (5b, B2), hoje marcado como "cai se faltar tempo". Confirmado no
-código: o sinal da Mãe só é registado.
 
 Sessões dos ciclos 1, 2, 3, 5, 11 e 13 arquivadas a 30/11, a pedido do utilizador; os ramos ficam.
 
@@ -66,7 +59,9 @@ Não se volta a perguntar a cada relatório (pedido de 27/11); o resto avança s
 | Aprovar o plano F1-F6 com os ajustes da decisão 04 | decisão do utilizador; fecha o entregável 1 |
 | Publicar as skills com commits locais | vai para o ramo principal e para o GitHub |
 | Publicar B1, depois de validada (CRM e executor juntos) | muda produção, envios e base de dados |
-| Publicar o atalho de transferência (ciclo 11, testado) | muda produção e as regras do agente |
+| Publicar o atalho de transferência, junto com a fatia do 21 | muda produção e as regras do agente |
+| Transferência: bot continua ligado e avisa o dono; reclamação volta ao atalho (seguido por omissão) | escolha de negócio do utilizador |
+| Dizer se o dono lê as conversas no próprio telemóvel (se sim, a fatia 21 desce na ordem) | só o utilizador sabe |
 | Cenário R1: envio real do opt-out (passos no ficheiro de B1) | precisa de dois telemóveis (um faz de negócio, nunca o de um cliente) e do computador ligado; envia mensagens reais |
 | Esconder no MVP (seguido por omissão): dossiê, "Enviar agora", prospeção pelo ecrã, pós-compra, anexo do follow-up | escolha de negócio do utilizador |
 | Data do primeiro cliente e quem liga o WhatsApp (por omissão: sem data, liga o utilizador) | só o utilizador sabe |
