@@ -239,6 +239,12 @@ All colors MUST be HSL.
     background: hsl(var(--primary) / 0.8);
   }
 
+  /* Enquanto o quadro é arrastado pelo fundo (useDragScroll) */
+  [data-drag-scrolling],
+  [data-drag-scrolling] * {
+    cursor: grabbing !important;
+  }
+
   /* Firefox não tem ::-webkit-scrollbar (no Chrome, scrollbar-color anularia as regras acima) */
   @supports not selector(::-webkit-scrollbar) {
     .kanban-scrollbar {

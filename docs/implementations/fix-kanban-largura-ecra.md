@@ -88,6 +88,26 @@ computador.
 já pausado, o botão de retomar continua só com contorno vermelho, para os dois estados se distinguirem.
 **Para validar:** Cenário P8.
 
+### Fase 3 — Arrastar o fundo do quadro
+
+**Objetivo:** deslizar o quadro arrastando uma zona livre, como no Trello.
+
+| Arquivo (`frontend-crm/src/`) | O que muda |
+|---|---|
+| `hooks/useDragScroll.ts` (novo) | Gesto com o rato, com limiar de 4px e captura do ponteiro |
+| `components/KanbanBoard.tsx` | `ref` e hook no contentor das colunas, só fora do modo empilhado |
+| `index.css` | Cursor `grabbing` durante o gesto |
+
+Decisões: sem inércia; listeners nativos e não do React, porque eventos de menus e diálogos em
+portal borbulhariam até ao quadro; toque de fora, porque o deslize nativo já o cobre.
+
+### Relatório da Fase 3 — o que mudou na prática
+
+**Antes:** o quadro só deslizava pela barra, pela roda do rato ou pelo touchpad.
+**Agora:** basta pressionar uma zona livre e arrastar para o lado. Arrastar um cartão continua a
+mover o lead.
+**Para validar:** Cenários P9 a P14.
+
 ---
 
 ## Checks de Validação
@@ -123,6 +143,30 @@ já pausado, o botão de retomar continua só com contorno vermelho, para os doi
 ### Cenário P7 — Outras páginas
 - [x] Nenhuma página do menu mais larga do que antes
 - **Validado em:** 30/11/2026, Chrome automatizado com API simulada: 11 páginas em 1280 e 375 px. Dashboard, Prospecção e Follow-ups deixaram de transbordar em 375 px
+
+### Cenário P9 — Deslizar pelo fundo
+- [x] Espaço entre colunas, título e área vazia, nos dois sentidos e até aos limites; a página não se move
+- **Validado em:** 30/11/2026, Chrome automatizado com API simulada: desliza 1:1, para em 0 e 1744 px, sem selecionar texto
+
+### Cenário P10 — Cartões
+- [x] Arrastar um cartão move o lead; deslocamento automático para colunas fora da vista mantém-se
+- **Validado em:** 30/11/2026, Chrome automatizado com API simulada: categoria gravada certa; auto-deslocamento até 1744 px
+
+### Cenário P11 — Controlos e diálogos
+- [x] Clique no cartão, menu e WhatsApp funcionam; arrastar dentro de um diálogo não mexe no quadro
+- **Validado em:** 30/11/2026, Chrome automatizado com API simulada: diálogo e menu abertos: quadro em 0. Os cliques em si foram validados na Fase 1 dos cartões e não mudaram
+
+### Cenário P12 — Barras de scroll
+- [x] Horizontal, vertical da coluna e roda do rato como antes
+- **Validado em:** 30/11/2026, Chrome automatizado com API simulada: as três
+
+### Cenário P13 — Fim do gesto
+- [x] Largar fora termina; botões direito e do meio e clique simples não mexem
+- **Validado em:** 30/11/2026, Chrome automatizado com API simulada: todos os casos, incluindo largar antes do limiar fora do quadro
+
+### Cenário P14 — Sem efeito
+- [x] 375 px em retrato, e quando tudo cabe no ecrã
+- **Validado em:** 30/11/2026, Chrome automatizado com API simulada: retrato e ecrã de 3100 px; por toque em paisagem desliza como em main
 
 ### Cenário C1 — Conta real
 - [ ] Quadro com leads reais: deslizar, arrastar e pesquisar, em computador e telemóvel
