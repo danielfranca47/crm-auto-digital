@@ -51,7 +51,7 @@ Link com explicação → ícone de info ao lado (fora do link)
 
 | # | Commit | O que foi implementado |
 |---|---|---|
-| 1 | `PENDENTE` | Ícone de info e explicações |
+| 1 | `071928f3` | Ícone de info e explicações |
 
 #### Relatório da Fase 1 — o que mudou na prática
 
