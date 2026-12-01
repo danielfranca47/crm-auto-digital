@@ -496,25 +496,6 @@ export interface DashboardStats {
   taxaResposta: number | null;
 }
 
-/** Item do funil para FunilAgente */
-export interface FunilItem {
-  stage: string;
-  label: string;
-  count: number;
-  pct: number;
-  color: string;
-}
-
-/** Lead "quente" para LeadsQuentes */
-export interface LeadQuente {
-  id: string | number;
-  name: string;
-  initials: string;
-  stage: string;
-  score: number;
-  temp: 'hot' | 'warm' | 'cold';
-}
-
 /** Entrada do log de atividade */
 export interface ActivityEntry {
   time: string;

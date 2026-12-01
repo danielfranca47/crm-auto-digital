@@ -6,6 +6,7 @@ import { LeadActionsMenu } from "./LeadActionsMenu";
 import { useNavigate } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { formatAppointmentLabel, formatLastUpdate, isBusinessToday } from "@/lib/leadCardDates";
+import { notificationLabel } from "@/lib/notificationLabels";
 import { leadDisplayName } from "@/utils/leadDisplayName";
 import { formatLeadOriginLabel } from "@/lib/lead-origin";
 import type { SalesFlowPhaseId } from "@/types/agente";
@@ -63,12 +64,6 @@ const FOLLOWUP_VARIANT_LABELS: Record<string, string> = {
   cart_recovery: "Carrinho",
   hybrid_scheduler: "Híbrido",
   sdr_scheduler: "SDR",
-};
-
-const NOTIFICATION_LABELS: Record<string, string> = {
-  followup_paused_by_reply: "Respondeu ao follow-up",
-  buying_signal_detected: "Sinal de compra",
-  payment_confirmed: "Pagamento confirmado",
 };
 
 // O cartão inteiro é arrastável (rato, toque e teclado): os controlos dentro dele não o podem iniciar.
@@ -210,7 +205,7 @@ export function LeadCard({
               className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left font-medium text-foreground bg-warning/20 hover:bg-warning/30 transition-colors"
             >
               <Zap className="w-3.5 h-3.5 shrink-0" />
-              {NOTIFICATION_LABELS[type] ?? "Nova notificação"}
+              {notificationLabel(type)}
             </button>
           ))}
 

@@ -5,7 +5,7 @@ import { api } from "@/services/api";
 export function useNotifications() {
   const queryClient = useQueryClient();
 
-  const { data: notifications = [] } = useQuery({
+  const { data: notifications = [], isPending, isError, refetch } = useQuery({
     queryKey: ["notifications-unread"],
     queryFn: () => api.notifications.getUnread(),
     refetchInterval: 15_000,
@@ -14,6 +14,12 @@ export function useNotifications() {
   const markReadMutation = useMutation({
     mutationFn: (id: number) => api.notifications.markRead(id),
     onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: ["notifications-unread"] }),
+  });
+
+  const markManyReadMutation = useMutation({
+    mutationFn: (ids: number[]) => Promise.all(ids.map((id) => api.notifications.markRead(id))),
+    onSettled: () =>
       queryClient.invalidateQueries({ queryKey: ["notifications-unread"] }),
   });
 
@@ -47,9 +53,13 @@ export function useNotifications() {
 
   return {
     notifications,
+    isPending,
+    isError,
+    refetch,
     notifiedLeadIds,
     notificationTypesByLead,
     markRead: markReadMutation.mutate,
+    markManyRead: markManyReadMutation.mutateAsync,
     markAllRead: markAllReadMutation.mutate,
   };
 }
