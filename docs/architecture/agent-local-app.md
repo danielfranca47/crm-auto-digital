@@ -304,6 +304,23 @@ Cobertura do ciclo de vida do email cold outreach: `queued` é gravado ao enfile
 
 "Exportar CSV" usa a mesma lista já carregada para a tabela (`self._historico_entries`) — não deve re-buscar dados. Mesmas colunas do painel (incluindo Canal/Contacto).
 
+### O que entra no histórico
+
+`prospection_logs` guarda todo o tipo de evento do lead. `services/prospection_history.py` devolve só
+os envios de prospecção, uma linha por envio:
+
+| Estado | Linhas |
+|---|---|
+| Enviado | `manual_outbound`, ou `sent` com `message_id` |
+| Falhou | Último `failed` de um envio, com `message_id` (o Agente Local grava um por tentativa) |
+| Na fila | Último `queued` da mensagem, com job `pending`/`in_progress`, mesmo que uma tentativa já tenha falhado |
+
+`message_id` separa a prospecção das mensagens do bot (Fluxo de Venda, follow-up manual): usam o mesmo
+job `whatsapp.send.local`, sem linha em `messages`.
+
+`GET /api/prospeccao/history` aceita `limit`, `offset`, `channel` e `status` (`sent`/`failed`/`queued`).
+`manual_outbound` não guarda canal, por isso fica de fora quando se filtra por canal.
+
 **Segundo consumidor da mesma rota:** `frontend-crm/src/pages/Pesquisa.tsx` ("Leads do Agente")
 mostra a mesma tabela (Data/Hora, Lead, Canal, Contacto, Estado, Notas) com um `Select` extra de
 filtro por canal (`?channel=email|whatsapp`, refeito server-side) além do filtro de Estado
@@ -312,10 +329,7 @@ existente (Todos/Enviados/Falhados).
 ### Resumo agregado (sent/failed/queued)
 
 `GET /api/prospeccao/history/summary` (`channel` opcional) devolve contagens exactas
-`{"sent": N, "failed": N, "queued": N}` para o utilizador autenticado — ver
-`get_prospection_summary` em [`agents.md`](agents.md#dois-caminhos-de-report-de-job--agente-local-vs-backend-executors)
-para a razão de `queued` vir da tabela `jobs` (`status='pending'`) e não de
-`prospection_logs` (que mantém a linha `"queued"` mesmo depois do job resolver).
+`{"sent": N, "failed": N, "queued": N}` das mesmas linhas que a lista devolve.
 
 - **agent-local:** `crm_client.get_prospect_history_summary` busca o resumo junto com o
   histórico em `_build_historico`, só na branch assinante; renderiza o label
