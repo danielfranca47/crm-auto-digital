@@ -45,7 +45,7 @@ Notificações não lidas (`useNotifications`), uma linha por lead com todos os 
 `src/lib/notificationLabels.ts`, partilhado com o cartão do Kanban. Um aviso sem lead
 (`payment_unmatched`) tem linha própria.
 
-- **Ação:** vai para o mesmo sítio que no Kanban: `followup_paused_by_reply` abre a Central de Follow-ups e os
+- **Ação:** vai para o mesmo sítio que no Kanban: `followup_paused_by_reply` abre a página Follow-ups e os
   outros abrem o `LeadCardDialog`. Com vários avisos, decide o mais recente.
 - **Visto:** marca como lidos todos os avisos da linha, o que também os tira do cartão do Kanban. É o
   único ecrã que marca notificações como lidas.

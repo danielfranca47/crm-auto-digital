@@ -66,7 +66,7 @@ const items: SidebarLink[] = [
     url: "/follow-ups",
     icon: MessageSquareDot,
     description:
-      "Mensagens programadas para retomar a conversa com quem parou de responder. Você pode editar, pausar ou cancelar cada uma.",
+      "Mensagens programadas para retomar a conversa com quem parou de responder. Você pode editar, pausar ou encerrar cada uma.",
   },
   {
     title: "Prospecção",

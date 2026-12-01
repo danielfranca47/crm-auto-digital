@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { isSameDay } from "date-fns";
 import { ptBR } from "date-fns/locale";
@@ -21,21 +21,12 @@ import { retryServerErrors, useAgentStatus } from "@/hooks/useAgentStatus";
 import { useAppointments } from "@/hooks/useAppointments";
 import { useBusinessTimezone } from "@/hooks/useBusinessTimezone";
 import { useNotifications } from "@/hooks/useNotifications";
+import { useNow } from "@/hooks/useNow";
 import { useToast } from "@/hooks/use-toast";
 import { agentSetup, agentStatus, groupNotifications, summarizeLeads } from "@/lib/dashboardMetrics";
 import { getBusinessDayBounds, toBusinessTimezoneDate } from "@/lib/timezone";
 import { api, type SpyAgentSession } from "@/services/api";
 import type { Lead } from "@/types/crm";
-
-/** Hora atual, atualizada a cada minuto: marca o próximo compromisso e vira o dia com a página aberta. */
-function useNow(): Date {
-  const [now, setNow] = useState(() => new Date());
-  useEffect(() => {
-    const intervalId = setInterval(() => setNow(new Date()), 60_000);
-    return () => clearInterval(intervalId);
-  }, []);
-  return now;
-}
 
 const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 

@@ -322,13 +322,8 @@ export type FollowUpLead = {
   lastMovement: string | null;
   createdAt: string | null;
   bot_disabled: number;
-};
-
-export type FollowUpStats = {
-  total_active: number;
-  hot_active: number;
-  urgent_count: number;
-  replied_today: number;
+  /** Última mensagem de quem parou por ter respondido. Falta num backend anterior a `followup_replies.py`. */
+  last_reply?: { body: string; createdAt: string } | null;
 };
 
 export type MediaLanguage = "all" | "pt" | "en" | "es";
@@ -1850,9 +1845,9 @@ export const api = {
 
   followUps: {
     listActive: () => apiClient.get<FollowUpLead[]>("/leads/followups/active"),
-    getStats: () => apiClient.get<FollowUpStats>("/leads/followups/stats"),
     pause: (id: number) => apiClient.post(`/leads/${id}/followup/pause`),
-    resume: (id: number) => apiClient.post(`/leads/${id}/followup/resume`),
+    resume: (id: number) =>
+      apiClient.post<{ next_followup_at?: string | null }>(`/leads/${id}/followup/resume`),
     cancel: (id: number) => apiClient.post(`/leads/${id}/followup/cancel`),
     getScheduledMessage: (id: number) =>
       apiClient.get<FollowUpEditData>(`/leads/${id}/followup/scheduled-message`),

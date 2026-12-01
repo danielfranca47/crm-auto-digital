@@ -133,7 +133,7 @@ export function AttentionList({
   );
 }
 
-/** Mesmo destino do aviso no cartão do Kanban: a resposta a um follow-up resolve-se na Central de Follow-ups. */
+/** Mesmo destino do aviso no cartão do Kanban: a resposta a um follow-up resolve-se na página Follow-ups. */
 function ItemAction({ item, canOpenLead, onOpenLead }: LeadActions & { item: AttentionItem }) {
   const { leadId, latestType, name } = item;
   if (!leadId || !canOpenLead(leadId)) return null;

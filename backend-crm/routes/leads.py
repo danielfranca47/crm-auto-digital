@@ -22,6 +22,7 @@ from services.lead_category_policy import (
     apply_disqualified_bot_disable_side_effect,
     apply_prospect_refused_bot_disable_side_effect,
 )
+from services.followup_replies import last_replies, stopped_by_reply
 from services.followup_state import (
     stop_followup_for_lead_category,
     stop_followup_on_handoff,
@@ -878,20 +879,26 @@ def list_active_followups(current_user: CurrentUser = Depends(require_crm_access
             (current_user.id,),
         ).fetchall()
 
-    result = []
-    for row in rows:
-        d = dict(row)
-        d["followup_contract"] = _normalize_followup_contract(
-            d.get("followup_contract"),
-            agent_type=d.get("agent_type"),
-        )
-        _mirror_followup_fields(d, d["followup_contract"])
-        if d.get("followup_status") == "closed":
-            continue
-        for k in ("createdAt", "lastMovement"):
-            if d.get(k):
-                d[k] = str(d[k]).replace(" ", "T")
-        result.append(d)
+        result = []
+        for row in rows:
+            d = dict(row)
+            d["followup_contract"] = _normalize_followup_contract(
+                d.get("followup_contract"),
+                agent_type=d.get("agent_type"),
+            )
+            _mirror_followup_fields(d, d["followup_contract"])
+            if d.get("followup_status") == "closed":
+                continue
+            for k in ("createdAt", "lastMovement"):
+                if d.get(k):
+                    d[k] = str(d[k]).replace(" ", "T")
+            result.append(d)
+
+        replied = [d["id"] for d in result if stopped_by_reply(d["followup_status"], d["followup_contract"])]
+        replies = last_replies(conn, user_id=current_user.id, lead_ids=replied)
+
+    for d in result:
+        d["last_reply"] = replies.get(d["id"])
     return result
 
 
