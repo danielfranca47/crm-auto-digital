@@ -28,6 +28,8 @@ import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { Pause, Play, X, Search, AlertCircle, Pencil } from "lucide-react";
 import { leadDisplayName } from "@/utils/leadDisplayName";
+import { inferAgentTypeFromTemplate, parseAgentType, type AgentTypeKey } from "@/utils/agentType";
+import { FollowUpTransitionModal } from "@/components/FollowUpTransitionModal";
 
 // ─── Temperatura ──────────────────────────────────────────────────────────────
 
@@ -59,7 +61,33 @@ function getAgentCfg(key: string | null) {
 
 // ─── Status helpers ───────────────────────────────────────────────────────────
 
+/** Lead na coluna Follow-up sem contrato: nenhuma ação de follow-up se aplica a ele. */
+const NOT_STARTED = "not_started";
+
+function getLeadStatus(lead: FollowUpLead): string {
+  if (!lead.followup_contract) return NOT_STARTED;
+  return lead.followup_status ?? lead.followup_contract.status ?? "";
+}
+
+/** `paused` cobre duas situações: o lead respondeu ou o bot foi desligado. */
+function isStoppedByBotOff(lead: FollowUpLead): boolean {
+  return lead.followup_contract?.stop_reason === "handoff_human";
+}
+
+function isBotOff(lead: FollowUpLead): boolean {
+  return Number(lead.bot_disabled) === 1;
+}
+
+const BOT_OFF_HINT = "O bot está desligado neste lead. Reative-o no cartão do lead para poder retomar.";
+
+function actionErrorMessage(e: any, fallback: string): string {
+  const detail = e?.data?.detail;
+  if (typeof detail === "string") return detail;
+  return detail?.message ?? (typeof e?.message === "string" && e.message ? e.message : fallback);
+}
+
 const STATUS_LABELS: Record<string, string> = {
+  not_started:      "Não iniciado",
   active:           "Ativo",
   scheduled:        "Programado",
   manually_paused:  "Pausado",
@@ -81,10 +109,10 @@ function getStatusClasses(status: string): string {
 
 type Urgency = "overdue" | "now" | "soon" | "normal" | "none";
 
-function formatNextSend(isoStr: string | null | undefined, status: string): { text: string; sub?: string; urgency: Urgency } {
+function formatNextSend(isoStr: string | null | undefined, status: string, botOff = false): { text: string; sub?: string; urgency: Urgency } {
   const isPaused = status === "paused" || status === "manually_paused";
   if (isPaused) {
-    const reason = status === "paused" ? "Lead respondeu" : "Pausado manualmente";
+    const reason = status !== "paused" ? "Pausado manualmente" : botOff ? "Bot desligado" : "Lead respondeu";
     return { text: "Pausado", sub: reason, urgency: "none" };
   }
   if (!isoStr) return { text: "—", urgency: "none" };
@@ -146,7 +174,7 @@ function AttemptDots({ attempts, max }: { attempts: number; max: number }) {
 // ─── Notification banner ──────────────────────────────────────────────────────
 
 function NotificationBanner({ leads, onView }: { leads: FollowUpLead[]; onView: (lead: FollowUpLead) => void }) {
-  const autopaused = leads.filter((l) => l.followup_status === "paused");
+  const autopaused = leads.filter((l) => getLeadStatus(l) === "paused" && !isStoppedByBotOff(l));
   if (autopaused.length === 0) return null;
   const first = autopaused[0];
   return (
@@ -260,28 +288,50 @@ function tryFormat(iso: string): string {
   }
 }
 
+function isPausedStatus(status: string): boolean {
+  return status === "paused" || status === "manually_paused";
+}
+
+function canStart(agentType: AgentTypeKey | null): boolean {
+  return agentType === "agent_1" || agentType === "agent_3";
+}
+
+function DrawerNotice({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="flex items-center gap-2 rounded-lg px-3 py-2.5 bg-amber-400/10 border border-amber-400/25 text-xs text-amber-400">
+      <AlertCircle className="w-4 h-4 shrink-0" />
+      <span>{children}</span>
+    </div>
+  );
+}
+
 function LeadDrawer({
   lead,
   open,
   onClose,
   onAction,
+  onStart,
+  startAgentType,
   actionLoading,
 }: {
   lead: FollowUpLead | null;
   open: boolean;
   onClose: () => void;
   onAction: (action: DrawerAction, lead: FollowUpLead) => void;
+  onStart: (lead: FollowUpLead) => void;
+  startAgentType: AgentTypeKey | null;
   actionLoading: boolean;
 }) {
   const navigate = useNavigate();
   if (!lead) return null;
   const contract = lead.followup_contract;
-  const status = lead.followup_status ?? "";
+  const status = getLeadStatus(lead);
+  const botOff = isBotOff(lead);
   const tempKey = (contract?.outcome ?? "cold") as TempKey;
   const tempCfg = getTempCfg(tempKey);
   const agentCfg = getAgentCfg(lead.agent_type);
   const timeline = contract ? buildTimeline(contract) : [];
-  const nextSend = formatNextSend(lead.next_followup_at, status);
+  const nextSend = formatNextSend(lead.next_followup_at, status, isStoppedByBotOff(lead));
 
   return (
     <Sheet open={open} onOpenChange={(v) => !v && onClose()}>
@@ -381,23 +431,44 @@ function LeadDrawer({
               Pausar follow-up
             </Button>
           )}
-          {status === "manually_paused" && (
+          {status === NOT_STARTED && (
+            <DrawerNotice>
+              {startAgentType === "agent_2"
+                ? "Sem follow-up iniciado. No Agente 2, arranca sozinho quando o bot envia o link de pagamento."
+                : startAgentType
+                ? "Sem follow-up iniciado: este lead está na coluna Follow-up, mas não vai receber mensagens automáticas."
+                : "Sem follow-up iniciado. Não foi possível identificar o agente deste lead."}
+            </DrawerNotice>
+          )}
+          {status === NOT_STARTED && canStart(startAgentType) && (
+            <Button
+              className="justify-start gap-2 w-full bg-violet-600 hover:bg-violet-700 text-white"
+              onClick={() => onStart(lead)}
+            >
+              <Play className="w-4 h-4" />
+              Iniciar follow-up
+            </Button>
+          )}
+          {isPausedStatus(status) && (botOff || status === "paused") && (
+            <DrawerNotice>
+              {botOff
+                ? BOT_OFF_HINT
+                : isStoppedByBotOff(lead)
+                ? "Pausado quando o bot foi desligado. O bot já está ligado: pode retomar."
+                : "Lead respondeu. Veja a conversa antes de retomar."}
+            </DrawerNotice>
+          )}
+          {isPausedStatus(status) && (
             <Button
               className="justify-start gap-2 w-full bg-violet-600 hover:bg-violet-700 text-white"
               onClick={() => onAction("resume", lead)}
-              disabled={actionLoading}
+              disabled={actionLoading || botOff}
             >
               <Play className="w-4 h-4" />
               Retomar follow-up
             </Button>
           )}
-          {status === "paused" && (
-            <div className="flex items-center gap-2 rounded-lg px-3 py-2.5 bg-amber-400/10 border border-amber-400/25 text-xs text-amber-400">
-              <AlertCircle className="w-4 h-4 shrink-0" />
-              <span>Lead respondeu — requer ação manual antes de retomar.</span>
-            </div>
-          )}
-          {status !== "closed" && (
+          {status !== "closed" && status !== NOT_STARTED && (
             <Button
               variant="outline"
               className="justify-start gap-2 w-full text-red-400 border-red-400/30 bg-red-400/5 hover:bg-red-400/15 hover:text-red-400"
@@ -461,6 +532,11 @@ function ConfirmModal({
                 )}
               </div>
               <p className="text-sm text-muted-foreground leading-relaxed">{cfg.desc}</p>
+              {type === "resume" && getLeadStatus(lead) === "paused" && (
+                <p className="text-sm text-muted-foreground leading-relaxed mt-2">
+                  A mensagem preparada antes da pausa é descartada e será escrita uma nova.
+                </p>
+              )}
             </div>
           </DialogDescription>
         </DialogHeader>
@@ -483,6 +559,8 @@ function FollowUpRow({
   onPause,
   onResume,
   onCancel,
+  onStart,
+  startAgentType,
   actionLoading,
 }: {
   lead: FollowUpLead;
@@ -490,14 +568,17 @@ function FollowUpRow({
   onPause: () => void;
   onResume: () => void;
   onCancel: () => void;
+  onStart: () => void;
+  startAgentType: AgentTypeKey | null;
   actionLoading: boolean;
 }) {
   const contract = lead.followup_contract;
-  const status = lead.followup_status ?? "";
+  const status = getLeadStatus(lead);
+  const botOff = isBotOff(lead);
   const tempKey = (contract?.outcome ?? "cold") as TempKey;
   const tempCfg = getTempCfg(tempKey);
   const agentCfg = getAgentCfg(lead.agent_type);
-  const nextSend = formatNextSend(lead.next_followup_at, status);
+  const nextSend = formatNextSend(lead.next_followup_at, status, isStoppedByBotOff(lead));
 
   return (
     <div
@@ -583,24 +664,35 @@ function FollowUpRow({
             <Pause className="w-3.5 h-3.5" />
           </button>
         )}
-        {status === "manually_paused" && (
+        {isPausedStatus(status) && (
           <button
-            className="w-7 h-7 rounded-md border border-violet-400/30 bg-violet-400/10 hover:bg-violet-400/20 flex items-center justify-center text-violet-400 transition-colors"
-            title="Retomar"
+            className="w-7 h-7 rounded-md border border-violet-400/30 bg-violet-400/10 hover:bg-violet-400/20 flex items-center justify-center text-violet-400 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+            title={botOff ? BOT_OFF_HINT : "Retomar"}
             onClick={onResume}
-            disabled={actionLoading}
+            disabled={actionLoading || botOff}
           >
             <Play className="w-3.5 h-3.5" />
           </button>
         )}
-        <button
-          className="w-7 h-7 rounded-md border border-border hover:border-red-400/40 hover:bg-red-400/10 flex items-center justify-center text-muted-foreground hover:text-red-400 transition-colors"
-          title="Cancelar"
-          onClick={onCancel}
-          disabled={actionLoading}
-        >
-          <X className="w-3.5 h-3.5" />
-        </button>
+        {status === NOT_STARTED && canStart(startAgentType) && (
+          <button
+            className="w-7 h-7 rounded-md border border-violet-400/30 bg-violet-400/10 hover:bg-violet-400/20 flex items-center justify-center text-violet-400 transition-colors"
+            title="Iniciar follow-up"
+            onClick={onStart}
+          >
+            <Play className="w-3.5 h-3.5" />
+          </button>
+        )}
+        {status !== NOT_STARTED && (
+          <button
+            className="w-7 h-7 rounded-md border border-border hover:border-red-400/40 hover:bg-red-400/10 flex items-center justify-center text-muted-foreground hover:text-red-400 transition-colors"
+            title="Cancelar"
+            onClick={onCancel}
+            disabled={actionLoading}
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        )}
       </div>
     </div>
   );
@@ -608,13 +700,13 @@ function FollowUpRow({
 
 // ─── Main page ────────────────────────────────────────────────────────────────
 
-type StatusFilter = "all" | "active" | "scheduled" | "manually_paused" | "paused";
+type StatusFilter = "all" | "active" | "scheduled" | "paused" | "not_started";
 type AgentFilter  = "all" | "agent_1" | "agent_2" | "agent_3";
 type TempFilter   = "all" | "hot" | "warm" | "cold" | "cart_recovery";
 
 export default function FollowUpCenter() {
   const queryClient = useQueryClient();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
 
   // ── Filters ─────────────────────────────────────────────────────────────────
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
@@ -626,6 +718,7 @@ export default function FollowUpCenter() {
   const [drawerLead, setDrawerLead] = useState<FollowUpLead | null>(null);
   const [modalAction, setModalAction] = useState<ModalType>(null);
   const [modalLead, setModalLead] = useState<FollowUpLead | null>(null);
+  const [startLead, setStartLead] = useState<{ id: number; agent_type: AgentTypeKey } | null>(null);
 
   // ── Data fetching ────────────────────────────────────────────────────────────
   const { data: leads = [], isLoading: leadsLoading } = useQuery({
@@ -634,13 +727,31 @@ export default function FollowUpCenter() {
     refetchInterval: 30_000,
   });
 
-  // Auto-open drawer when navigated from a badge click (?leadId=)
+  // Só para leads por iniciar sem agent_type: o agente vem do perfil da conta (igual ao Kanban).
+  const { data: profileAgentType = null } = useQuery({
+    queryKey: ["followups-profile-agent-type"],
+    queryFn: async () => inferAgentTypeFromTemplate((await api.core.getAiProfileMe())?.template_key),
+    enabled: leads.some((l) => !l.followup_contract && !parseAgentType(l.agent_type)),
+    staleTime: 5 * 60_000,
+  });
+  const resolveStartAgentType = (lead: FollowUpLead) => parseAgentType(lead.agent_type) ?? profileAgentType;
+
+  // Auto-open drawer when navigated from a badge click (?leadId=). O parâmetro é limpo
+  // logo a seguir; senão cada atualização da lista voltava a abrir o painel.
   useEffect(() => {
     const paramLeadId = searchParams.get("leadId");
     if (!paramLeadId || leads.length === 0) return;
     const target = leads.find((l) => String(l.id) === paramLeadId);
     if (target) setDrawerLead(target);
-  }, [searchParams, leads]);
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.delete("leadId");
+        return next;
+      },
+      { replace: true }
+    );
+  }, [searchParams, setSearchParams, leads]);
 
   const { data: stats, isLoading: statsLoading } = useQuery({
     queryKey: ["followups-stats"],
@@ -657,7 +768,7 @@ export default function FollowUpCenter() {
   const pauseMutation = useMutation({
     mutationFn: (id: number) => api.followUps.pause(id),
     onSuccess: () => { toast.success("Follow-up pausado."); invalidate(); closeModal(); setDrawerLead(null); },
-    onError: (e: any) => toast.error(e?.message ?? "Erro ao pausar"),
+    onError: (e: any) => toast.error(actionErrorMessage(e, "Erro ao pausar")),
   });
 
   const resumeMutation = useMutation({
@@ -670,13 +781,13 @@ export default function FollowUpCenter() {
       queryClient.invalidateQueries({ queryKey: ["followups-active"] });
       setDrawerLead(null);
     },
-    onError: (e: any) => toast.error(e?.message ?? "Erro ao retomar"),
+    onError: (e: any) => toast.error(actionErrorMessage(e, "Erro ao retomar")),
   });
 
   const cancelMutation = useMutation({
     mutationFn: (id: number) => api.followUps.cancel(id),
     onSuccess: () => { toast.success("Follow-up cancelado."); invalidate(); closeModal(); setDrawerLead(null); },
-    onError: (e: any) => toast.error(e?.message ?? "Erro ao cancelar"),
+    onError: (e: any) => toast.error(actionErrorMessage(e, "Erro ao cancelar")),
   });
 
   const actionLoading = pauseMutation.isPending || resumeMutation.isPending || cancelMutation.isPending;
@@ -689,6 +800,12 @@ export default function FollowUpCenter() {
   function closeModal() {
     setModalAction(null);
     setModalLead(null);
+  }
+  function openStart(lead: FollowUpLead) {
+    const agentType = resolveStartAgentType(lead);
+    if (!agentType || !canStart(agentType)) return;
+    setDrawerLead(null);
+    setStartLead({ id: lead.id, agent_type: agentType });
   }
   function handleDrawerAction(action: DrawerAction, lead: FollowUpLead) {
     if (!action) return;
@@ -704,13 +821,15 @@ export default function FollowUpCenter() {
   // ── Filtering ────────────────────────────────────────────────────────────────
   const filtered = useMemo(() => {
     return leads.filter((lead) => {
-      const status = lead.followup_status ?? "";
+      const status = getLeadStatus(lead);
       const contract = lead.followup_contract;
       const temp = (contract?.outcome ?? "").toLowerCase();
       const agent = lead.agent_type ?? "";
       const name = leadDisplayName(lead).toLowerCase();
 
-      if (statusFilter !== "all" && status !== statusFilter) return false;
+      if (statusFilter === "paused") {
+        if (!isPausedStatus(status)) return false;
+      } else if (statusFilter !== "all" && status !== statusFilter) return false;
       if (agentFilter  !== "all" && agent !== agentFilter) return false;
       if (tempFilter   !== "all" && temp  !== tempFilter)  return false;
       if (search && !name.includes(search.toLowerCase())) return false;
@@ -720,18 +839,18 @@ export default function FollowUpCenter() {
 
   // ── Status tab counts ────────────────────────────────────────────────────────
   const counts = useMemo(() => {
-    const c = { all: leads.length, active: 0, scheduled: 0, paused: 0, manually_paused: 0 };
+    const c = { all: leads.length, active: 0, scheduled: 0, paused: 0, not_started: 0 };
     leads.forEach((l) => {
-      const s = l.followup_status ?? "";
+      const s = getLeadStatus(l);
       if (s === "active")          c.active++;
       if (s === "scheduled")       c.scheduled++;
-      if (s === "paused")          c.paused++;
-      if (s === "manually_paused") c.manually_paused++;
+      if (isPausedStatus(s))       c.paused++;
+      if (s === NOT_STARTED)       c.not_started++;
     });
     return c;
   }, [leads]);
 
-  const pausedCount = counts.paused + counts.manually_paused;
+  const startedCount = counts.all - counts.not_started;
 
   return (
     <div className="flex-1 p-6 md:p-8 max-w-screen-xl mx-auto">
@@ -740,8 +859,9 @@ export default function FollowUpCenter() {
         <div>
           <h1 className="text-xl font-bold tracking-tight">Central de Follow-ups</h1>
           <p className="text-sm text-muted-foreground mt-0.5">
-            {counts.all} follow-up{counts.all !== 1 ? "s" : ""} em andamento
-            {pausedCount > 0 && ` · ${pausedCount} aguardam ação`}
+            {startedCount} follow-up{startedCount !== 1 ? "s" : ""} em andamento
+            {counts.paused > 0 && ` · ${counts.paused} aguardam ação`}
+            {counts.not_started > 0 && ` · ${counts.not_started} por iniciar`}
           </p>
         </div>
       </div>
@@ -761,12 +881,13 @@ export default function FollowUpCenter() {
               { key: "all",              label: `Todos (${counts.all})` },
               { key: "active",           label: `Ativos (${counts.active})` },
               { key: "scheduled",        label: `Prog. (${counts.scheduled})` },
-              { key: "manually_paused",  label: `Pausados (${counts.manually_paused + counts.paused})` },
+              { key: "paused",           label: `Pausados (${counts.paused})` },
+              { key: "not_started",      label: `Não iniciados (${counts.not_started})` },
             ] as { key: StatusFilter; label: string }[]
           ).map(({ key, label }) => (
             <button
               key={key}
-              onClick={() => setStatusFilter(key === "manually_paused" ? "manually_paused" : key)}
+              onClick={() => setStatusFilter(key)}
               className={cn(
                 "text-xs px-3 py-1.5 rounded-md transition-colors whitespace-nowrap",
                 statusFilter === key
@@ -866,6 +987,8 @@ export default function FollowUpCenter() {
               onPause={() => openModal("pause", lead)}
               onResume={() => openModal("resume", lead)}
               onCancel={() => openModal("cancel", lead)}
+              onStart={() => openStart(lead)}
+              startAgentType={resolveStartAgentType(lead)}
               actionLoading={actionLoading}
             />
           ))
@@ -878,7 +1001,17 @@ export default function FollowUpCenter() {
         open={drawerLead !== null}
         onClose={() => setDrawerLead(null)}
         onAction={handleDrawerAction}
+        onStart={openStart}
+        startAgentType={drawerLead ? resolveStartAgentType(drawerLead) : null}
         actionLoading={actionLoading}
+      />
+
+      {/* Iniciar follow-up (lead movido à mão, sem contrato) */}
+      <FollowUpTransitionModal
+        open={startLead !== null}
+        onOpenChange={(v) => !v && setStartLead(null)}
+        lead={startLead}
+        onSuccess={invalidate}
       />
 
       {/* Confirm modal */}

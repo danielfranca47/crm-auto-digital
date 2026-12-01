@@ -72,7 +72,7 @@ Campos dinâmicos por tipo de agente:
 
 Validações:
 - Lead existe e pertence ao usuário
-- Lead está em `apresentation`
+- Lead está em `apresentation`, ou em `follow-up` **sem contrato** (movido à mão; iniciado pela Central). Em `follow-up` com contrato responde 409
 - `agent_type` bate com o do banco (`agent_1` ou `agent_3`)
 - Qualificação está completa (via `qualification_guardrails.py`)
 
@@ -197,6 +197,8 @@ Para job `whatsapp.followup.tick`:
 | `max_attempts_reached` | Tentativas atingiram `max_attempts` | `closed` |
 | `manual_cancel` | Operador cancelou via UI | `closed` |
 
+`inbound_reply` e `handoff_human` não alteram contratos `closed` (encerrado é definitivo) nem o estado `manually_paused`; neste último, uma resposta do lead só descarta `scheduled_message`.
+
 **Nota — `client_checkin`:** ao fechar por qualquer `stop_reason` exceto `inbound_reply`/
 `handoff_human`, `_maybe_redisable_bot_after_checkin_close()` desactiva o bot de novo
 (`bot_disabled_reason="category_checkin_closed"`) se o lead ainda estiver em
@@ -309,12 +311,16 @@ Mensagens de Follow-Up" abaixo.
 | Rota | Status resultante | Notas |
 |---|---|---|
 | `POST /api/leads/{id}/followup/pause` | `manually_paused` | Cancela jobs pendentes; preserva `attempts` e posição na cadência |
-| `POST /api/leads/{id}/followup/resume` | `active` | Recalcula `next_followup_at = now + cadence[attempts]` |
+| `POST /api/leads/{id}/followup/resume` | `active` | A partir de `manually_paused` ou `paused`. Exige plano com follow-up e bot ligado (409 se desligado; nunca o religa) |
 | `POST /api/leads/{id}/followup/cancel` | `closed` | Cancela jobs pendentes; `stop_reason = manual_cancel`; irreversível |
 
 **Distinção de status:**
-- `paused` — auto-pausado por resposta inbound (lead voltou a falar)
-- `manually_paused` — pausado pelo operador; pode ser retomado via `/resume`
+- `paused` — auto-pausado: lead respondeu (`inbound_reply`) ou bot desligado (`handoff_human`)
+- `manually_paused` — pausado pelo operador
+
+**Data ao retomar (`_resolve_resume_at`):** com N envios feitos, usa o intervalo a seguir ao N-ésimo; sem envios, o offset do primeiro; com cadência mais curta que `max_attempts`, repete o último intervalo. Grava sempre uma data: o reconciliador ignora contratos sem `next_followup_at`.
+
+**Mensagem ao retomar de `paused`:** `scheduled_message` é descartada (o executor enviá-la-ia tal como está, escrita antes da resposta). Sem mensagem guardada, a rota enfileira `whatsapp.followup.pregenerate` depois do `commit`.
 
 **Cancelamento de jobs pendentes (`_cancel_pending_jobs_for_lead`):** ao pausar/cancelar,
 qualquer job `pending` guardado em `followup_reconcile_guard` para o lead é marcado
@@ -327,9 +333,10 @@ inteira com `IntegrityError`). Mesmo padrão de `jobs_service.py::cancel_pending
 
 ## Job type de pré-geração
 
-`whatsapp.followup.pregenerate` — criado em dois momentos:
+`whatsapp.followup.pregenerate` — criado em três momentos:
 1. No `start-followup`, para pré-aquecer a primeira mensagem
 2. Após cada tick enviado (`progress_followup_after_auto_send`), para a próxima tentativa
+3. Ao retomar sem mensagem guardada
 
 Processado pelo executor em `backend-crm/routes/executor.py` juntamente com `whatsapp.followup.tick`.
 
@@ -338,12 +345,15 @@ Processado pelo executor em `backend-crm/routes/executor.py` juntamente com `wha
 ## Central de Follow-up (UI)
 
 **`FollowUpCenter.tsx`** (`frontend-crm/src/pages/FollowUpCenter.tsx`):
-- Lista todos os leads com `category=follow-up` e `followup_status != closed`
+- Lista todos os leads com `category=follow-up` e estado diferente de `closed` (o estado vem do contrato quando a coluna está vazia)
+- Lead sem contrato: "Não iniciado", fora das métricas, sem cancelar. Agente 1/3: "Iniciar follow-up" (`FollowUpTransitionModal`); Agente 2: só aviso. Sem `agent_type`, o agente vem do perfil (`utils/agentType.ts`, partilhado com o Kanban)
+- "Pausados" lista `paused` e `manually_paused`; "Retomar" fica inativo com o bot desligado
+- `?leadId=` abre o painel uma vez e é removido do endereço
 - Stats bar: `total_active`, `hot_active` (outcome=hot), `urgent_count` (envio em < 2h), `replied_today` (paused hoje)
 - Temperatura por lead: `hot`, `warm`, `cold`, `cart_recovery`, `lost`
 - AttemptDots: visualização `attempts/max_attempts`
-- Notificação para leads com `status=paused` (responderam — requer acção humana)
-- Acções por lead: pausar / retomar / cancelar
+- Notificação para leads em `paused` por resposta (não por bot desligado)
+- Acções por lead: iniciar / pausar / retomar / cancelar
 
 **`FollowUpEdit.tsx`** (`frontend-crm/src/pages/FollowUpEdit.tsx`):
 - Countdown ao vivo (actualizado ao segundo) até ao próximo envio

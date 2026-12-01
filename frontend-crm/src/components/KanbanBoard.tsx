@@ -27,6 +27,7 @@ import { leadDisplayName } from "@/utils/leadDisplayName";
 import { useToast } from "@/hooks/use-toast";
 import { Alert, AlertDescription, AlertTitle } from "./ui/alert";
 import { FollowUpTransitionModal } from "./FollowUpTransitionModal";
+import { inferAgentTypeFromTemplate } from "@/utils/agentType";
 import { BotPauseResumeDialog } from "./BotPauseResumeDialog";
 import { ProspectConfirmModal } from "./ProspectConfirmModal";
 import { useNotifications } from "@/hooks/useNotifications";
@@ -150,13 +151,7 @@ export function KanbanBoard({ onDashboard }: KanbanBoardProps) {
     const inferAgentTypeFromProfile = async () => {
       try {
         const profile = await api.core.getAiProfileMe();
-        const templateKey = String(profile?.template_key || "").trim().toLowerCase();
-        const inferred: "agent_1" | "agent_2" | "agent_3" =
-          templateKey === "hybrid_scheduler"
-            ? "agent_3"
-            : templateKey.startsWith("closer")
-            ? "agent_2"
-            : "agent_1";
+        const inferred = inferAgentTypeFromTemplate(profile?.template_key);
         if (mounted) {
           setProfileAgentType(inferred);
           const rawMode = String(profile?.agent_mode || "").trim().toLowerCase();
@@ -266,13 +261,7 @@ export function KanbanBoard({ onDashboard }: KanbanBoardProps) {
 
       try {
         const profile = await api.core.getAiProfileMe();
-        const templateKey = String(profile?.template_key || "").trim().toLowerCase();
-        const inferred: "agent_1" | "agent_2" | "agent_3" =
-          templateKey === "hybrid_scheduler"
-            ? "agent_3"
-            : templateKey.startsWith("closer")
-            ? "agent_2"
-            : "agent_1";
+        const inferred = inferAgentTypeFromTemplate(profile?.template_key);
         setProfileAgentType(inferred);
         return inferred;
       } catch {

@@ -66,6 +66,9 @@ _FIRST_FOLLOWUP_OFFSET_MINUTES = {
         "needs_reschedule": 30,
         "default": 30,
     },
+    "cart_recovery": {
+        "default": 120,
+    },
 }
 
 # ---------------------------
@@ -106,13 +109,19 @@ def _map_lead_row(row):
     )
     lead_dict["followup_contract"] = normalized_contract
 
-    if normalized_contract:
-        if lead_dict.get("followup_status") is None:
-            lead_dict["followup_status"] = normalized_contract.get("status")
-        if lead_dict.get("next_followup_at") is None:
-            lead_dict["next_followup_at"] = normalized_contract.get("next_followup_at")
+    _mirror_followup_fields(lead_dict, normalized_contract)
 
     return lead_dict
+
+
+def _mirror_followup_fields(lead_dict: dict, contract: Optional[dict[str, Any]]) -> None:
+    """Preenche followup_status/next_followup_at a partir do contrato quando as colunas estão vazias."""
+    if not contract:
+        return
+    if lead_dict.get("followup_status") is None:
+        lead_dict["followup_status"] = contract.get("status")
+    if lead_dict.get("next_followup_at") is None:
+        lead_dict["next_followup_at"] = contract.get("next_followup_at")
 
 
 def _resolve_followup_variant(agent_type: str) -> Optional[str]:
@@ -132,6 +141,18 @@ def _resolve_first_followup_offset_minutes(
     scenario_key = str(meeting_or_session_happened or "").strip().lower()
     rules = _FIRST_FOLLOWUP_OFFSET_MINUTES.get(variant_key) or {"default": 30}
     return int(rules.get(scenario_key, rules.get("default", 30)))
+
+
+def _resolve_resume_first_offset_minutes(contract: Optional[dict[str, Any]], ai_profile: dict) -> int:
+    """Offset do primeiro envio ao retomar sem nenhum envio feito (igual ao do arranque)."""
+    variant = str((contract or {}).get("followup_variant") or "").strip().lower()
+    profile_offset = ai_profile.get("followup_first_offset")
+    if profile_offset is not None and variant in _MAX_ATTEMPTS_BY_VARIANT:
+        return int(profile_offset)
+    return _resolve_first_followup_offset_minutes(
+        followup_variant=variant,
+        meeting_or_session_happened=(contract or {}).get("meeting_or_session_happened"),
+    )
 
 
 def _generate_followup_message_llm(
@@ -208,7 +229,7 @@ def _normalize_followup_contract(raw_contract: Any, *, agent_type: Optional[str]
         except json.JSONDecodeError:
             return None
 
-    if not isinstance(contract_data, dict):
+    if not isinstance(contract_data, dict) or not contract_data:
         return None
 
     normalized = dict(contract_data)
@@ -532,14 +553,21 @@ def start_followup_transition(
     cursor = conn.cursor()
     try:
         row = cursor.execute(
-            "SELECT id, user_id, category, agent_type FROM leads WHERE id = ? AND user_id = ?",
+            "SELECT id, user_id, category, agent_type, followup_contract FROM leads WHERE id = ? AND user_id = ?",
             (payload.lead_id, current_user.id),
         ).fetchone()
         if row is None:
             raise HTTPException(status_code=404, detail="Lead não encontrado")
 
         current_category = str(row["category"] or "").strip().lower()
-        if current_category != "apresentation":
+        # Lead movido à mão para follow-up fica sem contrato: pode ser iniciado aqui.
+        is_unstarted_followup = (
+            current_category == "follow-up"
+            and _normalize_followup_contract(row["followup_contract"]) is None
+        )
+        if current_category != "apresentation" and not is_unstarted_followup:
+            if current_category == "follow-up":
+                raise HTTPException(status_code=409, detail="Este lead já tem um follow-up registado")
             raise HTTPException(status_code=400, detail="Transição assistida só é permitida de apresentation para follow-up")
 
         db_agent_type = str(row["agent_type"] or "").strip().lower()
@@ -857,6 +885,9 @@ def list_active_followups(current_user: CurrentUser = Depends(require_crm_access
             d.get("followup_contract"),
             agent_type=d.get("agent_type"),
         )
+        _mirror_followup_fields(d, d["followup_contract"])
+        if d.get("followup_status") == "closed":
+            continue
         for k in ("createdAt", "lastMovement"):
             if d.get(k):
                 d[k] = str(d[k]).replace(" ", "T")
@@ -884,21 +915,28 @@ def followup_stats(current_user: CurrentUser = Depends(require_crm_access)):
             (current_user.id,),
         ).fetchall()
 
-    total_active = len(rows)
+    total_active = 0
     hot_active = 0
     urgent_count = 0
     replied_today = 0
 
     for row in rows:
         contract = _normalize_followup_contract(row["followup_contract"])
+        if contract is None:
+            continue  # lead na coluna sem follow-up iniciado
+        fields = {"followup_status": row["followup_status"], "next_followup_at": row["next_followup_at"]}
+        _mirror_followup_fields(fields, contract)
+        if fields["followup_status"] == "closed":
+            continue
+        total_active += 1
         temp = str((contract or {}).get("outcome") or "").lower()
         if temp == "hot":
             hot_active += 1
 
-        status = str(row["followup_status"] or "").lower()
-        if status in ("active", "scheduled") and row["next_followup_at"]:
+        status = str(fields["followup_status"] or "").lower()
+        if status in ("active", "scheduled") and fields["next_followup_at"]:
             try:
-                next_dt = datetime.fromisoformat(str(row["next_followup_at"]).replace("Z", "+00:00"))
+                next_dt = datetime.fromisoformat(str(fields["next_followup_at"]).replace("Z", "+00:00"))
                 if next_dt.tzinfo is None:
                     next_dt = next_dt.replace(tzinfo=timezone.utc)
                 if now_utc < next_dt <= two_hours_later:
@@ -1460,6 +1498,9 @@ def pause_followup(id: int, current_user: CurrentUser = Depends(require_crm_acce
 
 @router.post("/{id}/followup/resume")
 def resume_followup(id: int, current_user: CurrentUser = Depends(require_crm_access)):
+    from services.plan_gates import check_follow_up_enabled
+    check_follow_up_enabled(current_user.entitlements)
+
     ai_profile: dict = {}
     try:
         ai_profile = fetch_core_ai_profile(current_user.token) or {}
@@ -1469,23 +1510,39 @@ def resume_followup(id: int, current_user: CurrentUser = Depends(require_crm_acc
     conn = get_connection()
     try:
         _require_lead_for_user(conn, id, current_user.id)
-        result = resume_followup_manually(conn, lead_id=id, user_id=current_user.id, ai_profile=ai_profile)
+        row = conn.execute(
+            "SELECT followup_contract FROM leads WHERE id = ? AND user_id = ?",
+            (id, current_user.id),
+        ).fetchone()
+        result = resume_followup_manually(
+            conn,
+            lead_id=id,
+            user_id=current_user.id,
+            ai_profile=ai_profile,
+            first_offset_minutes=_resolve_resume_first_offset_minutes(
+                _normalize_followup_contract(row["followup_contract"]), ai_profile
+            ),
+        )
         if not result.get("updated"):
             reason = result.get("reason", "unknown")
             if reason == "lead_not_found":
                 raise HTTPException(status_code=404, detail="Lead não encontrado")
             if reason == "contract_missing":
                 raise HTTPException(status_code=400, detail="Lead não tem contrato de follow-up")
-            if reason == "not_manually_paused":
+            if reason == "not_paused":
                 raise HTTPException(
                     status_code=409,
                     detail=f"Não é possível retomar: status atual é '{result.get('current_status')}'",
+                )
+            if reason == "bot_disabled":
+                raise HTTPException(
+                    status_code=409,
+                    detail="O bot está desligado neste lead. Reative-o no cartão do lead antes de retomar o follow-up.",
                 )
             if reason == "max_attempts_reached":
                 raise HTTPException(status_code=409, detail="Número máximo de tentativas já atingido")
             raise HTTPException(status_code=400, detail=reason)
         conn.commit()
-        return result
     except HTTPException:
         conn.rollback()
         raise
@@ -1494,6 +1551,19 @@ def resume_followup(id: int, current_user: CurrentUser = Depends(require_crm_acc
         raise HTTPException(status_code=500, detail=str(e))
     finally:
         conn.close()
+
+    # create_job() abre a própria conexão: só depois do commit. A retoma já está
+    # gravada, por isso uma falha aqui não a desfaz — o envio gera a mensagem.
+    if result.pop("needs_pregenerate", False):
+        try:
+            create_job(
+                job_type=TYPE_WHATSAPP_FOLLOWUP_PREGENERATE,
+                payload={"lead_id": id, "user_id": current_user.id},
+                user_id=current_user.id,
+            )
+        except Exception:
+            logger.exception("followup_resume_pregenerate_failed lead_id=%s", id)
+    return result
 
 
 @router.post("/{id}/followup/cancel")

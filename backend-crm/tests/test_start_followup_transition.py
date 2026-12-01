@@ -12,7 +12,14 @@ sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 from fastapi import HTTPException
 
 from models import StartFollowupPayload
-from routes.leads import _map_lead_row, start_followup_transition
+from routes import leads as leads_routes
+from routes.leads import (
+    _map_lead_row,
+    followup_stats,
+    list_active_followups,
+    resume_followup,
+    start_followup_transition,
+)
 from security_core import CurrentUser
 
 
@@ -340,6 +347,93 @@ class StartFollowupTransitionTest(unittest.TestCase):
         self.assertEqual(exc_ctx.exception.status_code, 400)
         self.assertEqual(exc_ctx.exception.detail.get("error"), "qualification_incomplete")
         self.assertIn("missing_fields", exc_ctx.exception.detail)
+
+    def _start_from_followup_column(self, contract):
+        cur = self.conn.execute(
+            "INSERT INTO leads (user_id, category, agent_type, followup_contract) VALUES (11, 'follow-up', 'agent_1', ?)",
+            (contract,),
+        )
+        self.conn.commit()
+        payload = StartFollowupPayload(
+            lead_id=int(cur.lastrowid), agent_type="agent_1", meeting_or_session_happened="no_show", followup_goal="reengage"
+        )
+        with patch("routes.leads.get_connection", return_value=self.conn):
+            return start_followup_transition(payload, current_user=_current_user())
+
+    def test_start_followup_accepts_lead_in_followup_without_contract(self):
+        for contract in (None, "", "{}"):
+            with self.subTest(contract=contract):
+                self.conn.close()
+                self.conn = sqlite3.connect(self.db_path)
+                self.conn.row_factory = sqlite3.Row
+                result = self._start_from_followup_column(contract)
+                self.assertEqual(result["followup_contract"]["status"], "active")
+                self.assertIsNotNone(result["followup_contract"]["next_followup_at"])
+
+    def test_start_followup_rejects_lead_in_followup_with_contract(self):
+        for status in ("active", "paused", "closed"):
+            with self.subTest(status=status):
+                self.conn.close()
+                self.conn = sqlite3.connect(self.db_path)
+                self.conn.row_factory = sqlite3.Row
+                with self.assertRaises(HTTPException) as exc_ctx:
+                    self._start_from_followup_column(json.dumps({"status": status}))
+                self.assertEqual(exc_ctx.exception.status_code, 409)
+
+    def _resume(self, *, bot_disabled=0, user=None):
+        contract = {"status": "paused", "attempts": 0, "max_attempts": 4, "followup_variant": "hybrid_scheduler", "meeting_or_session_happened": "yes"}
+        cur = self.conn.execute(
+            "INSERT INTO leads (user_id, category, bot_disabled, agent_type, followup_contract, followup_status) VALUES (11, 'follow-up', ?, 'agent_3', ?, 'paused')",
+            (bot_disabled, json.dumps(contract)),
+        )
+        lead_id = int(cur.lastrowid)
+        self.conn.commit()
+        with patch("routes.leads.get_connection", return_value=self.conn):
+            return lead_id, resume_followup(lead_id, current_user=user or _current_user())
+
+    def test_resume_route_enqueues_pregenerate_after_commit(self):
+        def _check_committed(**_kwargs):
+            conn = sqlite3.connect(self.db_path)
+            try:
+                self.assertEqual(conn.execute("SELECT followup_status FROM leads").fetchone()[0], "active")
+            finally:
+                conn.close()
+
+        leads_routes.create_job.side_effect = _check_committed
+        lead_id, result = self._resume()
+        self.assertEqual(result["reason"], "resumed")
+        leads_routes.create_job.assert_called_once()
+        self.assertEqual(leads_routes.create_job.call_args.kwargs["payload"], {"lead_id": lead_id, "user_id": 11})
+        delta = datetime.fromisoformat(result["next_followup_at"]) - datetime.now().astimezone()
+        self.assertAlmostEqual(delta.total_seconds() / 60, 120, delta=1)
+
+    def test_resume_route_rejects_bot_disabled_and_plan_without_followup(self):
+        with self.assertRaises(HTTPException) as exc_ctx:
+            self._resume(bot_disabled=1)
+        self.assertEqual(exc_ctx.exception.status_code, 409)
+        user = _current_user()
+        user.entitlements = {"limits": {"follow_up_enabled": False}}
+        self.conn.close()
+        self.conn = sqlite3.connect(self.db_path)
+        self.conn.row_factory = sqlite3.Row
+        with self.assertRaises(HTTPException) as exc_ctx:
+            self._resume(user=user)
+        self.assertEqual(exc_ctx.exception.status_code, 403)
+        leads_routes.create_job.assert_not_called()
+
+    def test_active_list_and_stats_handle_unstarted_and_legacy_leads(self):
+        for col in ("companyName", "contactName", "phone", "createdAt", "is_playground"):
+            self.conn.execute(f"ALTER TABLE leads ADD COLUMN {col}")
+        for contract in (None, json.dumps({"status": "active"}), json.dumps({"status": "closed"})):
+            self.conn.execute(
+                "INSERT INTO leads (user_id, category, followup_contract) VALUES (11, 'follow-up', ?)", (contract,)
+            )
+        self.conn.commit()
+        with patch("routes.leads.get_connection", return_value=self.conn):
+            items = list_active_followups(current_user=_current_user())
+            stats = followup_stats(current_user=_current_user())
+        self.assertEqual([i["followup_status"] for i in items], [None, "active"])
+        self.assertEqual(stats["total_active"], 1)
 
     def test_map_lead_row_keeps_legacy_followup_contract_compatible(self):
         row = {

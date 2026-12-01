@@ -14,7 +14,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { ToastAction } from "@/components/ui/toast";
-import { Lead } from "@/types/crm";
 import { api } from "@/services/api";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2 } from "lucide-react";
@@ -25,7 +24,7 @@ type AgentType = "agent_1" | "agent_3";
 interface FollowUpTransitionModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  lead: Lead | null;
+  lead: { id: string | number; agent_type?: string | null } | null;
   onSuccess: () => void;
 }
 
