@@ -80,7 +80,7 @@ Retomar nunca religa o bot: pode estar desligado de propósito (atendimento huma
 
 | # | Commit | O que foi implementado |
 |---|---|---|
-| 1 | `HASH_FASE_2` | Central com estados e ações corretas; inferência do agente partilhada; doc de arquitetura |
+| 1 | `a1a352fb` | Central com estados e ações corretas; inferência do agente partilhada; doc de arquitetura |
 
 ### Relatório da Fase 2 — o que mudou na prática
 
