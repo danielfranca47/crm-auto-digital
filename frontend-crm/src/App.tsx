@@ -42,6 +42,7 @@ import Login from "./pages/Login"; // tem que estar exatamente assim
 import ForgotPassword from "./pages/ForgotPassword";
 import ResetPassword from "./pages/ResetPassword";
 import Register from "./pages/Register";
+import AuthLayout from "./components/auth/AuthLayout";
 import { useEffect, useState } from "react";
 import { api } from "./services/api";
 import { ApiError } from "./lib/api-client";
@@ -146,10 +147,12 @@ const App = () => (
 
               <Routes>
                 {/* Rotas públicas */}
-                <Route path="/login" element={<Login />} />
-                <Route path="/register" element={<Register />} />
-                <Route path="/forgot-password" element={<ForgotPassword />} />
-                <Route path="/reset-password" element={<ResetPassword />} />
+                <Route element={<AuthLayout />}>
+                  <Route path="/login" element={<Login />} />
+                  <Route path="/register" element={<Register />} />
+                  <Route path="/forgot-password" element={<ForgotPassword />} />
+                  <Route path="/reset-password" element={<ResetPassword />} />
+                </Route>
 
                 {/* Rotas privadas com layout do app (sidebar) */}
                 <Route
