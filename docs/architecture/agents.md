@@ -88,10 +88,9 @@ correspondente) qual URL o processo que realmente executa aquele job type está 
 **`prospection_logs` é um log de eventos, não uma tabela de estado actual:** o enqueue
 (`enqueue_whatsapp_jobs`/`enqueue_email_jobs`) grava uma linha `action="queued"`, e quando o job
 resolve, o dispatch acima grava uma **segunda linha nova** (`"sent"`/`"failed"`) — a linha
-`"queued"` original não é apagada nem actualizada. Por isso `get_prospection_summary` (resumo
-agregado do painel Histórico) tira o `queued` da tabela `jobs` (`status='pending'`, fonte de
-estado actual), nunca de `COUNT(action='queued')` em `prospection_logs`, que contaria também
-jobs já resolvidos.
+`"queued"` original não é apagada nem actualizada. O Agente Local grava ainda um `"failed"` por
+tentativa. Por isso `services/prospection_history.py` junta os eventos e devolve uma linha por envio:
+`"queued"` só enquanto houver job `pending` ou `in_progress`, e de vários `"failed"` só o último.
 
 ### Fila resiliente
 
@@ -483,7 +482,8 @@ A acção real de cancelar/reagendar o appointment (`meeting_scheduler.handle_me
 |---|---|
 | `backend-crm/routes/agents.py` | Endpoints de ciclo de vida do agente local |
 | `backend-crm/routes/executor.py` | Endpoints internos (`X-Service-Token`) de complete/fail de jobs consumidos por `backend-executors` |
-| `backend-crm/services/jobs_service.py` | Fila de jobs (create, claim, complete, fail, backoff); `handle_email_report`/`_handle_whatsapp_report` (side-effects em `prospection_logs`); `get_prospection_summary` (contagens exactas sent/failed/queued) |
+| `backend-crm/services/jobs_service.py` | Fila de jobs (create, claim, complete, fail, backoff); `handle_email_report`/`_handle_whatsapp_report` (side-effects em `prospection_logs`) |
+| `backend-crm/services/prospection_history.py` | Histórico de prospecção e resumo sent/failed/queued, lidos de `prospection_logs` + `jobs` |
 | `backend-crm/routes/prospeccao.py` | Enqueue de jobs de prospecção; `GET /history` (histórico unificado WhatsApp/email); `GET /history/summary` (resumo agregado) |
 | `backend-core/app/models/ai_profile.py` | Model ORM do AI Profile |
 | `backend-core/app/api/ai_profiles.py` | Endpoints CRUD do AI Profile |
