@@ -321,11 +321,6 @@ job `whatsapp.send.local`, sem linha em `messages`.
 `GET /api/prospeccao/history` aceita `limit`, `offset`, `channel` e `status` (`sent`/`failed`/`queued`).
 `manual_outbound` não guarda canal, por isso fica de fora quando se filtra por canal.
 
-**Segundo consumidor da mesma rota:** `frontend-crm/src/pages/Pesquisa.tsx` ("Leads do Agente")
-mostra a mesma tabela (Data/Hora, Lead, Canal, Contacto, Estado, Notas) com um `Select` extra de
-filtro por canal (`?channel=email|whatsapp`, refeito server-side) além do filtro de Estado
-existente (Todos/Enviados/Falhados).
-
 ### Resumo agregado (sent/failed/queued)
 
 `GET /api/prospeccao/history/summary` (`channel` opcional) devolve contagens exactas
@@ -336,9 +331,20 @@ existente (Todos/Enviados/Falhados).
   `"✓ X enviados  ⚠ Y falhados  📥 Z enfileirados"` (partes omitidas quando o valor é 0) por
   baixo do total de registos. Contas em modo log local (não-assinante) não mostram este
   resumo — não há tabela `jobs` nem rota disponível nesse modo.
-- **frontend-crm:** `Pesquisa.tsx` busca `history` + `historySummary` em paralelo no mesmo
-  `load()`, com o mesmo `channelFilter`; renderiza 3 tiles (Enviados/Falhados/Enfileirados)
-  acima da tabela.
+- **frontend-crm:** os números do filtro da página Pesquisa.
+
+### Página Pesquisa do CRM
+
+`frontend-crm/src/pages/Pesquisa.tsx` mostra o mesmo histórico, agrupado por dia no fuso do negócio. Os blocos
+ficam em `src/components/prospection-history/` e as regras, em funções puras, em `src/lib/prospectionHistory.ts`.
+
+- **Os números são o filtro.** Estado e canal são filtrados no backend, em páginas de 50, para os números
+  baterem com a lista.
+- **Motivos de falha:** `failureReason` traduz os códigos de `agent-local/agent/whatsapp_runner.py` e o início
+  das mensagens de `backend-executors/app/runners/email.py`. Um motivo desconhecido aparece como foi gravado.
+- **Colunas só a partir de `lg`:** em `md`, com o menu lateral aberto, sobram 512 px.
+- **Extensões do app:** nenhum código as executa; `enabled_extensions` só muda o texto da linha. "Tenho
+  interesse" abre o WhatsApp de `VITE_WHATSAPP_UPGRADE_NUMBER` e não aparece sem ele.
 
 ---
 

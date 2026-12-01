@@ -62,6 +62,20 @@ são assim.
 | `backend-crm/tests/test_prospection_history.py` | Substitui `test_jobs_service_prospection_summary.py` |
 | `docs/architecture/agent-local-app.md`, `agents.md` | Regra do histórico e do resumo |
 
+### Commits Fase 1
+
+| # | Commit | O que foi implementado |
+|---|---|---|
+| 1 | `4e01a1f8` | Lista e resumo com a mesma regra, testes e docs |
+
+### Relatório da Fase 1 — o que mudou na prática
+
+**Antes:** a lista misturava registros internos do sistema, repetia o mesmo envio e mostrava números diferentes
+dos da lista.
+**Agora:** só aparecem envios de prospecção, um por linha, e os números são sempre os da lista. O Histórico do app
+Gerador de Leads também ficou limpo, sem precisar de atualizar o app.
+**Para validar:** Cenários P1, P2, P13 e C1.
+
 ### Fase 2 — Nova página
 
 **Objetivo:** perceber de relance quem recebeu, quem falhou e porquê.
@@ -70,8 +84,28 @@ são assim.
 |---|---|
 | `pages/Pesquisa.tsx` | Composição com React Query |
 | `components/prospection-history/` (novo) | Filtro com os números, lista por dia, extensões |
-| `lib/prospectionHistory.ts` (novo) | Estados, motivos e agrupamento por dia |
-| `services/api.ts` | Tipos e `status` em `prospeccao.history` |
+| `lib/prospectionHistory.ts` (novo) | Estados, motivos, telefone e agrupamento por dia |
+| `services/api.ts` | Tipos e `status` em `prospeccao.history`; `enabled_extensions` no tipo do perfil |
+| `agent-local/tests/test_pyautogui_FGHI.py` | Título da página no guião manual H1 |
+| `docs/architecture/agent-local-app.md` | Página Pesquisa do CRM |
+
+Descartado: tabela (6 colunas não cabem com o menu aberto), janela das extensões e abrir o lead a partir da linha
+(fora do pedido).
+
+### Commits Fase 2
+
+| # | Commit | O que foi implementado |
+|---|---|---|
+| 1 | a registar | Página nova, textos e extensões |
+
+### Relatório da Fase 2 — o que mudou na prática
+
+**Antes:** uma tabela com códigos, hora errada e o estado cortado; para saber porque um envio falhou era preciso
+deslizar para o lado e decifrar o motivo.
+**Agora:** quatro números no topo dizem quantos envios saíram, falharam ou esperam, e clicar num deles mostra só
+esses. A lista vem por dia, com a hora certa e o motivo da falha em português, também no telemóvel. As extensões
+ficam no fim, como "em breve".
+**Para validar:** Cenários P3 a P15 e C1 a C3.
 
 ---
 
@@ -89,9 +123,60 @@ são assim.
 - [x] Formato da resposta igual ao que o app já instalado lê; `status` inválido devolve 422
 - **Validado em:** 01/12/2026 — FastAPI `TestClient` sobre uma base temporária
 
+Cenários P3 a P12 e P14 validados em 01/12/2026, Chrome automatizado com API simulada (146 verificações).
+
+### Cenário P3 — Números e filtro
+- [x] Cada número igual às linhas que mostra; clicar outra vez não desmarca
+
+### Cenário P4 — Canal
+- [x] WhatsApp e e-mail, por rato e teclado, sozinhos e com estado; aviso sobre envios sem canal
+
+### Cenário P5 — Carregar mais
+- [x] 50, 80 e 120 envios; envio novo a meio; falha e recuperação
+
+### Cenário P6 — Estados
+- [x] A carregar, conta nova, filtro vazio, erro total, erro só no resumo, falha ao atualizar e recuperação
+
+### Cenário P7 — Textos
+- [x] 18 motivos de falha, conhecidos e desconhecidos; telefones do Brasil e de Portugal; campos vazios; data
+  inválida
+
+### Cenário P8 — Dia e hora
+- [x] Fuso do negócio com o navegador em São Paulo, Tóquio e Honolulu; perfil em Lisboa
+
+### Cenário P9 — Layout
+- [x] 10 larguras de 1920 a 320 px, dois temas, nomes e números extremos: sem transbordo e motivo inteiro
+
+### Cenário P10 — Extensões
+- [x] Número configurado, sem número, extensão liberada, perfil com erro
+
+### Cenário P11 — Teclado e leitura
+- [x] Ordem, foco visível e mantido ao atualizar e carregar mais, setas no filtro, títulos e contraste mínimo de
+  4,5 nos dois temas
+
+### Cenário P12 — Resto do CRM
+- [x] Dashboard abre e o menu chega à página
+
+### Cenário P13 — Ponta a ponta com o backend real
+- [x] Enfileirar, concluir e falhar WhatsApp e e-mail pelas rotas verdadeiras, com mensagens do bot e outra conta
+  na base: a página mostra os 6 envios certos
+- **Validado em:** 01/12/2026 — rotas e esquema da worktree sobre uma base temporária (15 verificações)
+
+### Cenário P14 — Build de produção
+- [x] Cores, filtro e layout no build, em 1440 e 375 px
+
+### Cenário P15 — Página nova com o backend anterior
+- [x] Durante o deploy, os eventos internos são ignorados e a página não cai
+- **Validado em:** 01/12/2026 — Chrome automatizado (3 verificações; sem a proteção, a página caía)
+
 ### Cenário C1 — Conta real
 - [ ] Página Pesquisa: os envios feitos pelo app aparecem, com a hora certa e sem códigos
-- [ ] App Gerador de Leads, Histórico: os mesmos envios, sem registros internos
+
+### Cenário C2 — App Gerador de Leads
+- [ ] Histórico do app: os mesmos envios, sem registros internos
+
+### Cenário C3 — Aspeto
+- [ ] O visual agrada e a página percebe-se sem explicação, no computador e no telemóvel
 
 ---
 
@@ -99,3 +184,9 @@ são assim.
 
 - `manual_outbound` não guarda canal (`backend-crm/routes/leads.py`): o envio individual do app aparece em
   "Todos os canais" e some ao escolher WhatsApp.
+- **`VITE_WHATSAPP_UPGRADE_NUMBER` não está no deploy** (`.github/workflows/deploy-frontend-crm.yml`): em produção
+  o botão "Tenho interesse" não aparece, nem o "Falar com suporte" da página Assinatura.
+- O Agente Local grava um `failed` por tentativa (`jobs_service._handle_whatsapp_report`); o e-mail só grava o
+  definitivo.
+- Abrir o cartão do lead a partir da linha, para corrigir o telefone de um envio que falhou.
+- Busca por nome ou telefone.

@@ -730,10 +730,10 @@ def test_g5_account(win):
     snap("G5_full_conta_panel")
 
 
-# ─── H1: CRM frontend — "Leads do Agente Local" ──────────────────────────────
+# ─── H1: CRM frontend — página "Pesquisa" ────────────────────────────────────
 
 def test_h1_crm_frontend(win):
-    print("\n--- H1: CRM 'Leads do Agente Local' ---")
+    print("\n--- H1: CRM 'Pesquisa' ---")
 
     # Abrir CRM no browser
     pesquisa_url = f"{CRM_FRONTEND_URL}/pesquisa"
@@ -743,8 +743,8 @@ def test_h1_crm_frontend(win):
     snap("H1a_browser_opened")
 
     ok("H1a", f"Browser aberto para {pesquisa_url}")
-    ok("H1b", "Verificar: título 'Leads do Agente Local' visível na página Pesquisa")
-    ok("H1c", "Verificar: tabela de histórico de prospecções aparece")
+    ok("H1b", "Verificar: título 'Pesquisa' visível")
+    ok("H1c", "Verificar: lista de envios aparece")
     info("H1", "Se não logado no CRM: fazer login primeiro para ver o conteúdo")
 
     # Trazer app de volta ao foco

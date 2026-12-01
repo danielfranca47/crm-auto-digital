@@ -124,6 +124,7 @@ export type AiProfile = AiProfilePayload & {
   updated_at?: string;
   payment_webhook_secret?: string | null;
   payment_webhook_url?: string | null;
+  enabled_extensions?: string[] | null;
 };
 
 // ── Playground ──────────────────────────────────────────────────────────────
@@ -552,6 +553,24 @@ export type ManifestResponse = {
 
 // ========= Tipos adicionais (Prospecção) =========
 export type Channel = "email" | "whatsapp" | "instagram" | "call";
+
+export type ProspectionStatus = "sent" | "failed" | "queued";
+
+export type ProspectionHistoryEntry = {
+  id: number;
+  lead_id: number;
+  lead_name: string;
+  phone: string;
+  email: string;
+  /** Vazio nos envios manuais, que não guardam o canal. */
+  channel: string;
+  action: "sent" | "manual_outbound" | "failed" | "queued";
+  notes: string;
+  /** UTC sem fuso. */
+  created_at: string;
+};
+
+export type ProspectionSummary = Record<ProspectionStatus, number>;
 
 export type ProspectionLogPayload = {
   lead_id: number;
@@ -1060,16 +1079,16 @@ export const api = {
       },
     },
 
-    history: async (limit = 100, offset = 0, channel?: string) => {
-      const channelParam = channel ? `&channel=${encodeURIComponent(channel)}` : "";
-      return apiClient.get(
-        `/prospeccao/history?limit=${limit}&offset=${offset}${channelParam}`
-      );
+    history: async (params: { limit: number; offset: number; channel?: string; status?: ProspectionStatus }) => {
+      const query = new URLSearchParams({ limit: String(params.limit), offset: String(params.offset) });
+      if (params.channel) query.set("channel", params.channel);
+      if (params.status) query.set("status", params.status);
+      return apiClient.get<ProspectionHistoryEntry[]>(`/prospeccao/history?${query}`);
     },
 
     historySummary: async (channel?: string) => {
       const channelParam = channel ? `?channel=${encodeURIComponent(channel)}` : "";
-      return apiClient.get(`/prospeccao/history/summary${channelParam}`);
+      return apiClient.get<ProspectionSummary>(`/prospeccao/history/summary${channelParam}`);
     },
   },
 
