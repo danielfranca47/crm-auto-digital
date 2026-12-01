@@ -56,6 +56,7 @@ Retomar nunca religa o bot: pode estar desligado de propósito (atendimento huma
 
 | # | Commit | O que foi implementado |
 |---|---|---|
+| 1 | `847e66a3` | Regras de retomar, iniciar e parar; lista e métricas; testes (33 a passar) |
 
 ### Relatório da Fase 1 — o que mudou na prática
 
@@ -75,32 +76,53 @@ Retomar nunca religa o bot: pode estar desligado de propósito (atendimento huma
 | `frontend-crm/src/components/KanbanBoard.tsx` | Usa a função partilhada |
 | `docs/architecture/followup.md` | Secções afetadas |
 
+### Commits Fase 2
+
+| # | Commit | O que foi implementado |
+|---|---|---|
+| 1 | `HASH_FASE_2` | Central com estados e ações corretas; inferência do agente partilhada; doc de arquitetura |
+
+### Relatório da Fase 2 — o que mudou na prática
+
+**Antes:** leads sem follow-up iniciado mostravam um "Cancelar" que dava erro; quem respondia não podia ser retomado; aberto pelo cartão, o painel reabria sozinho.
+**Agora:** esses leads aparecem como "Não iniciado" com "Iniciar follow-up"; quem respondeu pode ser retomado com mensagem nova; com o bot desligado, o botão explica porquê; o painel fecha de vez.
+**Para validar:** Cenários P1 a P5 (feitos com dados simulados) e C1 (WhatsApp real, pendente).
+
 ---
 
 ## Checks de Validação
 
 ### Cenário P1 — Lead sem follow-up iniciado
-- [ ] Arrastar um lead de Fechamento para Follow-up e abrir a Central
-- [ ] Confirmar: estado "Sem follow-up iniciado", sem "Cancelar"
-- [ ] Agente 1 ou 3: "Iniciar follow-up" abre o popup; ao gravar, o lead passa a Ativo com data
-- [ ] Agente 2: aparece o aviso, sem botão
+- [x] Lead na coluna Follow-up sem contrato, aberto na Central
+- [x] Confirmar: estado "Não iniciado", sem "Cancelar"
+- [x] Agente 1 ou 3: "Iniciar follow-up" abre o popup; ao gravar, o lead passa a Ativo com data
+- [x] Agente 2: aparece o aviso, sem botão
+- **Validado em:** 01/12/2026, ecrã e rotas reais com base temporária (browser automatizado) — agentes 1, 2, 3 e sem agente definido.
 
 ### Cenário P2 — Retomar
-- [ ] Pausar e retomar um follow-up, incluindo um na última tentativa
-- [ ] Confirmar: "Próximo envio" tem data
+- [x] Retomar follow-ups com 0, 1 e 3 envios (última tentativa)
+- [x] Confirmar: "Próximo envio" tem data
+- **Validado em:** 01/12/2026, ecrã e rotas reais com base temporária (browser automatizado) — 30 min, 24 h e 7 dias.
 
 ### Cenário P3 — Lead respondeu
-- [ ] Com follow-up ativo, o lead responde; abrir a Central em "Pausados"
-- [ ] Confirmar: o lead está na lista e "Retomar" funciona, sem a mensagem antiga
-- [ ] Com o bot desligado: "Retomar" inativo, com explicação
+- [x] Com follow-up ativo, o lead responde; abrir a Central em "Pausados"
+- [x] Confirmar: o lead está na lista e "Retomar" funciona, sem a mensagem antiga
+- [x] Com o bot desligado: "Retomar" inativo, com explicação
+- **Validado em:** 01/12/2026, ecrã e rotas reais com base temporária (browser automatizado) — mensagem antiga removida e job de pré-geração criado.
 
 ### Cenário P4 — Abrir pelo cartão
-- [ ] Abrir a Central pelo raio ⚡ de um cartão e pausar
-- [ ] Confirmar: o painel fecha e não reabre
+- [x] Abrir a Central com `?leadId=` (endereço do raio ⚡) e pausar
+- [x] Confirmar: o painel fecha e não reabre
+- **Validado em:** 01/12/2026, ecrã e rotas reais com base temporária (browser automatizado) — endereço limpo após abrir.
 
 ### Cenário P5 — Cancelado continua cancelado
-- [ ] Cancelar um follow-up e fazer o lead responder
-- [ ] Confirmar: não volta à Central
+- [x] Cancelar um follow-up e fazer o lead responder
+- [x] Confirmar: não volta à Central
+- **Validado em:** 01/12/2026, ecrã e rotas reais com base temporária (browser automatizado) — a resposta foi aplicada pela função do webhook, sem WhatsApp.
+
+### Cenário P6 — Regressão no Kanban
+- [x] Arrastar um lead de Apresentação (Agente 1) para Follow-up abre o popup
+- **Validado em:** 01/12/2026, ecrã e rotas reais com base temporária (browser automatizado) — popup aberto; `tsc` sem erros novos (65, antes 66).
 
 ### Cenário C1 — Envio real
 - [ ] Retomar o follow-up de um lead de teste que respondeu e esperar o envio
