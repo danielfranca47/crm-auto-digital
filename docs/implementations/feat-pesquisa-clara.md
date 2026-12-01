@@ -96,7 +96,7 @@ Descartado: tabela (6 colunas não cabem com o menu aberto), janela das extensõ
 
 | # | Commit | O que foi implementado |
 |---|---|---|
-| 1 | a registar | Página nova, textos e extensões |
+| 1 | `e7cad4bc` | Página nova, textos e extensões |
 
 ### Relatório da Fase 2 — o que mudou na prática
 
