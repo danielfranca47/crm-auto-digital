@@ -44,6 +44,12 @@ Descartado: painel com slogan e números (serviria a qualquer SaaS); alterar `--
 | `frontend-crm/src/App.tsx` | 4 rotas dentro de `AuthLayout` |
 | `frontend-crm/index.html` | Marca "AutoDigital" e `lang="pt"` |
 
+### Commits Fase 1
+
+| # | Commit | O que foi implementado |
+|---|---|---|
+| 1 | `ca81c7d8` | Layout partilhado e redesenho dos 4 ecrãs de acesso |
+
 ### Relatório da Fase 1 — o que mudou na prática
 
 **Antes:** os ecrãs de acesso eram brancos e azul-céu, diferentes do CRM.
