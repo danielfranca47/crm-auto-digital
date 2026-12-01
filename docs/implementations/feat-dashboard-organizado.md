@@ -99,6 +99,12 @@ hoje e quantos leads há em cada etapa, com os mesmos números do CRM.
 | `components/dashboard/TodayAgenda.tsx` | O nome do lead abre o cartão |
 | `hooks/useNotifications.ts` | `markManyRead` |
 
+### Commits Fase 2
+
+| # | Commit | O que foi implementado |
+|---|---|---|
+| 1 | `7fbcc54d` | Abrir lead, Ver follow-up e Visto |
+
 ### Relatório da Fase 2 — o que mudou na prática
 
 **Antes:** era preciso ir ao Kanban procurar o lead, e os avisos nunca saíam da lista.

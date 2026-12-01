@@ -61,6 +61,9 @@ Opt-out, LGPD e reativação contam como pendentes, mas **nenhum backend lê ess
 ## Layout
 
 Duas colunas a partir de `xl`. Em `lg`, com o menu lateral aberto, sobram 768 px e a agenda ficaria
-demasiado estreita. O lead aberto é uma cópia feita ao abrir, como no Kanban, e ao fechar o foco volta ao
-botão de origem (o Radix só o faz com `DialogTrigger`). O formulário de compromisso recebe uma data fixada ao abrir, porque uma data nova a cada
-render reinicia o que já foi escrito.
+demasiado estreita.
+
+- **Lead aberto:** é uma cópia feita ao abrir, como no Kanban. Ao fechar, o foco volta ao botão de origem (o
+  Radix só o faz com `DialogTrigger`).
+- **Formulário de compromisso:** recebe uma data fixada ao abrir, porque uma data nova a cada render reinicia
+  o que já foi escrito.
