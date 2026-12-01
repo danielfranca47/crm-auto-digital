@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { isSameDay } from "date-fns";
 import { ptBR } from "date-fns/locale";
@@ -11,6 +11,7 @@ import { AttentionList } from "@/components/dashboard/AttentionList";
 import { quietButtonClass } from "@/components/dashboard/DashboardSection";
 import { LeadsByStage } from "@/components/dashboard/LeadsByStage";
 import { TodayAgenda } from "@/components/dashboard/TodayAgenda";
+import { LeadCardDialog } from "@/components/LeadCardDialog";
 import { ScheduleAppointmentDialog } from "@/components/ScheduleAppointmentDialog";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -20,6 +21,7 @@ import { retryServerErrors, useAgentStatus } from "@/hooks/useAgentStatus";
 import { useAppointments } from "@/hooks/useAppointments";
 import { useBusinessTimezone } from "@/hooks/useBusinessTimezone";
 import { useNotifications } from "@/hooks/useNotifications";
+import { useToast } from "@/hooks/use-toast";
 import { agentSetup, agentStatus, groupNotifications, summarizeLeads } from "@/lib/dashboardMetrics";
 import { getBusinessDayBounds, toBusinessTimezoneDate } from "@/lib/timezone";
 import { api, type SpyAgentSession } from "@/services/api";
@@ -41,7 +43,9 @@ const Dashboard = () => {
   const now = useNow();
   const { theme, toggleTheme } = useTheme();
   const businessTimezone = useBusinessTimezone();
-  const { columns, archivedColumns, prospectionColumns, leadsError, reloadAllLeads } = useLeads();
+  const { toast } = useToast();
+  const { columns, archivedColumns, prospectionColumns, leadsError, reloadAllLeads, updateLead, deleteLead } =
+    useLeads();
   // Data fixada ao abrir: uma data nova a cada render reiniciaria o formulário a meio do preenchimento.
   const [newAppointmentDate, setNewAppointmentDate] = useState<Date | null>(null);
   const openNewAppointment = () => setNewAppointmentDate(toBusinessTimezoneDate(new Date(), businessTimezone));
@@ -54,6 +58,39 @@ const Dashboard = () => {
     const leads = [...columns, ...archivedColumns, ...prospectionColumns].flatMap((column) => column.leads as Lead[]);
     return new Map(leads.map((lead) => [lead.id, lead]));
   }, [columns, archivedColumns, prospectionColumns]);
+
+  // Cópia do lead ao abrir, como no Kanban: o objeto do contexto muda a cada polling.
+  const [selectedLead, setSelectedLead] = useState<Lead | null>(null);
+  const canOpenLead = (leadId: string) => leadsById.has(leadId);
+  const openLead = (leadId: string) => {
+    leadOpenerRef.current = document.activeElement as HTMLElement | null;
+    setSelectedLead(leadsById.get(leadId) ?? null);
+  };
+  // O diálogo não tem um DialogTrigger, por isso o Radix não devolve o foco a quem o abriu.
+  const leadOpenerRef = useRef<HTMLElement | null>(null);
+  const closeLead = () => {
+    setSelectedLead(null);
+    setTimeout(() => leadOpenerRef.current?.isConnected && leadOpenerRef.current.focus(), 0);
+  };
+
+  const handleUpdateLead = (leadId: string, updates: Partial<Lead>) => {
+    updateLead(leadId, updates);
+    setSelectedLead((lead) => (lead?.id === leadId ? { ...lead, ...updates } : lead));
+  };
+
+  const handleDeleteLead = async (leadId: string) => {
+    try {
+      await deleteLead(leadId);
+      setSelectedLead(null);
+      toast({ title: "Lead excluído" });
+    } catch (error) {
+      toast({
+        title: "Erro ao excluir lead",
+        description: error instanceof Error ? error.message : "Não foi possível excluir o lead.",
+        variant: "destructive",
+      });
+    }
+  };
 
   // ── Agente ──
   const profileQuery = useQuery({
@@ -84,10 +121,26 @@ const Dashboard = () => {
   const showSpyWidget = !!spySession && ["observing", "analyzing", "completed"].includes(spySession.status);
 
   // ── Avisos ──
-  const { notifications, isPending: notificationsLoading, isError, refetch: refetchNotifications } = useNotifications();
+  const {
+    notifications,
+    isPending: notificationsLoading,
+    isError,
+    refetch: refetchNotifications,
+    markManyRead,
+  } = useNotifications();
   // Com avisos já carregados, uma falha do polling não apaga a lista.
   const notificationsError = isError && notifications.length === 0;
   const attentionItems = useMemo(() => groupNotifications(notifications, leadsById), [notifications, leadsById]);
+
+  const markSeen = async (notificationIds: number[]) => {
+    try {
+      await markManyRead(notificationIds);
+      return true;
+    } catch {
+      toast({ title: "Não foi possível marcar como visto", description: "Tente de novo.", variant: "destructive" });
+      return false;
+    }
+  };
 
   // ── Agenda ──
   const businessDay = formatInTimeZone(now, businessTimezone, "yyyy-MM-dd");
@@ -183,6 +236,9 @@ const Dashboard = () => {
           loading={notificationsLoading}
           error={notificationsError}
           onRetry={() => refetchNotifications()}
+          canOpenLead={canOpenLead}
+          onOpenLead={openLead}
+          onMarkSeen={markSeen}
         />
         <TodayAgenda
           className="xl:col-span-2"
@@ -192,6 +248,8 @@ const Dashboard = () => {
           error={appointmentsError}
           onRetry={() => appointmentsQuery.refetch()}
           onNewAppointment={openNewAppointment}
+          canOpenLead={canOpenLead}
+          onOpenLead={openLead}
         />
         <LeadsByStage
           className="xl:col-span-3"
@@ -210,6 +268,14 @@ const Dashboard = () => {
           }}
         />
       </div>
+
+      <LeadCardDialog
+        lead={selectedLead}
+        isOpen={selectedLead !== null}
+        onClose={closeLead}
+        onUpdateLead={handleUpdateLead}
+        onDeleteLead={handleDeleteLead}
+      />
 
       <ScheduleAppointmentDialog
         open={newAppointmentDate !== null}

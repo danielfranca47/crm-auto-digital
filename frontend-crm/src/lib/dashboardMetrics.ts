@@ -65,7 +65,8 @@ export interface AttentionItem {
   /** null quando o aviso não é de um lead (ex.: pagamento sem lead correspondente). */
   leadId: string | null;
   name: string;
-  types: string[];
+  /** Tipo do aviso mais recente: decide para onde a linha leva. */
+  latestType: string;
   labels: string[];
   latestAt: Date;
   notificationIds: number[];
@@ -77,11 +78,13 @@ export function groupNotifications(
   leadsById: Map<string, Lead>
 ): AttentionItem[] {
   const items = new Map<string, AttentionItem>();
+  const newestFirst = [...notifications].sort(
+    (a, b) => parseUtcTimestamp(b.created_at).getTime() - parseUtcTimestamp(a.created_at).getTime()
+  );
 
-  for (const notification of notifications) {
+  for (const notification of newestFirst) {
     const leadId = notification.lead_id === null ? null : String(notification.lead_id);
     const key = leadId ?? `notification-${notification.id}`;
-    const at = parseUtcTimestamp(notification.created_at);
     const label = notificationLabel(notification.type);
     const item = items.get(key);
 
@@ -90,21 +93,19 @@ export function groupNotifications(
         key,
         leadId,
         name: attentionName(notification, leadId, leadsById),
-        types: [notification.type],
+        latestType: notification.type,
         labels: [label],
-        latestAt: at,
+        latestAt: parseUtcTimestamp(notification.created_at),
         notificationIds: [notification.id],
       });
       continue;
     }
 
     item.notificationIds.push(notification.id);
-    if (!item.types.includes(notification.type)) item.types.push(notification.type);
     if (!item.labels.includes(label)) item.labels.push(label);
-    if (at > item.latestAt) item.latestAt = at;
   }
 
-  return [...items.values()].sort((a, b) => b.latestAt.getTime() - a.latestAt.getTime());
+  return [...items.values()];
 }
 
 function attentionName(

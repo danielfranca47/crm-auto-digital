@@ -50,6 +50,8 @@ interface TodayAgendaProps {
   error: boolean;
   onRetry: () => void;
   onNewAppointment: () => void;
+  canOpenLead: (leadId: string) => boolean;
+  onOpenLead: (leadId: string) => void;
   className?: string;
 }
 
@@ -60,6 +62,8 @@ export function TodayAgenda({
   error,
   onRetry,
   onNewAppointment,
+  canOpenLead,
+  onOpenLead,
   className,
 }: TodayAgendaProps) {
   // Com dois fusos a hora ocupa a linha inteira, por isso o nome passa para baixo.
@@ -115,12 +119,27 @@ export function TodayAgenda({
           <ol className="divide-y divide-border">
             {visible.map(({ appointment, moment }) => {
               const { name, detail } = describe(appointment);
+              const { leadId } = appointment;
+              const namePosition = showsTwoTimezones ? "block" : "ml-3";
               return (
                 <li key={appointment.id} className="flex items-baseline justify-between gap-3 py-3 text-sm first:pt-1">
                   <div className={cn("min-w-0", moment === "past" && "text-muted-foreground")}>
                     <p className="font-medium [overflow-wrap:anywhere]">
                       <AppointmentTimeLabel startTime={appointment.startTime} className="tabular-nums" />
-                      <span className={showsTwoTimezones ? "block" : "ml-3"}>{name}</span>
+                      {leadId && canOpenLead(leadId) ? (
+                        <button
+                          type="button"
+                          onClick={() => onOpenLead(leadId)}
+                          className={cn(
+                            namePosition,
+                            "rounded-sm text-left underline decoration-muted-foreground/60 underline-offset-4 hover:decoration-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                          )}
+                        >
+                          {name}
+                        </button>
+                      ) : (
+                        <span className={namePosition}>{name}</span>
+                      )}
                     </p>
                     <p className="text-muted-foreground [overflow-wrap:anywhere]">{detail}</p>
                   </div>

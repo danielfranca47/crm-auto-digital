@@ -17,6 +17,12 @@ export function useNotifications() {
       queryClient.invalidateQueries({ queryKey: ["notifications-unread"] }),
   });
 
+  const markManyReadMutation = useMutation({
+    mutationFn: (ids: number[]) => Promise.all(ids.map((id) => api.notifications.markRead(id))),
+    onSettled: () =>
+      queryClient.invalidateQueries({ queryKey: ["notifications-unread"] }),
+  });
+
   const markAllReadMutation = useMutation({
     mutationFn: () => api.notifications.markAllRead(),
     onSuccess: () =>
@@ -53,6 +59,7 @@ export function useNotifications() {
     notifiedLeadIds,
     notificationTypesByLead,
     markRead: markReadMutation.mutate,
+    markManyRead: markManyReadMutation.mutateAsync,
     markAllRead: markAllReadMutation.mutate,
   };
 }

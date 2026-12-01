@@ -75,12 +75,36 @@ Ajustes ao plano feitos durante a execução:
 | `components/LeadCard.tsx` | Importa os textos dos avisos |
 | `components/Dashboard.tsx`, `agente/FunilAgente.tsx`, `agente/LeadsQuentes.tsx`, tipos em `types/agente.ts` | Removidos |
 
+### Commits Fase 1
+
+| # | Commit | O que foi implementado |
+|---|---|---|
+| 1 | `ef7cf5f2` | Contagens, blocos novos e docs |
+
 ### Relatório da Fase 1 — o que mudou na prática
 
 **Antes:** página longa, com números errados, siglas e blocos repetidos.
 **Agora:** metade da altura. Vê-se se o agente está ligado, quem tem aviso por ver, os compromissos de
 hoje e quantos leads há em cada etapa, com os mesmos números do CRM.
 **Para validar:** Cenários P1 a P10 e C1.
+
+### Fase 2 — Abrir e resolver sem sair da página
+
+**Objetivo:** cada linha leva à ação.
+
+| Arquivo (`frontend-crm/src/`) | O que muda |
+|---|---|
+| `pages/Dashboard.tsx` | `LeadCardDialog` a partir de avisos e agenda; foco volta ao botão de origem |
+| `components/dashboard/AttentionList.tsx` | "Abrir lead", "Ver follow-up" e "Visto" |
+| `components/dashboard/TodayAgenda.tsx` | O nome do lead abre o cartão |
+| `hooks/useNotifications.ts` | `markManyRead` |
+
+### Relatório da Fase 2 — o que mudou na prática
+
+**Antes:** era preciso ir ao Kanban procurar o lead, e os avisos nunca saíam da lista.
+**Agora:** abre-se o lead ou o follow-up a partir do aviso ou da agenda, e "Visto" tira o aviso daqui e do
+cartão no Kanban.
+**Para validar:** Cenários P11 a P15 e C2.
 
 ---
 
@@ -118,8 +142,26 @@ Validados em 01/12/2026, Chrome automatizado com API simulada.
 ### Cenário P10 — Kanban
 - [x] Avisos dos cartões com os mesmos textos
 
+### Cenário P11 — Abrir
+- [x] Lead certo, Central de Follow-ups, sem botão quando não há lead, foco devolvido ao fechar
+
+### Cenário P12 — Visto
+- [x] Só os avisos da linha, aviso sai do Kanban, falha mantém a linha e avisa, foco fica no bloco
+
+### Cenário P13 — Agenda
+- [x] Nome abre o lead certo; evento do Google sem lead não é botão
+
+### Cenário P14 — Lead aberto
+- [x] Continua aberto após o polling; excluir atualiza a contagem
+
+### Cenário P15 — Layout com ações
+- [x] 1440, 1280, 768, 375 e 320 px, dois temas
+
 ### Cenário C1 — Conta real
 - [ ] Números iguais aos do CRM e estado do WhatsApp correto numa conta com leads reais
+
+### Cenário C2 — Visto na conta real
+- [ ] Marcar um aviso como visto: sai do Dashboard e do cartão no Kanban, e não volta ao recarregar
 
 ---
 
@@ -129,5 +171,6 @@ Validados em 01/12/2026, Chrome automatizado com API simulada.
   verificado no guardrail. Decidir se se implementa ou se sai da página Identidade do Agente.
 - Taxa de resposta e conversão reais (exigem guardar o histórico de etapas no backend).
 - O aviso "WhatsApp desconectado" do topo lê-se mal no tema claro (`WhatsappDisconnectBanner.tsx`).
+- Ao fechar o cartão do lead no Kanban, o foco do teclado perde-se (aqui ficou corrigido).
 - Leads `in-progress` da Prospecção não aparecem no Kanban nem aqui.
 - Abrir o CRM já na coluna da etapa clicada.

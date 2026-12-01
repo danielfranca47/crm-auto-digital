@@ -45,6 +45,11 @@ Notificações não lidas (`useNotifications`), uma linha por lead com todos os 
 `src/lib/notificationLabels.ts`, partilhado com o cartão do Kanban. Um aviso sem lead
 (`payment_unmatched`) tem linha própria.
 
+- **Ação:** vai para o mesmo sítio que no Kanban: `followup_paused_by_reply` abre a Central de Follow-ups e os
+  outros abrem o `LeadCardDialog`. Com vários avisos, decide o mais recente.
+- **Visto:** marca como lidos todos os avisos da linha, o que também os tira do cartão do Kanban. É o
+  único ecrã que marca notificações como lidas.
+
 ## Configuração do agente
 
 Mostra o que falta preencher, com os nomes da página Identidade do Agente. "Filtro 1/2/3" só se exige ao
@@ -56,5 +61,6 @@ Opt-out, LGPD e reativação contam como pendentes, mas **nenhum backend lê ess
 ## Layout
 
 Duas colunas a partir de `xl`. Em `lg`, com o menu lateral aberto, sobram 768 px e a agenda ficaria
-demasiado estreita. O formulário de compromisso recebe uma data fixada ao abrir, porque uma data nova a cada
+demasiado estreita. O lead aberto é uma cópia feita ao abrir, como no Kanban, e ao fechar o foco volta ao
+botão de origem (o Radix só o faz com `DialogTrigger`). O formulário de compromisso recebe uma data fixada ao abrir, porque uma data nova a cada
 render reinicia o que já foi escrito.
