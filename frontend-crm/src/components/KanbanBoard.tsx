@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   DndContext,
   DragOverlay,
@@ -38,6 +38,7 @@ import { api } from "@/services/api";
 import { formatLeadOriginLabel } from "@/lib/lead-origin";
 import { useIsMobile, useIsPortrait } from "@/hooks/use-mobile";
 import { useCollapsedColumns } from "@/hooks/useCollapsedColumns";
+import { useDragScroll } from "@/hooks/useDragScroll";
 
 interface KanbanBoardProps {
   onDashboard: () => void;
@@ -140,6 +141,8 @@ export function KanbanBoard({ onDashboard }: KanbanBoardProps) {
   const isMobile = useIsMobile();
   const isPortrait = useIsPortrait();
   const stackVertical = isMobile && isPortrait;
+  const boardRef = useRef<HTMLDivElement>(null);
+  useDragScroll(boardRef, { enabled: !stackVertical, ignoreSelector: ".lead-card" });
   const { isCollapsed, toggle: toggleCollapsed, expand: expandCollapsed } = useCollapsedColumns();
 
   useEffect(() => {
@@ -561,7 +564,10 @@ export function KanbanBoard({ onDashboard }: KanbanBoardProps) {
             </div>
           </div>
 
-          <div className={stackVertical ? "flex flex-col gap-4 pb-6" : "flex flex-1 min-h-0 gap-4 overflow-x-auto pb-4 kanban-scrollbar"}>
+          <div
+            ref={boardRef}
+            className={stackVertical ? "flex flex-col gap-4 pb-6" : "flex flex-1 min-h-0 gap-4 overflow-x-auto pb-4 select-none kanban-scrollbar"}
+          >
             {filteredColumns.map((column) => (
               <KanbanColumn
                 key={column.id}

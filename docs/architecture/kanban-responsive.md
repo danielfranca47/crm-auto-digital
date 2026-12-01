@@ -41,6 +41,11 @@ isMobile (largura < 768px) && isPortrait (orientação retrato)
   desliza dentro delas, por isso a barra horizontal fica sempre visível no
   computador (`.kanban-scrollbar` em `index.css`: 12px, token `primary`). Um aviso no topo (consumo, WhatsApp) faz a página deslizar na
   vertical o tamanho do aviso.
+- **Arrastar o fundo (lado a lado):** `useDragScroll` (`src/hooks/`) desliza o quadro
+  ao arrastar com o rato o espaço entre colunas, o título ou a área vazia de uma
+  coluna. Ignora cartões (`.lead-card`, que são do `@dnd-kit`), controlos e barras de
+  scroll; começa após 4px. Por toque vale o deslize nativo. O quadro tem
+  `select-none`, para o arrasto não selecionar texto.
 - **Empilhado:** altura livre; a página desliza na vertical.
 - O cartão é `relative` para conter o texto `sr-only` da barra de etapas: solto,
   esse texto escapa ao `overflow` do quadro e alarga a página.
