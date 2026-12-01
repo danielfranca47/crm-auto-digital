@@ -5,7 +5,7 @@ import { api } from "@/services/api";
 export function useNotifications() {
   const queryClient = useQueryClient();
 
-  const { data: notifications = [] } = useQuery({
+  const { data: notifications = [], isPending, isError, refetch } = useQuery({
     queryKey: ["notifications-unread"],
     queryFn: () => api.notifications.getUnread(),
     refetchInterval: 15_000,
@@ -47,6 +47,9 @@ export function useNotifications() {
 
   return {
     notifications,
+    isPending,
+    isError,
+    refetch,
     notifiedLeadIds,
     notificationTypesByLead,
     markRead: markReadMutation.mutate,
