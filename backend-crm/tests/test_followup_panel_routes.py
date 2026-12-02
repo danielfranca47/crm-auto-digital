@@ -12,7 +12,8 @@ sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
 from fastapi import HTTPException
 
-from routes.leads import pause_followup, regenerate_followup_message, resume_followup
+from models import ScheduledMessagePayload
+from routes.leads import pause_followup, regenerate_followup_message, resume_followup, update_scheduled_message
 from security_core import CurrentUser
 
 
@@ -130,6 +131,20 @@ class FollowupPanelRoutesTest(unittest.TestCase):
                 self.assertEqual(exc_ctx.exception.status_code, 409)
                 self.assertNotIn(status, exc_ctx.exception.detail)
                 self.assertNotIn("status", exc_ctx.exception.detail)
+
+    def test_saving_a_message_with_placeholders_is_refused(self):
+        lead_id = self._lead()
+        with self.assertRaises(HTTPException) as exc_ctx:
+            update_scheduled_message(lead_id, ScheduledMessagePayload(content="Oi {{nome_lead}}, tudo bem?"), current_user=_current_user())
+        self.assertEqual(exc_ctx.exception.status_code, 422)
+        self.assertIn("{{ }}", exc_ctx.exception.detail)
+        conn = self._connect()
+        saved = json.loads(conn.execute("SELECT followup_contract FROM leads WHERE id = ?", (lead_id,)).fetchone()[0])
+        self.assertNotIn("scheduled_message", saved)
+
+        result = update_scheduled_message(lead_id, ScheduledMessagePayload(content="Oi Rosa, tudo bem?"), current_user=_current_user())
+        self.assertEqual(result["scheduled_message"]["content"], "Oi Rosa, tudo bem?")
+        self.assertTrue(result["scheduled_message"]["edited_by_user"])
 
 
 if __name__ == "__main__":

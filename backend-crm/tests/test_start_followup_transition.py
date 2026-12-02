@@ -15,7 +15,6 @@ from models import StartFollowupPayload
 from routes import leads as leads_routes
 from routes.leads import (
     _map_lead_row,
-    followup_stats,
     list_active_followups,
     resume_followup,
     start_followup_transition,
@@ -160,6 +159,7 @@ class StartFollowupTransitionTest(unittest.TestCase):
         os.close(fd)
         self.conn = sqlite3.connect(self.db_path)
         self.conn.row_factory = sqlite3.Row
+        self._extra_conns: list[sqlite3.Connection] = []
         _create_schema(self.conn)
 
         # A rota consulta o AI Profile no backend-core e enfileira um job de
@@ -181,10 +181,12 @@ class StartFollowupTransitionTest(unittest.TestCase):
             self.addCleanup(patcher.stop)
 
     def tearDown(self):
-        try:
-            self.conn.close()
-        except Exception:
-            pass
+        # No Windows o ficheiro não se apaga com uma conexão aberta.
+        for conn in [self.conn, *self._extra_conns]:
+            try:
+                conn.close()
+            except Exception:
+                pass
         if os.path.exists(self.db_path):
             os.remove(self.db_path)
 
@@ -380,6 +382,108 @@ class StartFollowupTransitionTest(unittest.TestCase):
                     self._start_from_followup_column(json.dumps({"status": status}))
                 self.assertEqual(exc_ctx.exception.status_code, 409)
 
+    def _fresh_conn(self) -> sqlite3.Connection:
+        # A rota fecha a conexão que recebe; cada chamada leva uma nova.
+        conn = sqlite3.connect(self.db_path)
+        conn.row_factory = sqlite3.Row
+        self._extra_conns.append(conn)
+        return conn
+
+    def _start(self, *, agent_type, meeting="yes", outcome=None, goal=None, proposal_sent=None):
+        conn = self._fresh_conn()
+        cur = conn.execute(
+            "INSERT INTO leads (user_id, category, bot_disabled, bot_disabled_reason, agent_type) "
+            "VALUES (11, 'apresentation', 1, 'meeting_scheduled', ?)",
+            (agent_type,),
+        )
+        lead_id = int(cur.lastrowid)
+        conn.commit()
+        mode = "agenda" if agent_type == "agent_1" else "consultivo"
+        _insert_complete_qualification_state(conn, lead_id=lead_id, user_id=11, mode=mode)
+        payload = StartFollowupPayload(
+            lead_id=lead_id,
+            agent_type=agent_type,
+            meeting_or_session_happened=meeting,
+            outcome=outcome,
+            followup_goal=goal,
+            proposal_sent=proposal_sent,
+        )
+        with patch("routes.leads.get_connection", return_value=conn):
+            result = start_followup_transition(payload, current_user=_current_user())
+        row = self._fresh_conn().execute(
+            "SELECT category, bot_disabled, followup_contract, followup_status, next_followup_at FROM leads WHERE id = ?",
+            (lead_id,),
+        ).fetchone()
+        return lead_id, result, row
+
+    def test_register_only_and_no_reschedule_start_without_sending(self):
+        cases = [
+            ("agent_1", "yes", "warm", "register_only", True),
+            ("agent_1", "no_show", None, "register_only", None),
+            ("agent_3", "canceled", None, "register_only", None),
+            # "Precisa reagendar" + "O bot deve tentar remarcar automaticamente? Não"
+            ("agent_3", "yes", "reschedule_needed", None, False),
+        ]
+        for agent_type, meeting, outcome, goal, proposal_sent in cases:
+            with self.subTest(agent_type=agent_type, meeting=meeting, outcome=outcome, goal=goal):
+                leads_routes.create_job.reset_mock()
+                lead_id, result, row = self._start(
+                    agent_type=agent_type, meeting=meeting, outcome=outcome, goal=goal, proposal_sent=proposal_sent
+                )
+                self.assertFalse(result["sends_messages"])
+                contract = json.loads(row["followup_contract"])
+                self.assertEqual(contract["status"], "manually_paused")
+                self.assertEqual(contract["stop_reason"], "register_only")
+                self.assertIsNone(contract["next_followup_at"])
+                self.assertIsNotNone(contract["manually_paused_at"])
+                self.assertEqual(row["followup_status"], "manually_paused")
+                self.assertIsNone(row["next_followup_at"])
+                self.assertEqual(row["category"], "follow-up")
+                self.assertEqual(int(row["bot_disabled"]), 0)
+                leads_routes.create_job.assert_not_called()
+                action = self._fresh_conn().execute(
+                    "SELECT action FROM prospection_logs WHERE lead_id = ?", (lead_id,)
+                ).fetchone()["action"]
+                self.assertEqual(action, "followup_registered_only")
+
+    def test_other_choices_keep_sending(self):
+        cases = [
+            ("agent_3", "yes", "reschedule_needed", None, True),
+            ("agent_3", "yes", "lost", None, None),
+            ("agent_3", "yes", "converted", None, None),
+            ("agent_3", "no_show", None, "recover_and_reschedule", None),
+            ("agent_1", "yes", "lost", "nurture", False),
+        ]
+        for agent_type, meeting, outcome, goal, proposal_sent in cases:
+            with self.subTest(agent_type=agent_type, meeting=meeting, outcome=outcome, goal=goal):
+                leads_routes.create_job.reset_mock()
+                _lead_id, result, row = self._start(
+                    agent_type=agent_type, meeting=meeting, outcome=outcome, goal=goal, proposal_sent=proposal_sent
+                )
+                self.assertTrue(result["sends_messages"])
+                contract = json.loads(row["followup_contract"])
+                self.assertEqual(contract["status"], "active")
+                self.assertIsNone(contract["stop_reason"])
+                self.assertIsNotNone(row["next_followup_at"])
+                leads_routes.create_job.assert_called_once()
+
+    def test_register_only_can_start_sending_later(self):
+        lead_id, _result, _row = self._start(agent_type="agent_1", outcome="warm", goal="register_only", proposal_sent=True)
+        leads_routes.create_job.reset_mock()
+        with patch("routes.leads.get_connection", return_value=self._fresh_conn()):
+            result = resume_followup(lead_id, current_user=_current_user())
+        self.assertEqual(result["reason"], "resumed")
+        delta = datetime.fromisoformat(result["next_followup_at"]) - datetime.now().astimezone()
+        self.assertAlmostEqual(delta.total_seconds() / 60, 30, delta=1)
+        leads_routes.create_job.assert_called_once()
+        row = self._fresh_conn().execute(
+            "SELECT followup_contract, followup_status FROM leads WHERE id = ?", (lead_id,)
+        ).fetchone()
+        contract = json.loads(row["followup_contract"])
+        self.assertEqual(row["followup_status"], "active")
+        self.assertIsNone(contract["stop_reason"])
+        self.assertIsNone(contract["manually_paused_at"])
+
     def _resume(self, *, bot_disabled=0, user=None):
         contract = {"status": "paused", "attempts": 0, "max_attempts": 4, "followup_variant": "hybrid_scheduler", "meeting_or_session_happened": "yes"}
         cur = self.conn.execute(
@@ -421,7 +525,7 @@ class StartFollowupTransitionTest(unittest.TestCase):
         self.assertEqual(exc_ctx.exception.status_code, 403)
         leads_routes.create_job.assert_not_called()
 
-    def test_active_list_and_stats_handle_unstarted_and_legacy_leads(self):
+    def test_active_list_handles_unstarted_and_legacy_leads(self):
         for col in ("companyName", "contactName", "phone", "createdAt", "is_playground"):
             self.conn.execute(f"ALTER TABLE leads ADD COLUMN {col}")
         for contract in (None, json.dumps({"status": "active"}), json.dumps({"status": "closed"})):
@@ -431,9 +535,7 @@ class StartFollowupTransitionTest(unittest.TestCase):
         self.conn.commit()
         with patch("routes.leads.get_connection", return_value=self.conn):
             items = list_active_followups(current_user=_current_user())
-            stats = followup_stats(current_user=_current_user())
         self.assertEqual([i["followup_status"] for i in items], [None, "active"])
-        self.assertEqual(stats["total_active"], 1)
 
     def test_map_lead_row_keeps_legacy_followup_contract_compatible(self):
         row = {

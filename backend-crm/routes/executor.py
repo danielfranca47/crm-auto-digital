@@ -56,9 +56,9 @@ from services.briefing_service import generate_and_send_briefing
 from services.followup_reconciler import reconcile_due_followups
 from services.followup_channel_context import resolve_followup_tick_channel_context
 from services.followup_state import (
+    maybe_start_cart_recovery,
     progress_followup_after_auto_send,
     stop_followup_on_handoff,
-    start_cart_recovery_followup,
 )
 from core_client import fetch_core_ai_profile_resolve
 from models import AppointmentCreate, AppointmentOut, AppointmentUpdate
@@ -844,6 +844,8 @@ class MeetingScheduledLog(BaseModel):
 class MarkOutboundSentRequest(BaseModel):
     provider_message_id: str
     provider: Optional[str] = None
+    # A mensagem inteira, com todas as partes, levou um link. Falta num executor anterior.
+    has_link: Optional[bool] = None
 
 
 class AttachProviderRequest(BaseModel):
@@ -1522,28 +1524,22 @@ def mark_outbound_sent(
                 ai_profile=_ai_profile,
             )
         else:
-            # Cart recovery: detecta envio de link de pagamento pelo bot para agent_2
-            if message_id:
+            # Carrinho abandonado (Agente 02): o bot mandou um link. Só o executor vê a
+            # mensagem inteira (`has_link`); `messages` guarda apenas a primeira parte, que
+            # é o que resta para decidir com um executor anterior.
+            has_link = payload.has_link
+            if has_link is None and message_id:
                 msg_row = cur.execute(
                     "SELECT body FROM messages WHERE id = ?",
                     (message_id,),
                 ).fetchone()
-                message_body = (msg_row["body"] if msg_row else "") or ""
-                if "http" in message_body.lower():
-                    lead_row = cur.execute(
-                        "SELECT agent_type, followup_status FROM leads WHERE id = ?",
-                        (row["lead_id"],),
-                    ).fetchone()
-                    if (
-                        lead_row
-                        and lead_row["agent_type"] == "agent_2"
-                        and str(lead_row["followup_status"] or "").lower() != "active"
-                    ):
-                        start_cart_recovery_followup(
-                            conn,
-                            lead_id=int(row["lead_id"]),
-                            user_id=int(row["user_id"]),
-                        )
+                has_link = "http" in ((msg_row["body"] if msg_row else "") or "").lower()
+            if has_link:
+                maybe_start_cart_recovery(
+                    conn,
+                    lead_id=int(row["lead_id"]),
+                    user_id=int(row["user_id"]),
+                )
 
         conn.commit()
 

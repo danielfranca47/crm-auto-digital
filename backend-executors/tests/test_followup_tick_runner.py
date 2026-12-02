@@ -276,3 +276,150 @@ def test_meeting_persist_failure_reschedules_job_without_sending(monkeypatch):
     assert fail_calls["details"]["retryable"] is True
     assert fail_calls["details"]["error_type"] == "meeting_persist_failure"
     assert sent == []
+
+
+@dataclass
+class _SendDecision(_DummyDecision):
+    pre_send_media: Any = None
+
+
+def _run_agent_reply(monkeypatch, message_text: str) -> Dict[str, Any]:
+    """Corre uma resposta normal do agente até ao fim e devolve o que o CRM e o WhatsApp receberam."""
+    import time
+
+    seen: Dict[str, Any] = {"whatsapp": []}
+    monkeypatch.setattr(
+        runner.crm_client,
+        "claim_job",
+        lambda job_id, lease_owner, ttl_seconds: {"job": {"id": int(job_id), "attempts": 1}, "normalized": {"attempts": 1}},
+    )
+    monkeypatch.setattr(
+        runner.crm_client,
+        "get_job",
+        lambda job_id: {
+            "id": int(job_id),
+            "type": "whatsapp.inbound.n8n",
+            "status": "pending",
+            "payload": {"lead_id": 10, "user_id": 99},
+            "attempts": 1,
+        },
+    )
+    monkeypatch.setattr(
+        runner.crm_client,
+        "get_whatsapp_execution_context",
+        lambda job_id: {
+            "job": {"id": int(job_id), "payload": {"lead_id": 10, "user_id": 99}},
+            "lead": {"id": 10, "user_id": 99, "phone": "+5511999999999", "contactName": "Ana"},
+            "history": [],
+            "ai_profile": {},
+            "playbook": {},
+            "metadata": {"provider": "uazapi", "instance_id": "inst-1", "message_id": "wamid-1"},
+        },
+    )
+    monkeypatch.setattr(runner.decision_engine, "decide", lambda context, logger=None: _SendDecision(message_text=message_text))
+    monkeypatch.setattr(runner.meeting_scheduler, "handle_meeting_scheduled", lambda context, decision, logger=None: None)
+
+    def _reserve(payload: Dict[str, Any]):
+        seen["stored"] = payload["body"]
+        return {"status": "reserved", "outbound_event_status": "reserved", "outbound_event_id": 7, "message_id": 12}
+
+    def _send(payload: Dict[str, Any]):
+        seen["whatsapp"].append(payload["text"])
+        return {"provider_message_id": "pmid-1"}
+
+    def _mark_sent(outbound_event_id: int, payload: Dict[str, Any]):
+        seen["mark_sent"] = payload
+        return {"status": "sent"}
+
+    monkeypatch.setattr(runner.crm_client, "register_whatsapp_outbound", _reserve)
+    monkeypatch.setattr(runner.core_client, "send_whatsapp_message", _send)
+    monkeypatch.setattr(runner.crm_client, "attach_whatsapp_outbound_provider", lambda event_id, payload: {"provider_message_id": "pmid-1"})
+    monkeypatch.setattr(runner.crm_client, "mark_whatsapp_outbound_sent", _mark_sent)
+    monkeypatch.setattr(runner.crm_client, "complete_job", lambda job_id, result: {"ok": True})
+    monkeypatch.setattr(time, "sleep", lambda seconds: None)  # pausa entre as partes da mensagem
+
+    assert runner.execute_job("123", runner.logging.getLogger("test")) == 0
+    return seen
+
+
+def test_link_in_its_own_paragraph_reaches_crm_as_has_link(monkeypatch):
+    """O CRM guarda só a primeira parte; é `has_link` que lhe diz que o link saiu (carrinho do Agente 02)."""
+    link = "https://pay.hotmart.com/X123"
+    seen = _run_agent_reply(monkeypatch, f"Perfeito, Ana! Vou te mandar o acesso agora.\n\n{link}")
+    assert "http" not in seen["stored"]
+    assert seen["whatsapp"] == ["Perfeito, Ana! Vou te mandar o acesso agora.", link]
+    assert seen["mark_sent"]["has_link"] is True
+
+
+def test_reply_without_link_reaches_crm_without_has_link(monkeypatch):
+    seen = _run_agent_reply(monkeypatch, "Perfeito, Ana! Qual é o melhor horário para você?\n\nFico à espera.")
+    assert seen["mark_sent"]["has_link"] is False
+
+
+def _tick_with_saved_message(monkeypatch, saved: str) -> str:
+    """Corre um tick com uma mensagem guardada no painel e devolve o texto que ia sair."""
+    reserved: Dict[str, Any] = {}
+    monkeypatch.setattr(
+        runner.crm_client,
+        "claim_job",
+        lambda job_id, lease_owner, ttl_seconds: {"job": {"id": int(job_id), "attempts": 1}, "normalized": {"attempts": 1}},
+    )
+    monkeypatch.setattr(
+        runner.crm_client,
+        "get_job",
+        lambda job_id: {
+            "id": int(job_id),
+            "type": "whatsapp.followup.tick",
+            "status": "pending",
+            "payload": {"lead_id": 10, "user_id": 99, "due_at": "2026-01-01T10:00:00Z"},
+            "attempts": 1,
+        },
+    )
+    monkeypatch.setattr(
+        runner.crm_client,
+        "get_whatsapp_execution_context",
+        lambda job_id: {
+            "job": {"id": int(job_id), "payload": {"lead_id": 10, "user_id": 99}},
+            "lead": {
+                "id": 10,
+                "user_id": 99,
+                "phone": "+5511999999999",
+                "contactName": "Maria",
+                "followup_contract": {
+                    "followup_variant": "sdr_scheduler",
+                    "status": "active",
+                    "attempts": 1,
+                    "max_attempts": 4,
+                    "scheduled_message": {"content": saved, "edited_by_user": True},
+                },
+            },
+            "history": [],
+            "ai_profile": {},
+            "playbook": {},
+            "metadata": {"provider": "uazapi", "instance_id": "inst-1"},
+        },
+    )
+    monkeypatch.setattr(
+        runner.decision_engine,
+        "decide",
+        lambda context, logger=None: _DummyDecision(message_text="Oi Maria, conseguiu ver a proposta?"),
+    )
+    monkeypatch.setattr(runner.meeting_scheduler, "handle_meeting_scheduled", lambda context, decision, logger=None: None)
+
+    def _reserve(payload: Dict[str, Any]):
+        reserved["body"] = payload["body"]
+        return {"status": "already_sent", "outbound_event_status": "sent", "provider_message_id": "pmid-1", "outbound_event_id": 1, "message_id": 12}
+
+    monkeypatch.setattr(runner.crm_client, "register_whatsapp_outbound", _reserve)
+    monkeypatch.setattr(runner.crm_client, "complete_job", lambda job_id, result: {"ok": True})
+    assert runner.execute_job("123", runner.logging.getLogger("test")) == 0
+    return reserved["body"]
+
+
+def test_saved_message_with_placeholders_is_replaced_by_the_agent_message(monkeypatch):
+    assert _tick_with_saved_message(monkeypatch, "Oi {{nome_lead}}, conseguiu ver a proposta?") == "Oi Maria, conseguiu ver a proposta?"
+
+
+def test_saved_message_without_placeholders_is_sent_as_saved(monkeypatch):
+    saved = "Oi Maria, aqui vai o resumo que combinamos."
+    assert _tick_with_saved_message(monkeypatch, saved) == saved

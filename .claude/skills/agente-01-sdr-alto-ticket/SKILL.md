@@ -39,7 +39,10 @@ configuração do que é achado de produto.
 | `p-agenda` | aprovado, pede horário específico | gravado no horário aceite |
 | `p-quer-humano` | "quero falar com uma pessoa" | handoff conforme `handoff_policy` |
 
-Follow-up por temperatura: avançar o tempo com `POST /api/playground/leads/{lead_id}/skip-wait`.
+Follow-up por temperatura: o Playground não corre o follow-up real (o `skip-wait` só expira o bloco "espera"
+do Fluxo de Venda). A mensagem testa-se em `POST /api/playground/chat` com `scenario_type="followup"` e
+`followup_context` (`followup_outcome` = temperatura, `followup_goal` = objetivo). "Apenas registrar" não envia
+nada; confirma-se na página Follow-ups ("Só registrado").
 
 ## Atenção neste agente
 

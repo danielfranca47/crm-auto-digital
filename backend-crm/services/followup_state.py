@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import re
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional
 
@@ -10,6 +11,51 @@ STOP_EXPLICIT_REJECTION = "explicit_rejection"
 STOP_HANDOFF_HUMAN = "handoff_human"
 STOP_MAX_ATTEMPTS_REACHED = "max_attempts_reached"
 STOP_MANUAL_CANCEL = "manual_cancel"
+# Iniciado pelo formulário sem envios: fica `manually_paused` até o operador o retomar.
+STOP_REGISTER_ONLY = "register_only"
+
+# Colunas do Kanban, além de Acompanhamento, onde o carrinho abandonado sai: o lead do
+# Agente 02 fica onde estava quando o link foi enviado.
+CART_RECOVERY_CATEGORIES = ("apresentation", "closing")
+
+# Variante do contrato, em SQL. Com `json_valid`, um contrato estragado fica de fora em vez
+# de partir a consulta inteira.
+CONTRACT_VARIANT_SQL = (
+    "(CASE WHEN json_valid(followup_contract) "
+    "THEN json_extract(followup_contract, '$.followup_variant') END)"
+)
+
+
+_PLACEHOLDER_RE = re.compile(r"\{\{.*?\}\}")
+
+
+def has_placeholder(text: Optional[str]) -> bool:
+    """Partes entre `{{ }}`: nada as troca pelo nome ou por outros dados, e o contato recebê-las-ia assim."""
+    return bool(_PLACEHOLDER_RE.search(text or ""))
+
+
+def start_sends_messages(
+    *,
+    agent_type: Optional[str],
+    meeting_or_session_happened: Optional[str],
+    outcome: Optional[str],
+    followup_goal: Optional[str],
+    proposal_sent: Optional[bool],
+) -> bool:
+    """Se o follow-up iniciado pelo formulário deve enviar mensagens.
+
+    Não envia com "Apenas registrar", nem no Agente 03 com "Precisa reagendar" e
+    "O bot deve tentar remarcar automaticamente? Não" — resposta que o formulário
+    grava em `proposal_sent`.
+    """
+    if str(followup_goal or "").strip().lower() == "register_only":
+        return False
+    return not (
+        str(agent_type or "").strip().lower() == "agent_3"
+        and str(meeting_or_session_happened or "").strip().lower() == "yes"
+        and str(outcome or "").strip().lower() == "reschedule_needed"
+        and proposal_sent is False
+    )
 
 _FOLLOWUP_SEND_NEXT_SCHEDULE = {
     "sdr_scheduler": {
@@ -379,7 +425,7 @@ def progress_followup_after_auto_send(
         ),
     )
     # create_job() abre a própria conexão — não pode ser chamado aqui dentro,
-    # porque o chamador (mark_outbound_sent/send_followup_now) ainda está
+    # porque o chamador (mark_outbound_sent) ainda está
     # dentro da própria transação, não commitada. O chamador é responsável
     # por criar o job TYPE_WHATSAPP_FOLLOWUP_PREGENERATE depois do commit
     # dele, quando reason == "progressed" (mesmo padrão de
@@ -451,6 +497,27 @@ def start_cart_recovery_followup(
         ),
     )
     return {"started": True, "next_followup_at": first_followup_at}
+
+
+def maybe_start_cart_recovery(conn, *, lead_id: int, user_id: int) -> Dict[str, Any]:
+    """O bot mandou uma mensagem com link: no Agente 02 começa a recuperação do carrinho.
+
+    Não começa com um follow-up a correr nem com um pausado pelo operador: um link novo
+    não desfaz a pausa dele. Depois de uma resposta (`paused`) ou do fim (`closed`),
+    recomeça do zero.
+    """
+    row = conn.execute(
+        "SELECT agent_type, followup_status, followup_contract FROM leads WHERE id = ?",
+        (lead_id,),
+    ).fetchone()
+    if not row:
+        return {"started": False, "reason": "lead_not_found"}
+    if str(row["agent_type"] or "").strip().lower() != "agent_2":
+        return {"started": False, "reason": "not_agent_2"}
+    status = str(row["followup_status"] or _parse_contract(row["followup_contract"]).get("status") or "")
+    if status.strip().lower() in {"active", "manually_paused"}:
+        return {"started": False, "reason": "followup_in_progress"}
+    return start_cart_recovery_followup(conn, lead_id=lead_id, user_id=user_id)
 
 
 _AUTO_INACTIVITY_VARIANT_BY_AGENT_TYPE = {

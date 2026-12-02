@@ -43,6 +43,10 @@ Lê-o antes de escrever critérios ou instruções; a secção "Limites medidos"
 
 O `--resumo` assinala o dia divergente: escrito, proposto ou pedido face ao gravado.
 
+Follow-up pós-sessão: testa-se em `POST /api/playground/chat` com `scenario_type="followup"` e
+`followup_context` (`followup_outcome` = resultado da sessão). "Precisa reagendar" com "remarcar? Não" e
+"Apenas registrar" não enviam nada (página Follow-ups: "Só registrado"); "Convertido" faz o onboarding.
+
 ## Exemplo trabalhado
 
 `.claude/agentes/sensi-vitae/README.md` (fora do git): espaço de massagens, 2 terapeutas, 13 versões de

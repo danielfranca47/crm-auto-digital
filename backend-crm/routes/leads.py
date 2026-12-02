@@ -7,11 +7,7 @@ from fastapi import APIRouter, HTTPException, Depends
 from datetime import datetime, timedelta, timezone
 
 from database import get_connection, normalize_datetime_value
-import os
-import uuid
-from fastapi import UploadFile, File
-from pathlib import Path
-from models import Lead, LeadUpdate, AppointmentCreate, AppointmentUpdate, BotDisabledUpdate, StartFollowupPayload, QualificationPatchPayload, ScheduledMessagePayload, SendNowPayload, BackfillInteractionsPayload
+from models import Lead, LeadUpdate, AppointmentCreate, AppointmentUpdate, BotDisabledUpdate, StartFollowupPayload, QualificationPatchPayload, ScheduledMessagePayload, BackfillInteractionsPayload
 from security_core import CurrentUser, require_crm_access
 from services import rate_limit_service
 from services.agent_type import resolve_agent_type_for_user
@@ -24,17 +20,20 @@ from services.lead_category_policy import (
 )
 from services.followup_replies import last_replies, stopped_by_reply
 from services.followup_state import (
+    CART_RECOVERY_CATEGORIES,
+    CONTRACT_VARIANT_SQL,
+    STOP_REGISTER_ONLY,
     stop_followup_for_lead_category,
     stop_followup_on_handoff,
     pause_followup_manually,
     resume_followup_manually,
     cancel_followup_manually,
-    progress_followup_after_auto_send,
+    has_placeholder,
+    start_sends_messages,
 )
 from services.briefing_service import schedule_briefing_job_for_appointment
 from services.google_calendar_service import delete_event as gcal_delete, push_event as gcal_push, update_event as gcal_update
 from services.jobs_service import (
-    TYPE_WHATSAPP_SEND,
     TYPE_WHATSAPP_FOLLOWUP_PREGENERATE,
     cancel_pending_appointment_jobs,
     create_job,
@@ -654,18 +653,27 @@ def start_followup_transition(
                 followup_variant=followup_variant,
                 meeting_or_session_happened=payload.meeting_or_session_happened,
             )
-        next_followup_at = (now_utc + timedelta(minutes=first_offset_minutes)).isoformat()
+        sends_messages = start_sends_messages(
+            agent_type=payload.agent_type,
+            meeting_or_session_happened=payload.meeting_or_session_happened,
+            outcome=payload.outcome,
+            followup_goal=payload.followup_goal,
+            proposal_sent=payload.proposal_sent,
+        )
+        next_followup_at = (
+            (now_utc + timedelta(minutes=first_offset_minutes)).isoformat() if sends_messages else None
+        )
         contract = {
             "phase": "follow-up",
             "version": FOLLOWUP_CONTRACT_VERSION,
             "followup_variant": followup_variant,
             "trigger": "manual_crm_transition",
-            "status": "active",
+            "status": "active" if sends_messages else "manually_paused",
             "attempts": 0,
             "max_attempts": max_attempts,
             "next_followup_at": next_followup_at,
             "last_followup_at": None,
-            "stop_reason": None,
+            "stop_reason": None if sends_messages else STOP_REGISTER_ONLY,
             "meeting_or_session_happened": payload.meeting_or_session_happened,
             "outcome": payload.outcome,
             "proposal_sent": payload.proposal_sent,
@@ -673,6 +681,9 @@ def start_followup_transition(
             "operator_note": (payload.operator_note or "").strip() or None,
             "created_at": now_utc.isoformat(),
         }
+        if not sends_messages:
+            # Fica parado à espera do operador: "Começar envios" na página é o retomar.
+            contract["manually_paused_at"] = now_utc.isoformat()
 
         mirror_status = str(contract.get("status") or "active")
         mirror_next_followup_at = contract.get("next_followup_at")
@@ -711,25 +722,28 @@ def start_followup_transition(
         cursor.execute(
             """
             INSERT INTO prospection_logs (lead_id, channel, message_id, action, notes, user_id)
-            VALUES (?, NULL, NULL, 'followup_started_manual', ?, ?)
+            VALUES (?, NULL, NULL, ?, ?, ?)
             """,
             (
                 payload.lead_id,
+                "followup_started_manual" if sends_messages else "followup_registered_only",
                 json.dumps(contract, ensure_ascii=False),
                 current_user.id,
             ),
         )
         conn.commit()
-        create_job(
-            job_type=TYPE_WHATSAPP_FOLLOWUP_PREGENERATE,
-            payload={"lead_id": payload.lead_id, "user_id": current_user.id},
-            user_id=current_user.id,
-        )
+        if sends_messages:
+            create_job(
+                job_type=TYPE_WHATSAPP_FOLLOWUP_PREGENERATE,
+                payload={"lead_id": payload.lead_id, "user_id": current_user.id},
+                user_id=current_user.id,
+            )
         return {
             "status": "ok",
             "lead_id": payload.lead_id,
             "category": "follow-up",
             "bot_disabled": False,
+            "sends_messages": sends_messages,
             "followup_contract": contract,
         }
     except HTTPException:
@@ -861,16 +875,25 @@ def backfill_lead_interactions(
 
 @router.get("/followups/active")
 def list_active_followups(current_user: CurrentUser = Depends(require_crm_access)):
-    """Lista leads em follow-up não encerrado, ordenados por próximo envio."""
+    """Lista o follow-up não encerrado de cada lead, por próximo envio.
+
+    Além da coluna Acompanhamento (`follow-up`), entram os que saem noutras colunas: o
+    carrinho abandonado do Agente 02 e o check-in de quem está na Lista de Clientes.
+    """
+    cart_categories = ", ".join("?" for _ in CART_RECOVERY_CATEGORIES)
     with get_connection() as conn:
         rows = conn.execute(
-            """
+            f"""
             SELECT id, user_id, companyName, contactName, phone, category,
                    followup_status, next_followup_at, followup_contract,
                    agent_type, lastMovement, createdAt, bot_disabled
               FROM leads
              WHERE user_id = ?
-               AND category = 'follow-up'
+               AND (
+                    category = 'follow-up'
+                    OR (category IN ({cart_categories}) AND {CONTRACT_VARIANT_SQL} = 'cart_recovery')
+                    OR (category = 'client-list' AND {CONTRACT_VARIANT_SQL} = 'client_checkin')
+               )
                AND COALESCE(followup_status, '') != 'closed'
                AND (is_playground IS NULL OR is_playground = 0)
              ORDER BY
@@ -882,7 +905,7 @@ def list_active_followups(current_user: CurrentUser = Depends(require_crm_access
                     ELSE 4 END,
                datetime(COALESCE(next_followup_at, '9999-12-31')) ASC
             """,
-            (current_user.id,),
+            (current_user.id, *CART_RECOVERY_CATEGORIES),
         ).fetchall()
 
         result = []
@@ -906,73 +929,6 @@ def list_active_followups(current_user: CurrentUser = Depends(require_crm_access
     for d in result:
         d["last_reply"] = replies.get(d["id"])
     return result
-
-
-@router.get("/followups/stats")
-def followup_stats(current_user: CurrentUser = Depends(require_crm_access)):
-    """Retorna métricas do stats bar da Central de Follow-ups."""
-    now_utc = datetime.now(timezone.utc)
-    two_hours_later = now_utc + timedelta(hours=2)
-    today_date = now_utc.date()
-
-    with get_connection() as conn:
-        rows = conn.execute(
-            """
-            SELECT followup_status, next_followup_at, followup_contract, lastMovement
-              FROM leads
-             WHERE user_id = ?
-               AND category = 'follow-up'
-               AND COALESCE(followup_status, '') != 'closed'
-               AND (is_playground IS NULL OR is_playground = 0)
-            """,
-            (current_user.id,),
-        ).fetchall()
-
-    total_active = 0
-    hot_active = 0
-    urgent_count = 0
-    replied_today = 0
-
-    for row in rows:
-        contract = _normalize_followup_contract(row["followup_contract"])
-        if contract is None:
-            continue  # lead na coluna sem follow-up iniciado
-        fields = {"followup_status": row["followup_status"], "next_followup_at": row["next_followup_at"]}
-        _mirror_followup_fields(fields, contract)
-        if fields["followup_status"] == "closed":
-            continue
-        total_active += 1
-        temp = str((contract or {}).get("outcome") or "").lower()
-        if temp == "hot":
-            hot_active += 1
-
-        status = str(fields["followup_status"] or "").lower()
-        if status in ("active", "scheduled") and fields["next_followup_at"]:
-            try:
-                next_dt = datetime.fromisoformat(str(fields["next_followup_at"]).replace("Z", "+00:00"))
-                if next_dt.tzinfo is None:
-                    next_dt = next_dt.replace(tzinfo=timezone.utc)
-                if now_utc < next_dt <= two_hours_later:
-                    urgent_count += 1
-            except Exception:
-                pass
-
-        if status in ("paused", "manually_paused") and row["lastMovement"]:
-            try:
-                last_dt = datetime.fromisoformat(str(row["lastMovement"]).replace(" ", "T"))
-                if last_dt.tzinfo is None:
-                    last_dt = last_dt.replace(tzinfo=timezone.utc)
-                if last_dt.date() == today_date:
-                    replied_today += 1
-            except Exception:
-                pass
-
-    return {
-        "total_active": total_active,
-        "hot_active": hot_active,
-        "urgent_count": urgent_count,
-        "replied_today": replied_today,
-    }
 
 
 @router.patch("/{id}")
@@ -1601,48 +1557,8 @@ def cancel_followup(id: int, current_user: CurrentUser = Depends(require_crm_acc
 
 
 # ──────────────────────────────────────────────────────────────────────────────
-# Edição Pré-Disparo (Tarefa 7)
+# Editar a próxima mensagem (painel da página Follow-ups)
 # ──────────────────────────────────────────────────────────────────────────────
-
-_FOLLOWUP_MEDIA_DIR = Path("data/uploads/followup-media")
-_FOLLOWUP_MEDIA_DIR.mkdir(parents=True, exist_ok=True)
-
-_ALLOWED_MEDIA_EXTS = {".jpg", ".jpeg", ".png", ".gif", ".pdf", ".doc", ".docx", ".mp3", ".ogg", ".m4a", ".mp4", ".mov"}
-_MEDIA_MAX_BYTES = 100 * 1024 * 1024  # 100 MB
-
-
-@router.get("/{lead_id}/followup/scheduled-message")
-def get_scheduled_message(lead_id: int, current_user: CurrentUser = Depends(require_crm_access)):
-    """Retorna a mensagem agendada para a próxima tentativa de follow-up."""
-    with get_connection() as conn:
-        _require_lead_for_user(conn, lead_id, current_user.id)
-        row = conn.execute(
-            """
-            SELECT followup_contract, followup_status, next_followup_at,
-                   companyName, contactName, phone, agent_type
-              FROM leads
-             WHERE id = ? AND user_id = ?
-            """,
-            (lead_id, current_user.id),
-        ).fetchone()
-
-    if not row:
-        raise HTTPException(status_code=404, detail="Lead não encontrado")
-
-    contract = _normalize_followup_contract(row["followup_contract"], agent_type=row["agent_type"])
-    scheduled_msg = (contract or {}).get("scheduled_message") or {}
-
-    return {
-        "lead_id": lead_id,
-        "companyName": row["companyName"],
-        "contactName": row["contactName"],
-        "phone": row["phone"],
-        "agent_type": row["agent_type"],
-        "followup_status": row["followup_status"],
-        "next_followup_at": row["next_followup_at"],
-        "scheduled_message": scheduled_msg,
-        "contract": contract,
-    }
 
 
 @router.put("/{lead_id}/followup/scheduled-message")
@@ -1661,6 +1577,11 @@ def update_scheduled_message(
         ).fetchone()
         if not row:
             raise HTTPException(status_code=404, detail="Lead não encontrado")
+        if has_placeholder(payload.content):
+            raise HTTPException(
+                status_code=422,
+                detail="Tire as partes entre {{ }}: nada as troca pelo nome ou por outros dados.",
+            )
 
         contract = _normalize_followup_contract(row["followup_contract"], agent_type=row["agent_type"]) or {}
         contract["scheduled_message"] = {
@@ -1746,125 +1667,3 @@ def regenerate_followup_message(lead_id: int, current_user: CurrentUser = Depend
         "attempts": attempts,
         "max_attempts": max_attempts,
     }
-
-
-@router.post("/{lead_id}/followup/send-now")
-def send_followup_now(
-    lead_id: int,
-    payload: SendNowPayload,
-    current_user: CurrentUser = Depends(require_crm_access),
-):
-    """Envia a mensagem de follow-up imediatamente via job e avança a tentativa."""
-    ai_profile: dict = {}
-    try:
-        ai_profile = fetch_core_ai_profile(current_user.token) or {}
-    except Exception:
-        pass
-
-    conn = get_connection()
-    try:
-        _require_lead_for_user(conn, lead_id, current_user.id)
-        row = conn.execute(
-            "SELECT followup_contract, agent_type, phone, followup_status FROM leads WHERE id = ? AND user_id = ?",
-            (lead_id, current_user.id),
-        ).fetchone()
-        if not row:
-            raise HTTPException(status_code=404, detail="Lead não encontrado")
-
-        phone = row["phone"]
-        if not phone:
-            raise HTTPException(status_code=400, detail="Lead sem telefone cadastrado")
-
-        if str(row["followup_status"] or "").lower() == "closed":
-            raise HTTPException(status_code=409, detail="Follow-up já está encerrado")
-
-        job_payload = json.dumps({
-            "lead_id": lead_id,
-            "user_id": current_user.id,
-            "phone": phone,
-            "body": payload.content,
-            "media_url": payload.media_url,
-            "media_type": payload.media_type,
-            "source": "followup_send_now",
-        }, ensure_ascii=False)
-
-        conn.execute(
-            """
-            INSERT INTO jobs (user_id, type, payload, status, priority, attempts,
-                              assigned_agent_id, created_at, updated_at, scheduled_at)
-            VALUES (?, ?, ?, 'pending', 1, 0, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
-            """,
-            (current_user.id, TYPE_WHATSAPP_SEND, job_payload),
-        )
-        job_id = conn.execute("SELECT last_insert_rowid()").fetchone()[0]
-
-        progress = progress_followup_after_auto_send(
-            conn,
-            lead_id=lead_id,
-            user_id=current_user.id,
-            source_job_id=job_id,
-            ai_profile=ai_profile,
-        )
-
-        conn.execute(
-            """
-            INSERT INTO prospection_logs (lead_id, channel, message_id, action, notes, user_id)
-            VALUES (?, 'whatsapp', NULL, 'followup_sent_now_manual', ?, ?)
-            """,
-            (lead_id, json.dumps({"job_id": job_id, "progress": progress}, ensure_ascii=False), current_user.id),
-        )
-        conn.commit()
-        # create_job() abre a própria conexão — só depois do commit acima,
-        # senão a transação ainda aberta causa "database is locked" (mesmo
-        # padrão de start_followup_for_inactivity() em followup_reconciler.py).
-        if progress.get("reason") == "progressed":
-            create_job(
-                job_type=TYPE_WHATSAPP_FOLLOWUP_PREGENERATE,
-                payload={"lead_id": lead_id, "user_id": current_user.id},
-                user_id=current_user.id,
-            )
-        return {"status": "ok", "job_id": job_id, "progress": progress}
-    except HTTPException:
-        conn.rollback()
-        raise
-    except Exception as e:
-        conn.rollback()
-        raise HTTPException(status_code=500, detail=str(e))
-    finally:
-        conn.close()
-
-
-@router.post("/{lead_id}/followup/upload-media")
-async def upload_followup_media(
-    lead_id: int,
-    file: UploadFile = File(...),
-    current_user: CurrentUser = Depends(require_crm_access),
-):
-    """Upload de mídia para ser enviada junto com o follow-up."""
-    with get_connection() as conn:
-        _require_lead_for_user(conn, lead_id, current_user.id)
-
-    ext = os.path.splitext(file.filename or "")[1].lower()
-    if ext not in _ALLOWED_MEDIA_EXTS:
-        raise HTTPException(
-            status_code=400,
-            detail=f"Extensão não permitida. Use: {', '.join(sorted(_ALLOWED_MEDIA_EXTS))}",
-        )
-
-    content = await file.read()
-    if len(content) > _MEDIA_MAX_BYTES:
-        raise HTTPException(status_code=400, detail="Arquivo muito grande (máx 100 MB)")
-
-    uid = str(uuid.uuid4())
-    filename = f"{uid}{ext}"
-    dest = _FOLLOWUP_MEDIA_DIR / filename
-    try:
-        with open(dest, "wb") as fh:
-            fh.write(content)
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Falha ao salvar arquivo: {e}")
-
-    public_base = os.getenv("CRM_PUBLIC_BASE_URL", "").rstrip("/")
-    media_url = f"{public_base}/api/followup-media/{filename}" if public_base else f"/api/followup-media/{filename}"
-
-    return {"ok": True, "filename": filename, "original_name": file.filename, "ext": ext, "media_url": media_url}

@@ -54,6 +54,8 @@ function mainAction(item: FollowUpItem, actions: FollowUpActions): { label: stri
       return { label: "Editar", run: () => actions.onEdit(item) };
     case "paused":
       return isBotOff(item.lead) ? openContact : resume;
+    case "registered":
+      return isBotOff(item.lead) ? openContact : { label: "Começar envios", run: () => actions.onResume(item) };
     case "bot-back-on":
       return resume;
     case "bot-off":

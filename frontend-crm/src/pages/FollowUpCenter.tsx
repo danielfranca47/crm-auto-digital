@@ -171,10 +171,13 @@ export default function FollowUpCenter() {
     onError: onFailure("Não foi possível pausar. Tente de novo."),
   });
 
+  // `starting`: o follow-up estava só registrado e nunca enviou.
   const resume = useMutation({
-    mutationFn: (leadId: number) => api.followUps.resume(leadId),
-    onSuccess: (result, leadId) => {
-      toast.success("Follow-up retomado", { description: nextMessageText(result.next_followup_at) });
+    mutationFn: ({ leadId }: { leadId: number; starting: boolean }) => api.followUps.resume(leadId),
+    onSuccess: (result, { leadId, starting }) => {
+      toast.success(starting ? "Envios começados" : "Follow-up retomado", {
+        description: nextMessageText(result.next_followup_at),
+      });
       afterAction(leadId);
     },
     onError: onFailure("Não foi possível retomar. Tente de novo."),
@@ -221,7 +224,7 @@ export default function FollowUpCenter() {
     onOpen: ({ lead }) => setPanel({ leadId: lead.id, edit: false }),
     onEdit: ({ lead }) => setPanel({ leadId: lead.id, edit: true }),
     onPause: ({ lead }) => pause.mutate(lead.id),
-    onResume: ({ lead }) => resume.mutate(lead.id),
+    onResume: ({ lead, situation }) => resume.mutate({ leadId: lead.id, starting: situation === "registered" }),
     onReschedule: ({ lead }) => reschedule.mutate(lead.id),
     onStart: ({ lead, agentType }) => {
       if (!agentType) return;

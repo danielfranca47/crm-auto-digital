@@ -304,6 +304,8 @@ export type FollowUpLead = {
   contactName: string | null;
   phone: string | null;
   agent_type: string | null;
+  /** Coluna do Kanban: o carrinho abandonado sai em Apresentação ou Fechamento, o check-in na Lista de Clientes. */
+  category: string | null;
   followup_status: string | null;
   next_followup_at: string | null;
   followup_contract: FollowUpContract | null;
@@ -747,7 +749,8 @@ export const api = {
     proposal_sent?: boolean | null;
     operator_note?: string | null;
   }) => {
-    return apiClient.post(`/leads/start-followup`, payload);
+    // `sends_messages` falta num backend anterior a "Apenas registrar" deixar de enviar.
+    return apiClient.post<{ sends_messages?: boolean }>(`/leads/start-followup`, payload);
   },
 
   appointments: {

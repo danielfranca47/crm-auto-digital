@@ -179,6 +179,8 @@ def _build_outbound_body(decision: decision_engine.DecisionOutput) -> Optional[s
 
 _URL_RE = re.compile(r"https?://\S+", re.IGNORECASE)
 _LINK_PLACEHOLDER_RE = re.compile(r"\[[^\]]*link[^\]]*\]", re.IGNORECASE)
+# Variáveis como `{{nome_lead}}` numa mensagem de follow-up guardada: nada as troca.
+_PLACEHOLDER_RE = re.compile(r"\{\{.*?\}\}")
 
 
 def _extract_checkout_link_from_offer_pack(context: Dict[str, Any]) -> tuple[Optional[str], str]:
@@ -853,10 +855,18 @@ def execute_job(job_id: str, logger: logging.Logger) -> int:
     if _is_followup_tick_job(job):
         contract = _parse_followup_contract((context.get("lead") or {}).get("followup_contract"))
         saved_content = (contract.get("scheduled_message") or {}).get("content")
+        if saved_content and _PLACEHOLDER_RE.search(saved_content):
+            # Nada troca `{{nome_lead}}` e afins: a mensagem guardada chegaria assim ao contato.
+            ctx_logger.warning("event=followup_saved_message_skipped reason=placeholder", extra={"phase": "decision"})
+            saved_content = None
         if saved_content:
             outbound_body = saved_content
         elif not outbound_body:
             outbound_body = _build_followup_fallback_outbound_body(context)
+
+    # Antes de dividir: o CRM só guarda a primeira parte, e o link (de pagamento ou outro)
+    # costuma ir num parágrafo à parte. É este sinal que começa o carrinho abandonado.
+    _outbound_has_link = bool(outbound_body and _URL_RE.search(outbound_body))
 
     # Dividir mensagem em partes por pontuação (comportamento multi-mensagem humanizado).
     # A primeira parte é rastreada normalmente; as demais são enviadas com delay progressivo.
@@ -1007,7 +1017,7 @@ def execute_job(job_id: str, logger: logging.Logger) -> int:
             try:
                 mark_sent_response = crm_client.mark_whatsapp_outbound_sent(
                     int(outbound_event_id),
-                    {"provider_message_id": provider_message_id, "provider": provider},
+                    {"provider_message_id": provider_message_id, "provider": provider, "has_link": _outbound_has_link},
                 )
             except crm_client.CRMClientError as exc:
                 exec_error = ExecutionError(
@@ -1180,7 +1190,7 @@ def execute_job(job_id: str, logger: logging.Logger) -> int:
         try:
             mark_sent_response = crm_client.mark_whatsapp_outbound_sent(
                 int(outbound_event_id),
-                {"provider_message_id": provider_message_id, "provider": provider},
+                {"provider_message_id": provider_message_id, "provider": provider, "has_link": _outbound_has_link},
             )
         except crm_client.CRMClientError as exc:
             exec_error = ExecutionError(

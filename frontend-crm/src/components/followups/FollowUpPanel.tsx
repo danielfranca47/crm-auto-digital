@@ -31,6 +31,7 @@ import {
   momentText,
   newDraft,
   originText,
+  otherColumnText,
   positionText,
   situationText,
   type FollowUpItem,
@@ -328,6 +329,7 @@ function About({ item, timeZone, now }: Pick<PanelContentProps, "item" | "timeZo
     ["Situação do contato", followUpTag(lead)?.label],
     ["Objetivo", goalLabel(lead)],
     ["Como começou", originText(lead)],
+    ["No Kanban", otherColumnText(lead)],
   ].filter((row): row is [string, string] => !!row[1]);
 
   return (
@@ -356,7 +358,8 @@ function PanelActions({ item, actions }: { item: FollowUpItem; actions: FollowUp
   const { lead, situation } = item;
   const botOff = isBotOff(lead);
   const stoppedBySystem = situation === "replied" || situation === "bot-back-on";
-  const canResume = !botOff && (stoppedBySystem || situation === "paused");
+  const registered = situation === "registered";
+  const canResume = !botOff && (stoppedBySystem || situation === "paused" || registered);
   const canStart = situation === "not-started";
   if (!canStart && !lead.followup_contract) return null;
 
@@ -375,7 +378,7 @@ function PanelActions({ item, actions }: { item: FollowUpItem; actions: FollowUp
         )}
         {canResume && (
           <Button className="flex-1" disabled={actions.busy} onClick={() => actions.onResume(item)}>
-            Retomar
+            {registered ? "Começar envios" : "Retomar"}
           </Button>
         )}
         {situation === "no-date" && (

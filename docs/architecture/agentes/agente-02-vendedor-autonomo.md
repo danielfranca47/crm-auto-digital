@@ -45,9 +45,12 @@ ticket. 100% automatizado: qualifica, apresenta e fecha sem humano.
   ou ENVIAR LINK (com link, `checkout_sent=true`, sem pedir licença no mesmo turno).
 - **O bot continua ativo em closing.** `lead_category_policy.apply_closing_bot_disable_side_effect` só
   desliga o bot com reunião marcada, modo `agenda` ou `outcome="won"`; para `direto`/`sales`, não.
-- **Arranque do carrinho abandonado:** em `routes/executor.py`, quando o bot envia uma mensagem que contém
-  `http` a um lead `agent_2` sem follow-up ativo. É o texto da mensagem que dispara, não o sinal
-  `checkout_sent`: qualquer link (por exemplo, o site da loja) arranca a recuperação.
+- **Arranque do carrinho abandonado:** quando o bot manda uma mensagem com um link, em qualquer parte dela
+  (`has_link`, calculado pelo executor antes de a dividir), a um lead `agent_2` sem follow-up ativo nem pausado
+  pelo operador (`followup_state.maybe_start_cart_recovery`). É o texto que dispara, não o sinal
+  `checkout_sent`: qualquer link (por exemplo, o site da loja) arranca a recuperação (decisão de 02/12/2026).
+- **O carrinho sai na coluna onde o lead está** (Apresentação ou Fechamento): o lead não muda de coluna, e a
+  página Follow-ups mostra-o com "No Kanban". Uma resposta do contato continua no fluxo de fechamento.
 - **Sem follow-up por inatividade:** `agent_2` não é elegível (`resolve_auto_inactivity_variant` só
   mapeia `agent_1` e `agent_3`). Nem há variante de follow-up manual para `agent_2` em `routes/leads.py`.
 - **Gateways de pagamento reconhecidos:** `hotmart`, `kiwify`, `stripe` (`webhooks._normalize_payment_payload`).
@@ -63,7 +66,7 @@ ticket. 100% automatizado: qualifica, apresenta e fecha sem humano.
 | Preço âncora e garantia | ✅ `anchor_price`, `guarantee_text` |
 | Link de pagamento | ⚠️ a regra "URL real" está só no prompt, e os prompts contradizem-se: o bloco de validação exige URL real, a apresentação aceita "real ou placeholder" (`decision_engine.py`); sem validação em código (`docs/plans/motor-llm-otimizacoes.md` M5) |
 | Integração Hotmart, Stripe, PagSeguro | ⚠️ Hotmart e Stripe sim, Kiwify também; PagSeguro não |
-| Carrinho abandonado 2h / 24h / 48h | ✅ (arranque por "http" na mensagem, ver acima) |
+| Carrinho abandonado 2h / 24h / 48h | ✅ começa com qualquer link do bot e sai em Apresentação ou Fechamento (ver acima) |
 | Sem resposta → reativação em 30 dias | ❓ não encontrado |
 | Upsell imediato, NPS em 7 dias, entrega automática | ❓ não encontrado (só boas-vindas do webhook de pagamento) |
 | Pagamento confirmado move o lead | ✅ webhook → `client-list`; a Mãe não consegue emitir `client-list` como rota (`docs/plans/fluxo-vendas-melhorias-futuras.md` M11) |

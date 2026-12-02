@@ -178,6 +178,40 @@ class FollowupReconcilerTest(unittest.TestCase):
         self.assertEqual(latest_job["status"], "pending")
         self.assertNotEqual(int(latest_job["id"]), failed_job_id)
 
+    def test_cart_recovery_is_sent_in_presentation_and_closing(self):
+        cart = json.dumps({"followup_variant": "cart_recovery", "status": "active"})
+        sdr = json.dumps({"followup_variant": "sdr_scheduler", "status": "active"})
+        cases = [
+            ("closing", cart, True),
+            ("apresentation", cart, True),
+            ("follow-up", cart, True),
+            # Contrato de outra variante esquecido nessa coluna: continua a não sair.
+            ("closing", sdr, False),
+            # Lead devolvido a uma coluna anterior: o carrinho não sai.
+            ("qualification", cart, False),
+            # Contrato estragado não parte a consulta dos outros.
+            ("closing", "{estragado", False),
+        ]
+        expected = set()
+        for category, contract, sends in cases:
+            cur = self.conn.execute(
+                """
+                INSERT INTO leads (user_id, category, bot_disabled, followup_status, next_followup_at, followup_contract)
+                VALUES (44, ?, 0, 'active', datetime('now', '-1 minute'), ?)
+                """,
+                (category, contract),
+            )
+            if sends:
+                expected.add(int(cur.lastrowid))
+        self.conn.commit()
+
+        with patch("services.followup_reconciler.get_connection", return_value=self.conn), patch(
+            "services.followup_reconciler._fetch_profile_cache", return_value={}
+        ):
+            result = reconcile_due_followups(limit=100)
+
+        self.assertEqual({item["lead_id"] for item in result["items"]}, expected)
+
 
 if __name__ == "__main__":
     unittest.main()
