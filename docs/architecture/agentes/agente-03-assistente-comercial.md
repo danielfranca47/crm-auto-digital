@@ -62,7 +62,12 @@ fecha, e trata do follow-up depois da sessão.
 - **Follow-up por inatividade** (`followup_auto_trigger_enabled`): elegível como `agent_3`, variante
   `hybrid_scheduler`.
 - **Resultado da sessão** (`FollowUpTransitionModal.tsx`): "Interessado, mas ainda não fechou", "Precisa
-  reagendar", "Perdido".
+  reagendar", "Perdido", "Convertido".
+  - "Convertido" envia a mensagem de onboarding; "Perdido" envia com a regra genérica de recuperação do
+    prompt (`hybrid_scheduler`, sem regra própria).
+  - "Precisa reagendar" com "O bot deve tentar remarcar automaticamente? Não", e "Apenas registrar" quando a
+    sessão não aconteceu, não enviam nada: o follow-up fica parado ("Só registrado" na página Follow-ups) até
+    alguém começar os envios (`followup_state.start_sends_messages`).
 
 ---
 
@@ -75,7 +80,7 @@ fecha, e trata do follow-up depois da sessão.
 | Confirmação dupla WhatsApp + e-mail | ❌ só WhatsApp (nenhum envio de e-mail no fluxo de marcação) |
 | Lembretes 24h e 2h | ✅ padrão do template |
 | Briefing ao profissional | ✅ `briefing_service.py` |
-| Resultado Fechou / Não fechou / Reagendar | ⚠️ o modal tem "Não fechou", "Reagendar" e "Perdido"; "Fechou" não é uma opção do modal |
+| Resultado Fechou / Não fechou / Reagendar | ✅ "Convertido" faz o onboarding, "Interessado, mas ainda não fechou" reforça o valor, "Precisa reagendar" oferece horários (ou só regista, com "remarcar? Não"); o modal tem ainda "Perdido" |
 | Aquecimento com prova social e preview da sessão | ✅ estágio de aquecimento + Base de Conhecimento |
 | Agendamento recorrente, materiais pré-sessão, renovação de pacote | ❓ não encontrado (só `client_checkin`) |
 

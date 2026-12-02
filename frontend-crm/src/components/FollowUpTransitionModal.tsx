@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { ToastAction } from "@/components/ui/toast";
 import { api } from "@/services/api";
 import { useToast } from "@/hooks/use-toast";
+import { startSendsMessages } from "@/lib/followups";
 import { Loader2 } from "lucide-react";
 
 type MeetingHappened = "yes" | "no_show" | "canceled" | "needs_reschedule";
@@ -46,6 +47,13 @@ export function FollowUpTransitionModal({ open, onOpenChange, lead, onSuccess }:
   const isAgent3 = agentType === "agent_3";
 
   const showMeetingYes = meetingHappened === "yes";
+  const sendsMessages = startSendsMessages({
+    agentType,
+    meeting: meetingHappened,
+    outcome,
+    goal: followupGoal,
+    proposalSent,
+  });
 
   const canSubmit = useMemo(() => {
     if (!lead || !(isAgent1 || isAgent3)) return false;
@@ -95,7 +103,7 @@ export function FollowUpTransitionModal({ open, onOpenChange, lead, onSuccess }:
         setMissingFields([]);
         setQualificationValues({});
       }
-      await api.startFollowup({
+      const result = await api.startFollowup({
         lead_id: lead.id,
         agent_type: agentType,
         meeting_or_session_happened: meetingHappened as MeetingHappened,
@@ -104,7 +112,14 @@ export function FollowUpTransitionModal({ open, onOpenChange, lead, onSuccess }:
         proposal_sent: proposalSent ? proposalSent === "yes" : null,
         operator_note: operatorNote.trim() || null,
       });
-      toast({ title: "Follow-up iniciado", description: "Lead movido e bot reativado." });
+      if (result?.sends_messages ?? sendsMessages) {
+        toast({ title: "Follow-up iniciado", description: "Lead movido e bot reativado." });
+      } else {
+        toast({
+          title: "Registrado",
+          description: "Nenhuma mensagem é enviada a este contato. Para começar os envios, use a página Follow-ups.",
+        });
+      }
       onSuccess();
       handleOpenChange(false);
     } catch (error: any) {
@@ -311,7 +326,7 @@ export function FollowUpTransitionModal({ open, onOpenChange, lead, onSuccess }:
           <Button variant="outline" onClick={() => handleOpenChange(false)} disabled={submitting}>Cancelar</Button>
           <Button onClick={submit} disabled={!canSubmit || submitting}>
             {submitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-            Salvar e iniciar follow-up
+            {sendsMessages ? "Salvar e iniciar follow-up" : "Salvar sem enviar mensagens"}
           </Button>
         </DialogFooter>
       </DialogContent>

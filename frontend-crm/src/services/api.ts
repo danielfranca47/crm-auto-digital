@@ -747,7 +747,8 @@ export const api = {
     proposal_sent?: boolean | null;
     operator_note?: string | null;
   }) => {
-    return apiClient.post(`/leads/start-followup`, payload);
+    // `sends_messages` falta num backend anterior a "Apenas registrar" deixar de enviar.
+    return apiClient.post<{ sends_messages?: boolean }>(`/leads/start-followup`, payload);
   },
 
   appointments: {

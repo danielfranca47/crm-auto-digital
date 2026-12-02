@@ -10,6 +10,32 @@ STOP_EXPLICIT_REJECTION = "explicit_rejection"
 STOP_HANDOFF_HUMAN = "handoff_human"
 STOP_MAX_ATTEMPTS_REACHED = "max_attempts_reached"
 STOP_MANUAL_CANCEL = "manual_cancel"
+# Iniciado pelo formulário sem envios: fica `manually_paused` até o operador o retomar.
+STOP_REGISTER_ONLY = "register_only"
+
+
+def start_sends_messages(
+    *,
+    agent_type: Optional[str],
+    meeting_or_session_happened: Optional[str],
+    outcome: Optional[str],
+    followup_goal: Optional[str],
+    proposal_sent: Optional[bool],
+) -> bool:
+    """Se o follow-up iniciado pelo formulário deve enviar mensagens.
+
+    Não envia com "Apenas registrar", nem no Agente 03 com "Precisa reagendar" e
+    "O bot deve tentar remarcar automaticamente? Não" — resposta que o formulário
+    grava em `proposal_sent`.
+    """
+    if str(followup_goal or "").strip().lower() == "register_only":
+        return False
+    return not (
+        str(agent_type or "").strip().lower() == "agent_3"
+        and str(meeting_or_session_happened or "").strip().lower() == "yes"
+        and str(outcome or "").strip().lower() == "reschedule_needed"
+        and proposal_sent is False
+    )
 
 _FOLLOWUP_SEND_NEXT_SCHEDULE = {
     "sdr_scheduler": {

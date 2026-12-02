@@ -19,6 +19,7 @@ export type FollowUpSituation =
   | "sending"
   | "scheduled"
   | "paused"
+  | "registered"
   | "bot-back-on"
   | "bot-off"
   | "not-started"
@@ -33,6 +34,7 @@ const GROUP_OF: Record<FollowUpSituation, FollowUpGroup> = {
   sending: "scheduled",
   scheduled: "scheduled",
   paused: "stopped",
+  registered: "stopped",
   "bot-back-on": "stopped",
   "bot-off": "stopped",
   "not-started": "stopped",
@@ -73,7 +75,8 @@ export function followUpSituation(
   }
 
   const status = lead.followup_status ?? contract.status;
-  if (status === "manually_paused") return "paused";
+  // "Apenas registrar" começa parado, à espera de alguém começar os envios.
+  if (status === "manually_paused") return contract.stop_reason === "register_only" ? "registered" : "paused";
   // `paused` cobre duas situações: o contato respondeu ou o bot foi desligado.
   if (status === "paused") {
     if (contract.stop_reason !== "handoff_human") return "replied";
@@ -87,6 +90,27 @@ export function followUpSituation(
   const overdueMs = now.getTime() - sendAt.getTime();
   if (overdueMs > LATE_AFTER_MS) return "late";
   return overdueMs >= 0 ? "sending" : "scheduled";
+}
+
+/**
+ * Se o formulário "Iniciar follow-up" vai enviar mensagens. Mesma regra que `start_sends_messages` no
+ * backend: "Apenas registrar" e, no Agente 03, "Precisa reagendar" com "remarcar automaticamente? Não"
+ * (resposta guardada em `proposalSent`) não enviam.
+ */
+export function startSendsMessages(form: {
+  agentType: string;
+  meeting: string;
+  outcome: string;
+  goal: string;
+  proposalSent: string;
+}): boolean {
+  if (form.goal === "register_only") return false;
+  return !(
+    form.agentType === "agent_3" &&
+    form.meeting === "yes" &&
+    form.outcome === "reschedule_needed" &&
+    form.proposalSent === "no"
+  );
 }
 
 export interface FollowUpItem {
@@ -218,6 +242,12 @@ function replyAge(lead: FollowUpLead): string {
   return at ? ` ${formatLastUpdate(at)}` : "";
 }
 
+/** " em 02/12", o dia em que parou. */
+function pausedOn(lead: FollowUpLead, timeZone: string): string {
+  const at = parseDate(lead.followup_contract?.manually_paused_at);
+  return at ? ` em ${formatInTimeZone(at, timeZone, "dd/MM")}` : "";
+}
+
 /** O que se passa com este contato, numa frase. As mensagens programadas usam `upcomingText`. */
 export function situationText({ lead, situation, sendAt }: FollowUpItem, timeZone: string, now: Date): string | null {
   switch (situation) {
@@ -229,13 +259,14 @@ export function situationText({ lead, situation, sendAt }: FollowUpItem, timeZon
       return `A mensagem devia ter saído ${momentText(sendAt!, timeZone, now)} e ainda não saiu.`;
     case "no-date":
       return "Ficou sem data: a próxima mensagem não vai sair.";
-    case "paused": {
-      const at = parseDate(lead.followup_contract?.manually_paused_at);
-      const when = at ? ` em ${formatInTimeZone(at, timeZone, "dd/MM")}` : "";
+    case "paused":
       return isBotOff(lead)
-        ? `Pausado por você${when}. Para retomar, ligue o bot no contato.`
-        : `Pausado por você${when}.`;
-    }
+        ? `Pausado por você${pausedOn(lead, timeZone)}. Para retomar, ligue o bot no contato.`
+        : `Pausado por você${pausedOn(lead, timeZone)}.`;
+    case "registered":
+      return isBotOff(lead)
+        ? `Só registrado${pausedOn(lead, timeZone)}: nada é enviado. Para começar os envios, ligue o bot no contato.`
+        : `Só registrado${pausedOn(lead, timeZone)}: nada é enviado a este contato.`;
     case "bot-back-on":
       return "Parou quando o bot foi desligado. O bot já está ligado de novo.";
     case "bot-off":

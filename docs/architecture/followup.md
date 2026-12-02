@@ -57,12 +57,17 @@ Campos dinâmicos por tipo de agente:
 |---|---|
 | "Como terminou a sessão?" | `interested_not_closed`, `reschedule_needed`, `lost`, `converted` |
 | "O que o bot deve fazer?" | `nurture_interest`, `prompt_reply`, `prepare_next_conversation` — só se `interested_not_closed` |
-| "O bot deve remarcar?" | `yes`, `no` — só se `reschedule_needed` |
+| "O bot deve remarcar?" | `yes`, `no` — só se `reschedule_needed`; a resposta vai em `proposal_sent` |
 
 #### Agent 3 — Reunião NÃO aconteceu
 | Campo | Opções |
 |---|---|
 | "O que o bot deve tentar?" | `recover_and_reschedule`, `reengage_conversation`, `register_only` |
+
+**Respostas que não enviam** (`start_sends_messages` em `followup_state.py`; `startSendsMessages` em
+`lib/followups.ts` para o botão): `register_only` e, no Agente 3, `reschedule_needed` com "remarcar? Não". O
+botão passa a "Salvar sem enviar mensagens". `lost` e `converted` enviam: `converted` é o onboarding prometido na
+página Tipos de Agentes.
 
 ---
 
@@ -122,6 +127,11 @@ Validações:
 - `next_followup_at = agora + offset`
 
 Após `start-followup`, é criado um job `whatsapp.followup.pregenerate` para pré-aquecer a primeira mensagem.
+
+**Sem envios** (respostas acima): o contrato nasce `manually_paused`, com `stop_reason = "register_only"`,
+`manually_paused_at` e sem `next_followup_at`; não há pré-geração e o log é `followup_registered_only`. A
+categoria e o bot mudam como nos outros casos. A resposta traz `sends_messages`. Retomar
+(`POST /{id}/followup/resume`) começa os envios: data do primeiro envio, `stop_reason` limpo e pré-geração.
 
 ---
 
@@ -196,6 +206,7 @@ Para job `whatsapp.followup.tick`:
 | `explicit_rejection` | Lead movido para `prospect-refused` / `disqualified` | `closed` |
 | `max_attempts_reached` | Tentativas atingiram `max_attempts` | `closed` |
 | `manual_cancel` | Operador cancelou via UI | `closed` |
+| `register_only` | Formulário com resposta que não envia (ver `start-followup`) | `manually_paused` |
 
 `inbound_reply` e `handoff_human` não alteram contratos `closed` (encerrado é definitivo) nem o estado `manually_paused`; neste último, uma resposta do lead só descarta `scheduled_message`.
 
@@ -316,7 +327,7 @@ Mensagens de Follow-Up" abaixo.
 
 **Distinção de status:**
 - `paused` — auto-pausado: lead respondeu (`inbound_reply`) ou bot desligado (`handoff_human`)
-- `manually_paused` — pausado pelo operador
+- `manually_paused` — pausado pelo operador, ou iniciado sem envios (`stop_reason = "register_only"`)
 
 **Data ao retomar (`_resolve_resume_at`):** com N envios feitos, usa o intervalo a seguir ao N-ésimo; sem envios, o offset do primeiro; com cadência mais curta que `max_attempts`, repete o último intervalo. Grava sempre uma data: o reconciliador ignora contratos sem `next_followup_at`.
 
@@ -334,7 +345,7 @@ inteira com `IntegrityError`). Mesmo padrão de `jobs_service.py::cancel_pending
 ## Job type de pré-geração
 
 `whatsapp.followup.pregenerate` — criado em três momentos:
-1. No `start-followup`, para pré-aquecer a primeira mensagem
+1. No `start-followup` com envios, para pré-aquecer a primeira mensagem
 2. Após cada tick enviado (`progress_followup_after_auto_send`), para a próxima tentativa
 3. Ao retomar sem mensagem guardada
 
@@ -357,6 +368,7 @@ Cada lead cai numa **situação**, que decide o grupo, a frase e a ação da lin
 | `no-date` | Ativo sem `next_followup_at` | Precisam de atenção | Reprogramar (pausa e retoma) |
 | `sending`, `scheduled` | Data passada há até 10 min, ou futura | Programados, por dia | Editar (não em `sending`) |
 | `paused` | `manually_paused` | Parados | Retomar |
+| `registered` | `manually_paused` com `stop_reason = "register_only"` | Parados | Começar envios (retomar) |
 | `bot-off`, `bot-back-on` | Bot desligado; parou por isso e já está ligado | Parados | Abrir contato; Retomar |
 | `not-started` | Sem contrato, Agente 1 ou 3 | Parados | Iniciar follow-up (`FollowUpTransitionModal`) |
 | `waiting-link`, `unknown-agent` | Sem contrato, Agente 2 ou agente desconhecido | Parados | Nenhuma; Abrir contato |

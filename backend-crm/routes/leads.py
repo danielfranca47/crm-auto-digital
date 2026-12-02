@@ -24,12 +24,14 @@ from services.lead_category_policy import (
 )
 from services.followup_replies import last_replies, stopped_by_reply
 from services.followup_state import (
+    STOP_REGISTER_ONLY,
     stop_followup_for_lead_category,
     stop_followup_on_handoff,
     pause_followup_manually,
     resume_followup_manually,
     cancel_followup_manually,
     progress_followup_after_auto_send,
+    start_sends_messages,
 )
 from services.briefing_service import schedule_briefing_job_for_appointment
 from services.google_calendar_service import delete_event as gcal_delete, push_event as gcal_push, update_event as gcal_update
@@ -654,18 +656,27 @@ def start_followup_transition(
                 followup_variant=followup_variant,
                 meeting_or_session_happened=payload.meeting_or_session_happened,
             )
-        next_followup_at = (now_utc + timedelta(minutes=first_offset_minutes)).isoformat()
+        sends_messages = start_sends_messages(
+            agent_type=payload.agent_type,
+            meeting_or_session_happened=payload.meeting_or_session_happened,
+            outcome=payload.outcome,
+            followup_goal=payload.followup_goal,
+            proposal_sent=payload.proposal_sent,
+        )
+        next_followup_at = (
+            (now_utc + timedelta(minutes=first_offset_minutes)).isoformat() if sends_messages else None
+        )
         contract = {
             "phase": "follow-up",
             "version": FOLLOWUP_CONTRACT_VERSION,
             "followup_variant": followup_variant,
             "trigger": "manual_crm_transition",
-            "status": "active",
+            "status": "active" if sends_messages else "manually_paused",
             "attempts": 0,
             "max_attempts": max_attempts,
             "next_followup_at": next_followup_at,
             "last_followup_at": None,
-            "stop_reason": None,
+            "stop_reason": None if sends_messages else STOP_REGISTER_ONLY,
             "meeting_or_session_happened": payload.meeting_or_session_happened,
             "outcome": payload.outcome,
             "proposal_sent": payload.proposal_sent,
@@ -673,6 +684,9 @@ def start_followup_transition(
             "operator_note": (payload.operator_note or "").strip() or None,
             "created_at": now_utc.isoformat(),
         }
+        if not sends_messages:
+            # Fica parado à espera do operador: "Começar envios" na página é o retomar.
+            contract["manually_paused_at"] = now_utc.isoformat()
 
         mirror_status = str(contract.get("status") or "active")
         mirror_next_followup_at = contract.get("next_followup_at")
@@ -711,25 +725,28 @@ def start_followup_transition(
         cursor.execute(
             """
             INSERT INTO prospection_logs (lead_id, channel, message_id, action, notes, user_id)
-            VALUES (?, NULL, NULL, 'followup_started_manual', ?, ?)
+            VALUES (?, NULL, NULL, ?, ?, ?)
             """,
             (
                 payload.lead_id,
+                "followup_started_manual" if sends_messages else "followup_registered_only",
                 json.dumps(contract, ensure_ascii=False),
                 current_user.id,
             ),
         )
         conn.commit()
-        create_job(
-            job_type=TYPE_WHATSAPP_FOLLOWUP_PREGENERATE,
-            payload={"lead_id": payload.lead_id, "user_id": current_user.id},
-            user_id=current_user.id,
-        )
+        if sends_messages:
+            create_job(
+                job_type=TYPE_WHATSAPP_FOLLOWUP_PREGENERATE,
+                payload={"lead_id": payload.lead_id, "user_id": current_user.id},
+                user_id=current_user.id,
+            )
         return {
             "status": "ok",
             "lead_id": payload.lead_id,
             "category": "follow-up",
             "bot_disabled": False,
+            "sends_messages": sends_messages,
             "followup_contract": contract,
         }
     except HTTPException:
