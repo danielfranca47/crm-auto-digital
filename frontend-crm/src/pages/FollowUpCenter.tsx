@@ -298,7 +298,7 @@ export default function FollowUpCenter() {
         <FollowUpFirstUse agentType={profileAgentType} />
       ) : (
         <>
-          <FigureFilter<FollowUpFilter>
+          <FigureFilter
             label="Mostrar follow-ups"
             options={[
               { value: "all", label: "Todos" },
