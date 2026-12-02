@@ -1352,7 +1352,7 @@ function LeadCardDialogBody({
               className="h-7 text-xs gap-1 text-muted-foreground hover:text-foreground"
               onClick={() => navigate(`/follow-ups?leadId=${currentLead.id}`)}
             >
-              Ver na Central
+              Ver em Follow-ups
               <ExternalLink className="w-3 h-3" />
             </Button>
           </div>

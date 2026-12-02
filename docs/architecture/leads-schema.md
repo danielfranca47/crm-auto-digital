@@ -73,7 +73,7 @@ Prioridade: nome do contato primeiro. Helper compartilhado:
 leadDisplayName(lead) // "Empresa - Contato" se ambos existirem; senão o que existir; "Lead sem nome" se nenhum
 ```
 
-Usado em: `LeadCard.tsx`, `KanbanBoard.tsx` (busca + `DragOverlay`), `SearchAutocomplete.tsx`, `components/prospection/ProspectionCard.tsx`, `pages/FollowUpCenter.tsx` (6 pontos: banner de autopausado, header do painel de detalhe, modal de confirmação, avatar de iniciais, label da linha, filtro de busca).
+Usado em: `LeadCard.tsx`, `KanbanBoard.tsx` (busca + `DragOverlay`), `SearchAutocomplete.tsx`, `components/prospection/ProspectionCard.tsx`, `lib/followups.ts` (linha, painel, janela de encerrar e busca da página Follow-ups; sem nenhum nome, usa o telefone).
 
 ## `wa_display_name` — nome de exibição do WhatsApp (pushName)
 

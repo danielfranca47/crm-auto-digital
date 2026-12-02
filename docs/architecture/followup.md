@@ -97,7 +97,7 @@ Validações:
 }
 ```
 
-**`trigger`:** `"manual_crm_transition"` (gesto manual, Kanban → modal) ou `"auto_inactivity"` (disparo automático — ver "Disparo Automático por Inatividade" e "Check-in Automático de Cliente Inativo" abaixo). A Central de Follow-ups (`FollowUpCenter.tsx`) e o detalhe (`FollowUpEdit.tsx`) exibem badge "AUTO"/"Origem: Automático (inatividade)" quando `trigger === "auto_inactivity"`.
+**`trigger`:** `"manual_crm_transition"` (gesto manual, Kanban → modal) ou `"auto_inactivity"` (disparo automático — ver "Disparo Automático por Inatividade" e "Check-in Automático de Cliente Inativo" abaixo). A página Follow-ups mostra-o no painel, em "Como começou".
 
 **Configuração via AI Profile** (substitui hardcodes quando presente):
 - `followup_max_attempts` — sobrescreve o default por variante
@@ -342,27 +342,50 @@ Processado pelo executor em `backend-crm/routes/executor.py` juntamente com `wha
 
 ---
 
-## Central de Follow-up (UI)
+## Página Follow-ups (UI)
 
-**`FollowUpCenter.tsx`** (`frontend-crm/src/pages/FollowUpCenter.tsx`):
-- Lista todos os leads com `category=follow-up` e estado diferente de `closed` (o estado vem do contrato quando a coluna está vazia)
-- Lead sem contrato: "Não iniciado", fora das métricas, sem cancelar. Agente 1/3: "Iniciar follow-up" (`FollowUpTransitionModal`); Agente 2: só aviso. Sem `agent_type`, o agente vem do perfil (`utils/agentType.ts`, partilhado com o Kanban)
-- "Pausados" lista `paused` e `manually_paused`; "Retomar" fica inativo com o bot desligado
-- `?leadId=` abre o painel uma vez e é removido do endereço
-- Stats bar: `total_active`, `hot_active` (outcome=hot), `urgent_count` (envio em < 2h), `replied_today` (paused hoje)
-- Temperatura por lead: `hot`, `warm`, `cold`, `cart_recovery`, `lost`
-- AttemptDots: visualização `attempts/max_attempts`
-- Notificação para leads em `paused` por resposta (não por bot desligado)
-- Acções por lead: iniciar / pausar / retomar / cancelar
+`frontend-crm/src/pages/FollowUpCenter.tsx` compõe; os blocos ficam em `components/followups/` e as regras, em funções
+puras, em `lib/followups.ts`. Lista os leads com `category=follow-up` e estado diferente de `closed` (o estado vem do
+contrato quando a coluna está vazia).
 
-**`FollowUpEdit.tsx`** (`frontend-crm/src/pages/FollowUpEdit.tsx`):
-- Countdown ao vivo (actualizado ao segundo) até ao próximo envio
-- Mapa visual da sequência: tentativas concluídas / actual / futuras com labels descritivos
-- Variante da cadência visível
+Cada lead cai numa **situação**, que decide o grupo, a frase e a ação da linha:
+
+| Situação | Quando | Grupo | Ação |
+|---|---|---|---|
+| `replied` | `paused` por resposta | Precisam de atenção | Ver resposta |
+| `late` | Data passada há mais de 10 min | Precisam de atenção | Ver mensagem |
+| `no-date` | Ativo sem `next_followup_at` | Precisam de atenção | Reprogramar (pausa e retoma) |
+| `sending`, `scheduled` | Data passada há até 10 min, ou futura | Programados, por dia | Editar (não em `sending`) |
+| `paused` | `manually_paused` | Parados | Retomar |
+| `bot-off`, `bot-back-on` | Bot desligado; parou por isso e já está ligado | Parados | Abrir contato; Retomar |
+| `not-started` | Sem contrato, Agente 1 ou 3 | Parados | Iniciar follow-up (`FollowUpTransitionModal`) |
+| `waiting-link`, `unknown-agent` | Sem contrato, Agente 2 ou agente desconhecido | Parados | Nenhuma; Abrir contato |
+
+- **O bot desligado ganha à data:** com `bot_disabled` o reconciliador salta o envio, também na pausa geral.
+- **A data é a da coluna** `leads.next_followup_at`: o reconciliador adia-a sem mexer no contrato.
+- **Etiqueta só quando se sabe:** `outcome` indicado no formulário, ou variante `cart_recovery`/`client_checkin`.
+- **Resposta na linha:** `last_reply` da lista (`services/followup_replies.py`), só para quem parou por responder.
+- **O painel mostra só mensagens do contato:** das do agente fica guardada apenas a primeira parte do envio
+  (`_split_message_by_punctuation`).
+- **Só encerrar pede confirmação.** Retomar não religa o bot: com ele desligado, a linha abre o contato.
+- **Agente sem `agent_type`:** vem do perfil da conta (`utils/agentType.ts`, partilhado com o Kanban).
+- **`?leadId=`** abre o painel uma vez e é removido do endereço; sem follow-up em andamento, a página avisa.
+  `/follow-ups/:leadId/edit`, o endereço da antiga página de edição, leva para aí.
+
+**Editar a mensagem** (`components/followups/MessageEditor.tsx`), no painel, em `scheduled` e `late`:
+- Salvar grava `scheduled_message` com `edited_by_user`: a pré-geração deixa de escrever por cima.
+- "Pedir outra ao agente" (`POST /followup/regenerate`) só preenche o campo; `generated: false` = texto padrão.
+- **Texto que já não serve:** a lista atualiza-se durante a edição. Se a mensagem saiu (`attempts` mudou), está a
+  sair ou os envios pararam, o texto fica no campo mas não se salva (`editBlockReason`).
+- **Sem anexos nem variáveis:** o envio programado só lê o texto, e nada troca `{{nome_lead}}`; o painel avisa
+  quando a mensagem tem `{{ }}`.
+- Fechar com texto por salvar pede confirmação.
 
 **Endpoints de suporte:**
-- `GET /api/leads/followups/active` — lista paginada para a Central
-- `GET /api/leads/followups/stats` — métricas do stats bar
+- `GET /api/leads/followups/active` — a lista da página
+- `PUT /api/leads/{id}/followup/scheduled-message`, `POST /api/leads/{id}/followup/regenerate` — editar no painel
+- Sem uso no frontend: `GET /followups/stats`, `GET /{id}/followup/scheduled-message`, `POST /{id}/followup/send-now`
+  (cria um `whatsapp.send.local`, que nada no código atual consome) e `POST /{id}/followup/upload-media`
 
 ---
 
@@ -439,8 +462,8 @@ nunca reabre qualificação antiga nem trata como lead novo.
 | `frontend-crm/src/components/KanbanBoard.tsx` | Gatilho do popup na mudança de coluna |
 | `frontend-crm/src/components/FollowUpTransitionModal.tsx` | Modal com campos dinâmicos por agent_type |
 | `frontend-crm/src/components/LeadCardDialog.tsx` | Secção Critérios de Qualificação |
-| `frontend-crm/src/pages/FollowUpCenter.tsx` | Central de Follow-up: lista, stats, acções |
-| `frontend-crm/src/pages/FollowUpEdit.tsx` | Detalhe por lead: countdown, mapa de sequência |
+| `frontend-crm/src/pages/FollowUpCenter.tsx`, `components/followups/`, `lib/followups.ts` | Página Follow-ups: grupos, linhas, painel, edição e acções |
+| `backend-crm/services/followup_replies.py` | Última resposta do contato, para a lista da página |
 | `backend-crm/routes/leads.py` | Endpoints: `start-followup`, pause, resume, cancel, active, stats, qualification-fields |
 | `backend-crm/services/followup_state.py` | Máquina de estado: start, stop, pause, resume, cancel, progress, cart_recovery, auto_inactivity, client_checkin |
 | `backend-crm/services/followup_reconciler.py` | Detecta vencimentos, guard de idempotência, circuit breaker, janela de horário, disparo automático de novos contratos (inatividade/check-in) |

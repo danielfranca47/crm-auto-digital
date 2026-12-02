@@ -2,6 +2,7 @@ import { isValid } from "date-fns";
 import { formatInTimeZone } from "date-fns-tz";
 import { ptBR } from "date-fns/locale";
 import { parseUtcTimestamp } from "@/lib/leadCardDates";
+import { formatPhone } from "@/lib/phone";
 import type { ProspectionHistoryEntry, ProspectionStatus, ProspectionSummary } from "@/services/api";
 
 export type HistoryStatusFilter = "all" | ProspectionStatus;
@@ -21,11 +22,6 @@ export function isSend(entry: ProspectionHistoryEntry): boolean {
 
 export function entryStatus(entry: ProspectionHistoryEntry): ProspectionStatus {
   return entry.action === "manual_outbound" ? "sent" : entry.action;
-}
-
-/** "+5511912345678" → "+55 11 91234-5678". Números de outros países ficam como estão. */
-function formatPhone(phone: string): string {
-  return phone.replace(/^\+?55(\d{2})(\d{4,5})(\d{4})$/, "+55 $1 $2-$3");
 }
 
 /** "WhatsApp, +55 11 91234-5678". Os envios manuais não guardam o canal, por isso mostram só o número. */
