@@ -144,6 +144,12 @@ Ajustes ao plano feitos durante a execução:
 - **Resolve o M4 de `docs/plans/seguranca-melhorias-futuras.md`** (o "enviar agora" fugia ao limite diário de
   envios): a rota deixou de existir. O item sai do plano pelo `/statusplans-verificar`.
 
+### Commits Fase 3
+
+| # | Commit | O que foi implementado |
+|---|---|---|
+| 1 | `a2981d90` | `{{ }}` não se salva nem sai; rotas sem uso removidas; testes e docs |
+
 ### Relatório da Fase 3 — o que mudou na prática
 
 **Antes:** uma mensagem de follow-up guardada com `{{nome_lead}}` (a página antiga oferecia 6 variáveis) chegava
@@ -156,6 +162,12 @@ As quatro rotas deixaram de existir.
 ---
 
 ## Checks de Validação
+
+Validados em 02/12/2026: P1 a P7 com as funções reais sobre bases temporárias, testes novos (backend-crm inteiro
+com 352 testes; runner do executor com 7) e Chrome automatizado com API simulada (51 verificações novas; os testes
+de ecrã da página anterior continuam a passar). Faltam C1 e C2, numa conta real.
+`python scripts/fila/categorias_que_sobem.py`: **sobe** (skills dos agentes e envio real a clientes), por isso o merge
+é do utilizador.
 
 ### Cenário P1 — Nada sai quando o formulário diz que não envia
 - [x] "Apenas registrar" (Agentes 01 e 03) e "Precisa reagendar → não remarcar": contrato parado, sem data nem
