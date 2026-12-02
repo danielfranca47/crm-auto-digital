@@ -117,6 +117,20 @@ Ajustes ao plano feitos durante a execução:
   parado."; depois de uma recusa a página atualiza a lista.
 - **Durante a edição esconde-se "Abrir contato" e as ações do painel:** fechariam o painel e perdia-se o texto.
 
+### Commits Fase 2
+
+| # | Commit | O que foi implementado |
+|---|---|---|
+| 1 | `75796d79` | Edição no painel, página antiga removida, textos do backend, docs |
+
+### Relatório da Fase 2 — o que mudou na prática
+
+**Antes:** editar abria outra página, sempre escura e cortada no celular, com dois botões de salvar iguais e opções que
+não chegavam ao contato (variáveis e anexos). Sem IA, "pedir outra" escrevia "avançar com advance_closing".
+**Agora:** a mensagem edita-se no próprio painel: salvar, pedir outra ao agente (com desfazer) ou voltar. O texto não se
+perde se a lista mudar, e sair sem salvar pergunta primeiro.
+**Para validar:** Cenários P11, P12, C1 e C2.
+
 ---
 
 ## Checks de Validação
