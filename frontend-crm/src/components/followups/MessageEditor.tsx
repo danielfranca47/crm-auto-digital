@@ -6,7 +6,7 @@ import { quietButtonClass } from "@/components/dashboard/DashboardSection";
 import { PlaceholderWarning } from "@/components/followups/PlaceholderWarning";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { editBlockReason, isDirty, type FollowUpItem, type MessageDraft } from "@/lib/followups";
+import { editBlockReason, hasPlaceholder, isDirty, type FollowUpItem, type MessageDraft } from "@/lib/followups";
 import { refusalReason } from "@/lib/refusalReason";
 import { cn } from "@/lib/utils";
 import { api } from "@/services/api";
@@ -87,11 +87,11 @@ export function MessageEditor({ item, draft, onChange, onSaved, onCancel }: Mess
           {text.length.toLocaleString("pt-BR")} de {MAX_LENGTH.toLocaleString("pt-BR")} caracteres
         </p>
       )}
-      <PlaceholderWarning text={text} />
+      <PlaceholderWarning text={text} editing />
       <div className="flex flex-wrap gap-2">
         <Button
           size="sm"
-          disabled={busy || !text.trim() || (isDirty(draft) && blocked !== null)}
+          disabled={busy || !text.trim() || hasPlaceholder(text) || (isDirty(draft) && blocked !== null)}
           onClick={() => (isDirty(draft) ? save.mutate() : onCancel())}
         >
           {save.isPending ? "Salvando…" : "Salvar mensagem"}

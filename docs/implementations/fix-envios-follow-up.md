@@ -110,6 +110,12 @@ Ajustes ao plano feitos durante a execução:
 - **O teste do executor corre sem pytest** (não está nos venvs): um substituto mínimo do `monkeypatch`, com a
   mesma proteção do `conftest.py`.
 
+### Commits Fase 2
+
+| # | Commit | O que foi implementado |
+|---|---|---|
+| 1 | `a5d57198` | `has_link` no executor, arranque e colunas do carrinho, lista da página, testes, docs e skill |
+
 ### Relatório da Fase 2 — o que mudou na prática
 
 **Antes:** a recuperação do carrinho do Agente 02 quase nunca começava, porque o link costuma ir num bloco à parte
@@ -127,6 +133,25 @@ ou Fechamento, e a página mostra-o (o painel diz "No Kanban: Fechamento"). O ch
 | `backend-crm/routes/leads.py` | 422 ao salvar com `{{ }}`; saem as 4 rotas sem uso |
 | `frontend-crm/src/components/followups/MessageEditor.tsx` | Salvar desativado com `{{ }}` |
 | `docs/architecture/followup.md` | Endpoints e pré-geração |
+
+Ajustes ao plano feitos durante a execução:
+
+- **O aviso de `{{ }}` tem dois textos:** no editor pede para tirar as partes; numa mensagem já guardada diz que
+  ela não sai e que vai a do agente.
+- **O `app.py` continua a servir `/api/followup-media/`:** sem a rota de envio de anexos não entram ficheiros
+  novos, mas os antigos não ficam com ligações partidas.
+- **Sai também o modelo `SendNowPayload`**, que só a rota "enviar agora" usava.
+- **Resolve o M4 de `docs/plans/seguranca-melhorias-futuras.md`** (o "enviar agora" fugia ao limite diário de
+  envios): a rota deixou de existir. O item sai do plano pelo `/statusplans-verificar`.
+
+### Relatório da Fase 3 — o que mudou na prática
+
+**Antes:** uma mensagem de follow-up guardada com `{{nome_lead}}` (a página antiga oferecia 6 variáveis) chegava
+assim ao contato. E havia quatro rotas sem uso, uma delas capaz de mandar a mensagem pelo WhatsApp Web do agente
+local de prospecção, sem contar para o limite diário.
+**Agora:** com `{{ }}` a mensagem não se salva, e uma já guardada não sai: no envio vai a que o agente escrever.
+As quatro rotas deixaram de existir.
+**Para validar:** Cenário P7 (feito).
 
 ---
 
@@ -167,7 +192,10 @@ ou Fechamento, e a página mostra-o (o painel diz "No Kanban: Fechamento"). O ch
   testes
 
 ### Cenário P7 — `{{ }}` e rotas antigas (Fase 3)
-- [ ] Não se salva com `{{ }}`; uma guardada não sai assim; rotas removidas sem efeito na página
+- [x] Não se salva com `{{ }}`; uma guardada não sai assim; rotas removidas sem efeito na página
+- **Validado em:** 02/12/2026 — `PUT` real responde 422 e não grava; runner real envia a mensagem do agente no
+  lugar da guardada com `{{ }}` (e a guardada sem `{{ }}` tal como está); Chrome automatizado (8 verificações do
+  editor); nenhuma referência às rotas removidas no código nem no frontend; backend-crm inteiro com 352 testes
 
 ### Cenário C1 — Conta real, Agente 01 ou 03
 - [ ] "Apenas registrar": a página mostra "Só registrado" e nada chega ao WhatsApp

@@ -15,7 +15,6 @@ from models import StartFollowupPayload
 from routes import leads as leads_routes
 from routes.leads import (
     _map_lead_row,
-    followup_stats,
     list_active_followups,
     resume_followup,
     start_followup_transition,
@@ -526,7 +525,7 @@ class StartFollowupTransitionTest(unittest.TestCase):
         self.assertEqual(exc_ctx.exception.status_code, 403)
         leads_routes.create_job.assert_not_called()
 
-    def test_active_list_and_stats_handle_unstarted_and_legacy_leads(self):
+    def test_active_list_handles_unstarted_and_legacy_leads(self):
         for col in ("companyName", "contactName", "phone", "createdAt", "is_playground"):
             self.conn.execute(f"ALTER TABLE leads ADD COLUMN {col}")
         for contract in (None, json.dumps({"status": "active"}), json.dumps({"status": "closed"})):
@@ -536,9 +535,7 @@ class StartFollowupTransitionTest(unittest.TestCase):
         self.conn.commit()
         with patch("routes.leads.get_connection", return_value=self.conn):
             items = list_active_followups(current_user=_current_user())
-            stats = followup_stats(current_user=_current_user())
         self.assertEqual([i["followup_status"] for i in items], [None, "active"])
-        self.assertEqual(stats["total_active"], 1)
 
     def test_map_lead_row_keeps_legacy_followup_contract_compatible(self):
         row = {

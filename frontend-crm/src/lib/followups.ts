@@ -164,7 +164,7 @@ export function editBlockReason(item: FollowUpItem, draft: MessageDraft): string
   return "Os envios pararam. O texto não foi salvo.";
 }
 
-/** Nada troca `{{nome_lead}}` e afins: o contato recebe o texto tal como está. */
+/** Nada troca `{{nome_lead}}` e afins: com eles a mensagem não se salva, e uma já guardada não sai. */
 export function hasPlaceholder(text: string): boolean {
   return /\{\{.*?\}\}/.test(text);
 }

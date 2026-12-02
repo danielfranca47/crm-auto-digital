@@ -185,7 +185,7 @@ Para job `whatsapp.followup.tick`:
 5. Envia via `core_client.send_whatsapp_message()`
 6. `complete_job()` → aciona `progress_followup_after_auto_send()`
 
-**`progress_followup_after_auto_send`:** incrementa `attempts` e recalcula `next_followup_at` (via `followup_cadence` do AI Profile ou defaults hardcoded abaixo) — **não cria job** directamente (recebe uma `conn` de transação alheia; ver invariante em [`agents.md`](agents.md), "Concorrência SQLite"). Quem chama (`executor.py::mark_outbound_sent`, `leads.py::send_followup_now`) cria o job `whatsapp.followup.pregenerate` para a próxima mensagem só depois do próprio `conn.commit()`, quando o retorno indica `reason == "progressed"`.
+**`progress_followup_after_auto_send`:** incrementa `attempts` e recalcula `next_followup_at` (via `followup_cadence` do AI Profile ou defaults hardcoded abaixo) — **não cria job** directamente (recebe uma `conn` de transação alheia; ver invariante em [`agents.md`](agents.md), "Concorrência SQLite"). Quem chama (`executor.py::mark_outbound_sent`) cria o job `whatsapp.followup.pregenerate` para a próxima mensagem só depois do próprio `conn.commit()`, quando o retorno indica `reason == "progressed"`.
 
 **Intervalos entre tentativas (defaults hardcoded em `followup_state.py`, substituíveis por `followup_cadence`):**
 
@@ -409,15 +409,16 @@ Cada lead cai numa **situação**, que decide o grupo, a frase e a ação da lin
 - "Pedir outra ao agente" (`POST /followup/regenerate`) só preenche o campo; `generated: false` = texto padrão.
 - **Texto que já não serve:** a lista atualiza-se durante a edição. Se a mensagem saiu (`attempts` mudou), está a
   sair ou os envios pararam, o texto fica no campo mas não se salva (`editBlockReason`).
-- **Sem anexos nem variáveis:** o envio programado só lê o texto, e nada troca `{{nome_lead}}`; o painel avisa
-  quando a mensagem tem `{{ }}`.
+- **Sem anexos:** o envio programado só lê o texto. Os anexos gravados antes ficam no contrato sem efeito; o
+  `app.py` continua a servir `/api/followup-media/` para não partir ligações antigas.
+- **Sem variáveis:** nada troca `{{nome_lead}}` e afins. Com `{{ }}` não se salva (botão desativado; o `PUT`
+  responde 422, `followup_state.has_placeholder`), e uma mensagem já guardada assim não sai: o executor usa a que
+  o agente escreve no mesmo tick (`_PLACEHOLDER_RE` em `runners/whatsapp.py`). O painel avisa nos dois casos.
 - Fechar com texto por salvar pede confirmação.
 
 **Endpoints de suporte:**
 - `GET /api/leads/followups/active` — a lista da página
 - `PUT /api/leads/{id}/followup/scheduled-message`, `POST /api/leads/{id}/followup/regenerate` — editar no painel
-- Sem uso no frontend: `GET /followups/stats`, `GET /{id}/followup/scheduled-message`, `POST /{id}/followup/send-now`
-  (cria um `whatsapp.send.local`, que nada no código atual consome) e `POST /{id}/followup/upload-media`
 
 ---
 

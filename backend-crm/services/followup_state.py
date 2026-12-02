@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import re
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional
 
@@ -23,6 +24,14 @@ CONTRACT_VARIANT_SQL = (
     "(CASE WHEN json_valid(followup_contract) "
     "THEN json_extract(followup_contract, '$.followup_variant') END)"
 )
+
+
+_PLACEHOLDER_RE = re.compile(r"\{\{.*?\}\}")
+
+
+def has_placeholder(text: Optional[str]) -> bool:
+    """Partes entre `{{ }}`: nada as troca pelo nome ou por outros dados, e o contato recebê-las-ia assim."""
+    return bool(_PLACEHOLDER_RE.search(text or ""))
 
 
 def start_sends_messages(
@@ -416,7 +425,7 @@ def progress_followup_after_auto_send(
         ),
     )
     # create_job() abre a própria conexão — não pode ser chamado aqui dentro,
-    # porque o chamador (mark_outbound_sent/send_followup_now) ainda está
+    # porque o chamador (mark_outbound_sent) ainda está
     # dentro da própria transação, não commitada. O chamador é responsável
     # por criar o job TYPE_WHATSAPP_FOLLOWUP_PREGENERATE depois do commit
     # dele, quando reason == "progressed" (mesmo padrão de
