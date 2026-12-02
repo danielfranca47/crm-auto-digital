@@ -304,6 +304,8 @@ export type FollowUpLead = {
   contactName: string | null;
   phone: string | null;
   agent_type: string | null;
+  /** Coluna do Kanban: o carrinho abandonado sai em Apresentação ou Fechamento, o check-in na Lista de Clientes. */
+  category: string | null;
   followup_status: string | null;
   next_followup_at: string | null;
   followup_contract: FollowUpContract | null;

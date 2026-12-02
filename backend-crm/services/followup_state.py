@@ -13,6 +13,17 @@ STOP_MANUAL_CANCEL = "manual_cancel"
 # Iniciado pelo formulário sem envios: fica `manually_paused` até o operador o retomar.
 STOP_REGISTER_ONLY = "register_only"
 
+# Colunas do Kanban, além de Acompanhamento, onde o carrinho abandonado sai: o lead do
+# Agente 02 fica onde estava quando o link foi enviado.
+CART_RECOVERY_CATEGORIES = ("apresentation", "closing")
+
+# Variante do contrato, em SQL. Com `json_valid`, um contrato estragado fica de fora em vez
+# de partir a consulta inteira.
+CONTRACT_VARIANT_SQL = (
+    "(CASE WHEN json_valid(followup_contract) "
+    "THEN json_extract(followup_contract, '$.followup_variant') END)"
+)
+
 
 def start_sends_messages(
     *,
@@ -477,6 +488,27 @@ def start_cart_recovery_followup(
         ),
     )
     return {"started": True, "next_followup_at": first_followup_at}
+
+
+def maybe_start_cart_recovery(conn, *, lead_id: int, user_id: int) -> Dict[str, Any]:
+    """O bot mandou uma mensagem com link: no Agente 02 começa a recuperação do carrinho.
+
+    Não começa com um follow-up a correr nem com um pausado pelo operador: um link novo
+    não desfaz a pausa dele. Depois de uma resposta (`paused`) ou do fim (`closed`),
+    recomeça do zero.
+    """
+    row = conn.execute(
+        "SELECT agent_type, followup_status, followup_contract FROM leads WHERE id = ?",
+        (lead_id,),
+    ).fetchone()
+    if not row:
+        return {"started": False, "reason": "lead_not_found"}
+    if str(row["agent_type"] or "").strip().lower() != "agent_2":
+        return {"started": False, "reason": "not_agent_2"}
+    status = str(row["followup_status"] or _parse_contract(row["followup_contract"]).get("status") or "")
+    if status.strip().lower() in {"active", "manually_paused"}:
+        return {"started": False, "reason": "followup_in_progress"}
+    return start_cart_recovery_followup(conn, lead_id=lead_id, user_id=user_id)
 
 
 _AUTO_INACTIVITY_VARIANT_BY_AGENT_TYPE = {

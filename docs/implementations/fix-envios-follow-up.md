@@ -77,6 +77,20 @@ Agente 02 manda mensagem com link (qualquer parte)
 | `frontend-crm/src/components/FollowUpTransitionModal.tsx` | Botão e aviso quando nada é enviado |
 | `docs/architecture/followup.md`, `agentes/agente-01…`, `agente-03…` | Secções afetadas |
 
+### Commits Fase 1
+
+| # | Commit | O que foi implementado |
+|---|---|---|
+| 1 | `e4fc0622` | Início sem envios, situação "Só registrado", formulário, testes, docs e skills |
+
+### Relatório da Fase 1 — o que mudou na prática
+
+**Antes:** "Apenas registrar" (e, no Agente 03, "Precisa reagendar" com "não remarcar") começava um follow-up igual
+aos outros: o contato recebia mensagens 30 minutos ou 2 horas depois.
+**Agora:** nesses casos nada é enviado. O contato aparece na página Follow-ups, em Parados, como "Só registrado", e
+"Começar envios" liga as mensagens quando quiser. O formulário avisa antes de salvar: "Salvar sem enviar mensagens".
+**Para validar:** Cenários P1 a P4 (feitos) e C1.
+
 ### Fase 2 — O carrinho começa com o link em qualquer parte e sai em Fechamento
 
 | Arquivo | O que muda |
@@ -88,6 +102,22 @@ Agente 02 manda mensagem com link (qualquer parte)
 | `backend-crm/routes/leads.py` | Lista com carrinho fora de Acompanhamento e check-in |
 | `frontend-crm/src/services/api.ts`, `FollowUpPanel.tsx` | `category`; "No Kanban: …" |
 | `docs/architecture/followup.md`, `agentes/agente-02…`, skill `agente-02` | Secções afetadas |
+
+Ajustes ao plano feitos durante a execução:
+
+- **A variante do contrato lê-se em SQL** (`json_valid` + `json_extract`, `CONTRACT_VARIANT_SQL`) em vez de
+  filtrar em Python: contratos de outras variantes esquecidos em Fechamento ocupariam o `LIMIT` do reconciliador.
+- **O teste do executor corre sem pytest** (não está nos venvs): um substituto mínimo do `monkeypatch`, com a
+  mesma proteção do `conftest.py`.
+
+### Relatório da Fase 2 — o que mudou na prática
+
+**Antes:** a recuperação do carrinho do Agente 02 quase nunca começava, porque o link costuma ir num bloco à parte
+da mensagem; e, quando começava, nunca saía, porque o lead estava em Fechamento e não em Acompanhamento. A página
+Follow-ups também não o mostrava.
+**Agora:** qualquer link do bot, em qualquer bloco, começa o carrinho; as mensagens saem com o lead em Apresentação
+ou Fechamento, e a página mostra-o (o painel diz "No Kanban: Fechamento"). O check-in de clientes também aparece.
+**Para validar:** Cenários P5 e P6 (feitos) e C2.
 
 ### Fase 3 — Mensagens com `{{ }}` e rotas antigas
 
@@ -103,24 +133,38 @@ Agente 02 manda mensagem com link (qualquer parte)
 ## Checks de Validação
 
 ### Cenário P1 — Nada sai quando o formulário diz que não envia
-- [ ] "Apenas registrar" (Agentes 01 e 03) e "Precisa reagendar → não remarcar": contrato parado, sem data nem
+- [x] "Apenas registrar" (Agentes 01 e 03) e "Precisa reagendar → não remarcar": contrato parado, sem data nem
   pré-geração; o reconciliador não envia
+- **Validado em:** 02/12/2026 — funções reais sobre uma base temporária (4 casos, mesmo com a data no passado) e 3
+  testes novos, que falham com a regra antiga
 
 ### Cenário P2 — Começar envios
-- [ ] Retomar a partir de "Só registrado" programa o primeiro envio e pede a mensagem
+- [x] Retomar a partir de "Só registrado" programa o primeiro envio e pede a mensagem
+- **Validado em:** 02/12/2026 — fica ativo com o primeiro envio em 30 min e pré-geração; passada a data, o
+  reconciliador envia
 
 ### Cenário P3 — O resto continua igual
-- [ ] Objetivos que enviam, "remarcar: sim", "Perdido" e "Convertido" continuam ativos
+- [x] Objetivos que enviam, "remarcar: sim", "Perdido" e "Convertido" continuam ativos
+- **Validado em:** 02/12/2026 — os 4 casos enviam; suíte do backend-crm inteira a passar (345 testes)
 
 ### Cenário P4 — Página e formulário
-- [ ] "Só registrado" em Parados com "Começar envios"; botão "Salvar sem enviar mensagens" e aviso certo
+- [x] "Só registrado" em Parados com "Começar envios"; botão "Salvar sem enviar mensagens" e aviso certo
+- **Validado em:** 02/12/2026 — Chrome automatizado com API simulada (23 verificações, também com um backend
+  anterior sem `sends_messages`); os testes de ecrã da página continuam a passar
 
 ### Cenário P5 — O carrinho começa
-- [ ] Link em qualquer parte da mensagem do Agente 02 começa o carrinho; executor antigo continua a funcionar;
+- [x] Link em qualquer parte da mensagem do Agente 02 começa o carrinho; executor antigo continua a funcionar;
   pausa do operador não é desfeita
+- **Validado em:** 02/12/2026 — o runner real (link num parágrafo à parte: o CRM guarda a parte sem link e recebe
+  `has_link`) e a rota `mark-sent` real sobre uma base temporária (Agentes 01 e 03 nunca; `active` e
+  `manually_paused` não recomeçam; `paused` e `closed` recomeçam)
 
 ### Cenário P6 — O carrinho sai e aparece
-- [ ] Reconciliador envia o carrinho em Fechamento; a página mostra-o com "No Kanban: Fechamento"; check-in aparece
+- [x] Reconciliador envia o carrinho em Fechamento; a página mostra-o com "No Kanban: Fechamento"; check-in aparece
+- **Validado em:** 02/12/2026 — reconciliador real (carrinho em Apresentação e Fechamento sai; outra variante em
+  Fechamento, carrinho em Qualificação e contrato estragado não); a prova da auditoria repetida mostra o carrinho em
+  Fechamento a aparecer e a sair; Chrome automatizado a 1440 e 375 px (20 verificações); backend-crm inteiro com 351
+  testes
 
 ### Cenário P7 — `{{ }}` e rotas antigas (Fase 3)
 - [ ] Não se salva com `{{ }}`; uma guardada não sai assim; rotas removidas sem efeito na página

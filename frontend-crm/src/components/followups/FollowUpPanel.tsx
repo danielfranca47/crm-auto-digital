@@ -31,6 +31,7 @@ import {
   momentText,
   newDraft,
   originText,
+  otherColumnText,
   positionText,
   situationText,
   type FollowUpItem,
@@ -328,6 +329,7 @@ function About({ item, timeZone, now }: Pick<PanelContentProps, "item" | "timeZo
     ["Situação do contato", followUpTag(lead)?.label],
     ["Objetivo", goalLabel(lead)],
     ["Como começou", originText(lead)],
+    ["No Kanban", otherColumnText(lead)],
   ].filter((row): row is [string, string] => !!row[1]);
 
   return (

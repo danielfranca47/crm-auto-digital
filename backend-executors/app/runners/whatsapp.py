@@ -858,6 +858,10 @@ def execute_job(job_id: str, logger: logging.Logger) -> int:
         elif not outbound_body:
             outbound_body = _build_followup_fallback_outbound_body(context)
 
+    # Antes de dividir: o CRM só guarda a primeira parte, e o link (de pagamento ou outro)
+    # costuma ir num parágrafo à parte. É este sinal que começa o carrinho abandonado.
+    _outbound_has_link = bool(outbound_body and _URL_RE.search(outbound_body))
+
     # Dividir mensagem em partes por pontuação (comportamento multi-mensagem humanizado).
     # A primeira parte é rastreada normalmente; as demais são enviadas com delay progressivo.
     _body_parts = _split_message_by_punctuation(outbound_body or "") if outbound_body else []
@@ -1007,7 +1011,7 @@ def execute_job(job_id: str, logger: logging.Logger) -> int:
             try:
                 mark_sent_response = crm_client.mark_whatsapp_outbound_sent(
                     int(outbound_event_id),
-                    {"provider_message_id": provider_message_id, "provider": provider},
+                    {"provider_message_id": provider_message_id, "provider": provider, "has_link": _outbound_has_link},
                 )
             except crm_client.CRMClientError as exc:
                 exec_error = ExecutionError(
@@ -1180,7 +1184,7 @@ def execute_job(job_id: str, logger: logging.Logger) -> int:
         try:
             mark_sent_response = crm_client.mark_whatsapp_outbound_sent(
                 int(outbound_event_id),
-                {"provider_message_id": provider_message_id, "provider": provider},
+                {"provider_message_id": provider_message_id, "provider": provider, "has_link": _outbound_has_link},
             )
         except crm_client.CRMClientError as exc:
             exec_error = ExecutionError(

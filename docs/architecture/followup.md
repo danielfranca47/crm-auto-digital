@@ -14,7 +14,7 @@ O follow-up automático tem 4 camadas:
 [backend-executors]       Worker polling → decision engine → LLM → WhatsApp
 ```
 
-**Agent 2 (closer_agressivo)** não usa o fluxo assistido (modal de transição), mas tem **cart recovery automático** — iniciado pelo próprio bot ao enviar link de pagamento. Ver secção "Cart Recovery".
+**Agent 2 (closer_agressivo)** não usa o fluxo assistido (modal de transição), mas tem **cart recovery automático** — iniciado pelo próprio bot ao enviar uma mensagem com link. Ver secção "Cart Recovery".
 
 ---
 
@@ -149,7 +149,11 @@ Cliente Inativo" mais abaixo).
 `reconcile_due_followups()`:
 1. Busca leads com `followup_status='active'`, `next_followup_at <= agora` e
    `category IN ('follow-up', 'client-list')` — `client-list` cobre o check-in
-   automático de cliente inactivo, que não move a categoria
+   automático de cliente inactivo, que não move a categoria — ou um contrato
+   `cart_recovery` em `CART_RECOVERY_CATEGORIES` (`apresentation`, `closing`; ver
+   "Cart Recovery"). A variante lê-se em SQL com `CONTRACT_VARIANT_SQL`
+   (`json_valid` + `json_extract`): contratos de outras variantes nessas colunas não
+   ocupam o `LIMIT`, e um contrato estragado não parte a consulta
 2. Para cada lead vencido, verifica `followup_reconcile_guard` (idempotência por `(lead_id, due_at)`)
 3. Cria job do tipo `whatsapp.followup.tick`
 4. Registra guard para evitar duplicação
@@ -219,15 +223,29 @@ Para job `whatsapp.followup.tick`:
 
 ## Cart Recovery (Agent 2)
 
-**Função:** `start_cart_recovery_followup()` em `followup_state.py`
+**Funções:** `maybe_start_cart_recovery()` → `start_cart_recovery_followup()` em `followup_state.py`
 
-Iniciado automaticamente quando o bot envia link de pagamento (Agent 2 — closer_agressivo). Não requer intervenção do operador.
+Começa sozinho quando o bot do Agent 2 (closer_agressivo) manda uma mensagem com **qualquer link** (`https?://`),
+em qualquer parte dela. Não requer intervenção do operador.
+
+**Arranque** (`mark_outbound_sent`, `routes/executor.py`, fora dos ticks):
+- O executor calcula `has_link` na mensagem inteira, **antes** de a dividir em partes
+  (`_split_message_by_punctuation`), e manda-o no `mark-sent`. O CRM guarda em `messages` só a primeira parte, e o
+  link costuma ir num parágrafo à parte (a regra do link acrescenta-o com `\n\n`).
+- Sem `has_link` (executor anterior), procura `http` na parte guardada.
+- `maybe_start_cart_recovery`: só `agent_2`; não começa com um follow-up `active` nem `manually_paused` (um link
+  novo não desfaz a pausa do operador); depois de `paused` (resposta) ou `closed`, recomeça do zero.
+
+**Onde sai:** o lead fica na coluna onde estava quando o link saiu — `apresentation` ou `closing`
+(`CART_RECOVERY_CATEGORIES`), além de `follow-up`. O reconciliador envia lá; o tick força a Filha de follow-up
+(`_is_followup_tick_context`) e não muda a categoria (só os jobs inbound aplicam `suggested_category`). Uma
+resposta do contato cai no fluxo de fechamento, como antes.
 
 - Variante: `cart_recovery`
 - Cadência: 2h (1ª tentativa), 24h (2ª), 48h (3ª)
 - `max_attempts`: 3
 - `followup_goal`: `cart_recovery`
-- Não inicia se já existe contrato com `status=active`
+- Pagamento confirmado (webhook → `client-list`) fecha o contrato (`deal_closed`)
 
 ---
 
@@ -356,8 +374,10 @@ Processado pelo executor em `backend-crm/routes/executor.py` juntamente com `wha
 ## Página Follow-ups (UI)
 
 `frontend-crm/src/pages/FollowUpCenter.tsx` compõe; os blocos ficam em `components/followups/` e as regras, em funções
-puras, em `lib/followups.ts`. Lista os leads com `category=follow-up` e estado diferente de `closed` (o estado vem do
-contrato quando a coluna está vazia).
+puras, em `lib/followups.ts`. Lista os leads com estado diferente de `closed` (o estado vem do contrato quando a
+coluna está vazia) em `category=follow-up`, mais os que saem noutras colunas: `cart_recovery` em `apresentation` ou
+`closing` e `client_checkin` em `client-list`. Nesses, o painel mostra "No Kanban" com o nome da coluna
+(`otherColumnText`, a partir de `KANBAN_COLUMNS`).
 
 Cada lead cai numa **situação**, que decide o grupo, a frase e a ação da linha:
 

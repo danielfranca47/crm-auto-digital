@@ -24,6 +24,8 @@ from services.lead_category_policy import (
 )
 from services.followup_replies import last_replies, stopped_by_reply
 from services.followup_state import (
+    CART_RECOVERY_CATEGORIES,
+    CONTRACT_VARIANT_SQL,
     STOP_REGISTER_ONLY,
     stop_followup_for_lead_category,
     stop_followup_on_handoff,
@@ -878,16 +880,25 @@ def backfill_lead_interactions(
 
 @router.get("/followups/active")
 def list_active_followups(current_user: CurrentUser = Depends(require_crm_access)):
-    """Lista leads em follow-up não encerrado, ordenados por próximo envio."""
+    """Lista o follow-up não encerrado de cada lead, por próximo envio.
+
+    Além da coluna Acompanhamento (`follow-up`), entram os que saem noutras colunas: o
+    carrinho abandonado do Agente 02 e o check-in de quem está na Lista de Clientes.
+    """
+    cart_categories = ", ".join("?" for _ in CART_RECOVERY_CATEGORIES)
     with get_connection() as conn:
         rows = conn.execute(
-            """
+            f"""
             SELECT id, user_id, companyName, contactName, phone, category,
                    followup_status, next_followup_at, followup_contract,
                    agent_type, lastMovement, createdAt, bot_disabled
               FROM leads
              WHERE user_id = ?
-               AND category = 'follow-up'
+               AND (
+                    category = 'follow-up'
+                    OR (category IN ({cart_categories}) AND {CONTRACT_VARIANT_SQL} = 'cart_recovery')
+                    OR (category = 'client-list' AND {CONTRACT_VARIANT_SQL} = 'client_checkin')
+               )
                AND COALESCE(followup_status, '') != 'closed'
                AND (is_playground IS NULL OR is_playground = 0)
              ORDER BY
@@ -899,7 +910,7 @@ def list_active_followups(current_user: CurrentUser = Depends(require_crm_access
                     ELSE 4 END,
                datetime(COALESCE(next_followup_at, '9999-12-31')) ASC
             """,
-            (current_user.id,),
+            (current_user.id, *CART_RECOVERY_CATEGORIES),
         ).fetchall()
 
         result = []

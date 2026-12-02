@@ -1,6 +1,7 @@
 import { isValid } from "date-fns";
 import { formatInTimeZone } from "date-fns-tz";
 import { ptBR } from "date-fns/locale";
+import { KANBAN_COLUMNS } from "@/data/mockData";
 import { formatAppointmentLabel, formatLastUpdate, parseUtcTimestamp } from "@/lib/leadCardDates";
 import { formatPhone } from "@/lib/phone";
 import type { FollowUpLead } from "@/services/api";
@@ -352,6 +353,12 @@ const GOAL_LABELS: Record<string, string> = {
 
 export function goalLabel(lead: FollowUpLead): string | null {
   return GOAL_LABELS[lead.followup_contract?.followup_goal ?? ""] ?? null;
+}
+
+/** A coluna do Kanban, quando não é Acompanhamento: o carrinho fica em Fechamento, o check-in na Lista de Clientes. */
+export function otherColumnText(lead: FollowUpLead): string | null {
+  if (!lead.category || lead.category === "follow-up") return null;
+  return KANBAN_COLUMNS.find((column) => column.id === lead.category)?.title ?? null;
 }
 
 export function originText(lead: FollowUpLead): string | null {
