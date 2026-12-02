@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertCircle, AlertTriangle, Clock, PauseCircle, Search, X } from "lucide-react";
 import { toast } from "sonner";
@@ -33,7 +33,6 @@ import { useLeads } from "@/contexts/LeadsContext";
 import { retryServerErrors } from "@/hooks/useAgentStatus";
 import { useBusinessTimezone } from "@/hooks/useBusinessTimezone";
 import { useNow } from "@/hooks/useNow";
-import { ApiError } from "@/lib/api-client";
 import {
   countByFilter,
   followUpRowId,
@@ -45,22 +44,15 @@ import {
   type FollowUpItem,
 } from "@/lib/followups";
 import { parseUtcTimestamp } from "@/lib/leadCardDates";
+import { refusalReason } from "@/lib/refusalReason";
 import { api } from "@/services/api";
 import type { Lead } from "@/types/crm";
 import { inferAgentTypeFromTemplate, parseAgentType, type AgentTypeKey } from "@/utils/agentType";
 
 const LIST_KEY = ["followups-active"];
 
-function errorMessage(error: unknown, fallback: string): string {
-  const detail = error instanceof ApiError ? (error.data as { detail?: unknown } | undefined)?.detail : undefined;
-  if (typeof detail === "string") return detail;
-  const message = (detail as { message?: unknown } | undefined)?.message;
-  return typeof message === "string" ? message : fallback;
-}
-
 export default function FollowUpCenter() {
   const queryClient = useQueryClient();
-  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const now = useNow(30_000);
   const timeZone = useBusinessTimezone();
@@ -68,7 +60,8 @@ export default function FollowUpCenter() {
   const [filter, setFilter] = useState<FollowUpFilter>("all");
   const [searchText, setSearchText] = useState("");
   const search = searchText.trim();
-  const [panelLeadId, setPanelLeadId] = useState<number | null>(null);
+  // Só o id: se o contato responder com o painel aberto, o conteúdo acompanha.
+  const [panel, setPanel] = useState<{ leadId: number; edit: boolean } | null>(null);
   const [contact, setContact] = useState<Lead | null>(null);
   const [starting, setStarting] = useState<{ id: number; agent_type: AgentTypeKey } | null>(null);
   // O contato fica guardado ao fechar, para o texto da janela não sumir a meio da animação.
@@ -106,8 +99,7 @@ export default function FollowUpCenter() {
   );
   const found = useMemo(() => items.filter((item) => matchesSearch(item, search)), [items, search]);
 
-  // O painel guarda só o id: se o contato responder com ele aberto, o conteúdo acompanha.
-  const panelItem = items.find((item) => item.lead.id === panelLeadId) ?? null;
+  const panelItem = items.find((item) => item.lead.id === panel?.leadId) ?? null;
 
   const { columns, archivedColumns, prospectionColumns, updateLead, deleteLead } = useLeads();
   const contactsById = useMemo(() => {
@@ -139,7 +131,7 @@ export default function FollowUpCenter() {
     if (!leadId || !leads) return;
     const lead = leads.find(({ id }) => String(id) === leadId);
     setContact(null);
-    setPanelLeadId(lead?.id ?? null);
+    setPanel(lead ? { leadId: lead.id, edit: false } : null);
     setMissingLeadId(lead ? null : leadId);
     setSearchParams(
       (previous) => {
@@ -152,15 +144,20 @@ export default function FollowUpCenter() {
   }, [searchParams, setSearchParams, leads]);
 
   useEffect(() => {
-    if (leads && panelLeadId !== null && !leads.some((lead) => lead.id === panelLeadId)) setPanelLeadId(null);
-  }, [leads, panelLeadId]);
+    if (leads && panel && !leads.some((lead) => lead.id === panel.leadId)) setPanel(null);
+  }, [leads, panel]);
 
   // ── Ações ──
   const refreshList = () => queryClient.invalidateQueries({ queryKey: LIST_KEY });
   const afterAction = (leadId: number) => {
-    setPanelLeadId(null);
+    setPanel(null);
     refocusLeadId.current = leadId;
     return refreshList();
+  };
+  // Uma recusa costuma querer dizer que a lista está atrasada (ex.: o contato acabou de responder).
+  const onFailure = (fallback: string) => (error: unknown) => {
+    toast.error(refusalReason(error, fallback));
+    refreshList();
   };
   const nextMessageText = (next: string | null | undefined) =>
     next ? `Próxima mensagem: ${momentText(parseUtcTimestamp(next), timeZone, new Date())}.` : undefined;
@@ -171,7 +168,7 @@ export default function FollowUpCenter() {
       toast.success("Follow-up pausado", { description: "Está em Parados. Retome quando quiser." });
       afterAction(leadId);
     },
-    onError: (error) => toast.error(errorMessage(error, "Não foi possível pausar. Tente de novo.")),
+    onError: onFailure("Não foi possível pausar. Tente de novo."),
   });
 
   const resume = useMutation({
@@ -180,7 +177,7 @@ export default function FollowUpCenter() {
       toast.success("Follow-up retomado", { description: nextMessageText(result.next_followup_at) });
       afterAction(leadId);
     },
-    onError: (error) => toast.error(errorMessage(error, "Não foi possível retomar. Tente de novo.")),
+    onError: onFailure("Não foi possível retomar. Tente de novo."),
   });
 
   // Um follow-up ativo sem data só volta a enviar depois de pausado e retomado.
@@ -189,11 +186,11 @@ export default function FollowUpCenter() {
       await api.followUps.pause(leadId);
       return api.followUps.resume(leadId);
     },
-    onSuccess: (result) =>
-      toast.success("Follow-up reprogramado", { description: nextMessageText(result.next_followup_at) }),
-    onError: (error) => toast.error(errorMessage(error, "Não foi possível reprogramar. Tente de novo.")),
-    // Também depois de uma falha: a pausa pode já estar gravada.
-    onSettled: (_result, _error, leadId) => afterAction(leadId),
+    onSuccess: (result, leadId) => {
+      toast.success("Follow-up reprogramado", { description: nextMessageText(result.next_followup_at) });
+      afterAction(leadId);
+    },
+    onError: onFailure("Não foi possível reprogramar. Tente de novo."),
   });
 
   const closeEnding = () => setEnding((current) => current && { ...current, open: false });
@@ -204,11 +201,11 @@ export default function FollowUpCenter() {
       closeEnding();
       afterAction(leadId);
     },
-    onError: (error) => toast.error(errorMessage(error, "Não foi possível encerrar. Tente de novo.")),
+    onError: onFailure("Não foi possível encerrar. Tente de novo."),
   });
 
   const openContact = (leadId: string) => {
-    setPanelLeadId(null);
+    setPanel(null);
     setMissingLeadId(null);
     setContact(contactsById.get(leadId) ?? null);
   };
@@ -221,14 +218,14 @@ export default function FollowUpCenter() {
   };
 
   const actions: FollowUpActions = {
-    onOpen: ({ lead }) => setPanelLeadId(lead.id),
-    onEdit: ({ lead }) => navigate(`/follow-ups/${lead.id}/edit`),
+    onOpen: ({ lead }) => setPanel({ leadId: lead.id, edit: false }),
+    onEdit: ({ lead }) => setPanel({ leadId: lead.id, edit: true }),
     onPause: ({ lead }) => pause.mutate(lead.id),
     onResume: ({ lead }) => resume.mutate(lead.id),
     onReschedule: ({ lead }) => reschedule.mutate(lead.id),
     onStart: ({ lead, agentType }) => {
       if (!agentType) return;
-      setPanelLeadId(null);
+      setPanel(null);
       setStarting({ id: lead.id, agent_type: agentType });
     },
     onEnd: (item) => setEnding({ item, open: true }),
@@ -358,10 +355,12 @@ export default function FollowUpCenter() {
 
       <FollowUpPanel
         item={panelItem}
+        startEditing={panel?.edit ?? false}
         timeZone={timeZone}
         now={now}
         actions={actions}
-        onClose={() => setPanelLeadId(null)}
+        onMessageSaved={refreshList}
+        onClose={() => setPanel(null)}
         onClosed={focusRow}
       />
 

@@ -298,18 +298,6 @@ export type ScheduledMessage = {
   saved_at?: string | null;
 };
 
-export type FollowUpEditData = {
-  lead_id: number;
-  companyName: string;
-  contactName: string | null;
-  phone: string | null;
-  agent_type: string | null;
-  followup_status: string | null;
-  next_followup_at: string | null;
-  scheduled_message: ScheduledMessage | Record<string, never>;
-  contract: FollowUpContract | null;
-};
-
 export type FollowUpLead = {
   id: number;
   companyName: string;
@@ -1849,28 +1837,15 @@ export const api = {
     resume: (id: number) =>
       apiClient.post<{ next_followup_at?: string | null }>(`/leads/${id}/followup/resume`),
     cancel: (id: number) => apiClient.post(`/leads/${id}/followup/cancel`),
-    getScheduledMessage: (id: number) =>
-      apiClient.get<FollowUpEditData>(`/leads/${id}/followup/scheduled-message`),
     saveScheduledMessage: (
       id: number,
       payload: { content: string; media_url?: string | null; media_type?: string | null }
     ) => apiClient.put(`/leads/${id}/followup/scheduled-message`, payload),
+    /** `generated` é falso quando a IA não escreveu e `content` é um texto padrão. */
     regenerate: (id: number) =>
       apiClient.post<{ content: string; generated: boolean; attempts: number; max_attempts: number }>(
         `/leads/${id}/followup/regenerate`
       ),
-    sendNow: (
-      id: number,
-      payload: { content: string; media_url?: string | null; media_type?: string | null }
-    ) => apiClient.post(`/leads/${id}/followup/send-now`, payload),
-    uploadMedia: async (id: number, file: File) => {
-      const fd = new FormData();
-      fd.append("file", file);
-      return apiClient.post<{ ok: boolean; filename: string; media_url: string; ext: string }>(
-        `/leads/${id}/followup/upload-media`,
-        fd
-      );
-    },
   },
 
   spyAgent: {

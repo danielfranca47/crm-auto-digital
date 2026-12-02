@@ -1,24 +1,40 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { MessageCircle, Pencil, RefreshCw, UserRound } from "lucide-react";
 import { quietButtonClass, SectionMessage } from "@/components/dashboard/DashboardSection";
 import type { FollowUpActions } from "@/components/followups/FollowUpRow";
 import { MessageBubble } from "@/components/followups/MessageBubble";
-import { Button } from "@/components/ui/button";
+import { MessageEditor } from "@/components/followups/MessageEditor";
+import { PlaceholderWarning } from "@/components/followups/PlaceholderWarning";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { retryServerErrors } from "@/hooks/useAgentStatus";
 import {
+  canEdit,
   canPause,
   countdownText,
   followUpTag,
   goalLabel,
   isBotOff,
+  isDirty,
   momentText,
+  newDraft,
   originText,
   positionText,
   situationText,
   type FollowUpItem,
+  type MessageDraft,
 } from "@/lib/followups";
 import { formatAppointmentLabel, parseUtcTimestamp } from "@/lib/leadCardDates";
 import { formatPhone } from "@/lib/phone";
@@ -29,14 +45,20 @@ import { api } from "@/services/api";
 const FETCHED_MESSAGES = 20;
 const VISIBLE_MESSAGES = 4;
 
+const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
 interface PanelContentProps {
   item: FollowUpItem;
   timeZone: string;
   now: Date;
   actions: FollowUpActions;
+  /** Abre já com a mensagem em edição. */
+  startEditing: boolean;
+  onMessageSaved: () => void;
+  onDirtyChange: (dirty: boolean) => void;
 }
 
-interface FollowUpPanelProps extends Omit<PanelContentProps, "item"> {
+interface FollowUpPanelProps extends Omit<PanelContentProps, "item" | "onDirtyChange"> {
   /** null = fechado. */
   item: FollowUpItem | null;
   onClose: () => void;
@@ -53,32 +75,74 @@ export function FollowUpPanel({ item, onClose, onClosed, ...rest }: FollowUpPane
   }, [item]);
   const shown = item ?? lastItemRef.current;
 
+  const [dirty, setDirty] = useState(false);
+  const [confirmingExit, setConfirmingExit] = useState(false);
+  const requestClose = () => (dirty ? setConfirmingExit(true) : onClose());
+
   return (
-    <Sheet open={item !== null} onOpenChange={(open) => !open && onClose()}>
-      <SheetContent
-        ref={contentRef}
-        side="right"
-        className="flex w-full flex-col gap-0 p-0 focus:outline-none sm:max-w-md"
-        onOpenAutoFocus={(event) => {
-          event.preventDefault();
-          contentRef.current?.focus();
-        }}
-        onCloseAutoFocus={(event) => {
-          event.preventDefault();
-          if (lastItemRef.current) onClosed(lastItemRef.current.lead.id);
-        }}
-      >
-        {shown && <PanelContent key={shown.lead.id} item={shown} {...rest} />}
-      </SheetContent>
-    </Sheet>
+    <>
+      <Sheet open={item !== null} onOpenChange={(open) => !open && requestClose()}>
+        <SheetContent
+          ref={contentRef}
+          side="right"
+          className="flex w-full flex-col gap-0 p-0 focus:outline-none sm:max-w-md"
+          onOpenAutoFocus={(event) => {
+            event.preventDefault();
+            // Aberto pelo menu da linha, o menu ainda retém o foco quando o campo da mensagem o pede.
+            (contentRef.current?.querySelector("textarea") ?? contentRef.current)?.focus();
+          }}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            if (lastItemRef.current) onClosed(lastItemRef.current.lead.id);
+          }}
+        >
+          {shown && <PanelContent key={shown.lead.id} item={shown} onDirtyChange={setDirty} {...rest} />}
+        </SheetContent>
+      </Sheet>
+
+      <AlertDialog open={confirmingExit} onOpenChange={setConfirmingExit}>
+        <AlertDialogContent
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            contentRef.current?.querySelector("textarea")?.focus();
+          }}
+        >
+          <AlertDialogHeader>
+            <AlertDialogTitle>Sair sem salvar a mensagem?</AlertDialogTitle>
+            <AlertDialogDescription>O texto que você escreveu vai ser perdido.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel className={quietButtonClass}>Continuar editando</AlertDialogCancel>
+            <AlertDialogAction className={buttonVariants({ variant: "destructive" })} onClick={onClose}>
+              Sair sem salvar
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
   );
 }
 
-function PanelContent({ item, timeZone, now, actions }: PanelContentProps) {
-  const { lead, name, group, situation } = item;
+function PanelContent({ item, timeZone, now, actions, startEditing, onMessageSaved, onDirtyChange }: PanelContentProps) {
+  const { lead, name, situation } = item;
   const phone = (lead.phone ?? "").replace(/\D/g, "");
   const text = situationText(item, timeZone, now);
   const replyNote = situation === "replied" && !isBotOff(lead) ? " O bot continua a conversa." : "";
+
+  const [draft, setDraft] = useState<MessageDraft | null>(() =>
+    startEditing && canEdit(item) ? newDraft(item) : null
+  );
+  const dirty = draft !== null && isDirty(draft);
+  useEffect(() => {
+    onDirtyChange(dirty);
+    return () => onDirtyChange(false);
+  }, [dirty, onDirtyChange]);
+
+  const editButtonRef = useRef<HTMLButtonElement>(null);
+  const stopEditing = () => {
+    setDraft(null);
+    setTimeout(() => editButtonRef.current?.focus(), 0);
+  };
 
   return (
     <>
@@ -96,7 +160,8 @@ function PanelContent({ item, timeZone, now, actions }: PanelContentProps) {
               </a>
             </Button>
           )}
-          {actions.canOpenContact(item) && (
+          {/* Abrir o contato fecha o painel: durante a edição perdia-se o texto. */}
+          {!draft && actions.canOpenContact(item) && (
             <Button
               variant="outline"
               size="sm"
@@ -117,14 +182,44 @@ function PanelContent({ item, timeZone, now, actions }: PanelContentProps) {
             {replyNote}
           </p>
         )}
-        {(group === "scheduled" || situation === "late") && (
-          <NextMessage item={item} timeZone={timeZone} now={now} actions={actions} />
+        {(draft || canPause(item)) && (
+          <PanelSection title="Próxima mensagem">
+            <p className="text-muted-foreground">{nextMessageText(item, timeZone, now)}</p>
+            {draft ? (
+              <MessageEditor
+                item={item}
+                draft={draft}
+                onChange={(value) => setDraft((current) => current && { ...current, text: value })}
+                onSaved={() => {
+                  stopEditing();
+                  onMessageSaved();
+                }}
+                onCancel={stopEditing}
+              />
+            ) : (
+              <>
+                <NextMessage text={lead.followup_contract?.scheduled_message?.content?.trim() ?? ""} />
+                {canEdit(item) && (
+                  <Button
+                    ref={editButtonRef}
+                    variant="outline"
+                    size="sm"
+                    className={cn("!mt-3", quietButtonClass)}
+                    onClick={() => setDraft(newDraft(item))}
+                  >
+                    <Pencil />
+                    Editar mensagem
+                  </Button>
+                )}
+              </>
+            )}
+          </PanelSection>
         )}
         <ContactMessages leadId={lead.id} timeZone={timeZone} now={now} />
         <About item={item} timeZone={timeZone} now={now} />
       </div>
 
-      <PanelActions item={item} actions={actions} />
+      {!draft && <PanelActions item={item} actions={actions} />}
     </>
   );
 }
@@ -140,39 +235,27 @@ function PanelSection({ title, children }: { title: string; children: ReactNode 
 
 // ─── Próxima mensagem ─────────────────────────────────────────
 
-function NextMessage({ item, timeZone, now, actions }: PanelContentProps) {
+/** "Hoje às 10:50, em 37 min, 2ª mensagem de 4" */
+function nextMessageText(item: FollowUpItem, timeZone: string, now: Date): string {
   const { lead, sendAt, situation } = item;
-  const message = lead.followup_contract?.scheduled_message?.content?.trim();
-  const countdown = sendAt && countdownText(sendAt, now);
   const when =
     situation === "sending"
       ? "Saindo agora"
       : situation === "scheduled" && sendAt
-        ? `${capitalize(momentText(sendAt, timeZone, now))}${countdown ? `, ${countdown}` : ""}`
+        ? [capitalize(momentText(sendAt, timeZone, now)), countdownText(sendAt, now)].filter(Boolean).join(", ")
         : null;
+  return [when, positionText(lead)].filter(Boolean).join(", ");
+}
 
+function NextMessage({ text }: { text: string }) {
+  if (!text) return <p>O agente ainda não escreveu esta mensagem.</p>;
   return (
-    <PanelSection title="Próxima mensagem">
-      <p className="text-muted-foreground">{[when, positionText(lead)].filter(Boolean).join(", ")}</p>
-      {message ? (
-        <MessageBubble kind="next">
-          <p className="whitespace-pre-wrap">{message}</p>
-        </MessageBubble>
-      ) : (
-        <p>O agente ainda não escreveu esta mensagem.</p>
-      )}
-      {situation !== "sending" && (
-        <Button
-          variant="outline"
-          size="sm"
-          className={cn("!mt-3", quietButtonClass)}
-          onClick={() => actions.onEdit(item)}
-        >
-          <Pencil />
-          Editar mensagem
-        </Button>
-      )}
-    </PanelSection>
+    <>
+      <MessageBubble kind="next">
+        <p className="whitespace-pre-wrap">{text}</p>
+      </MessageBubble>
+      <PlaceholderWarning text={text} />
+    </>
   );
 }
 
@@ -233,7 +316,7 @@ function ContactMessages({ leadId, timeZone, now }: { leadId: number; timeZone: 
 
 // ─── Sobre ────────────────────────────────────────────────────
 
-function About({ item, timeZone, now }: Omit<PanelContentProps, "actions">) {
+function About({ item, timeZone, now }: Pick<PanelContentProps, "item" | "timeZone" | "now">) {
   const { lead } = item;
   const contract = lead.followup_contract;
   if (!contract) return null;
@@ -324,5 +407,3 @@ function PanelActions({ item, actions }: { item: FollowUpItem; actions: FollowUp
     </div>
   );
 }
-
-const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);

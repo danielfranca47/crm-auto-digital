@@ -11,6 +11,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
+  canEdit,
   canPause,
   followUpRowId,
   followUpTag,
@@ -161,7 +162,7 @@ export function FollowUpRow({ item, timeZone, now, actions }: FollowUpRowProps) 
 const menuItemClass = "focus:bg-muted focus:text-foreground";
 
 function RowMenu({ item, actions }: { item: FollowUpItem; actions: FollowUpActions }) {
-  const { lead, name, situation } = item;
+  const { lead, name } = item;
   const phone = (lead.phone ?? "").replace(/\D/g, "");
 
   return (
@@ -180,7 +181,7 @@ function RowMenu({ item, actions }: { item: FollowUpItem; actions: FollowUpActio
         <DropdownMenuItem className={menuItemClass} onSelect={() => actions.onOpen(item)}>
           Ver detalhes
         </DropdownMenuItem>
-        {situation === "scheduled" && (
+        {canEdit(item) && (
           <DropdownMenuItem className={menuItemClass} onSelect={() => actions.onEdit(item)}>
             Editar mensagem
           </DropdownMenuItem>

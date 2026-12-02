@@ -3,7 +3,7 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route, Outlet, useNavigate, useSearchParams } from "react-router-dom";
+import { BrowserRouter, Navigate, Routes, Route, Outlet, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import Index from "./pages/Index";
 import Dashboard from "./pages/Dashboard";
 import Prospeccao from "./pages/Prospeccao";
@@ -16,7 +16,6 @@ import UsoDoPlano from "./pages/UsoDoPlano";
 import AiProfile from "./pages/AiProfile";
 import TiposAgentes from "./pages/TiposAgentes";
 import FollowUpCenter from "./pages/FollowUpCenter";
-import FollowUpEdit from "./pages/FollowUpEdit";
 import DebugAiProfile from "./pages/DebugAiProfile";
 import Playground from "./pages/Playground";
 import Onboarding from "./pages/Onboarding";
@@ -71,6 +70,12 @@ function GoogleAuthHandler() {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   return null;
+}
+
+/** Endereço antigo da edição: a mensagem edita-se no painel da página Follow-ups. */
+function FollowUpEditRedirect() {
+  const { leadId } = useParams();
+  return <Navigate to={`/follow-ups?leadId=${leadId}`} replace />;
 }
 
 /** Wrapper que valida a sessão (redireciona para /login caso não autenticado) e a assinatura */
@@ -172,6 +177,7 @@ const App = () => (
                   <Route path="/assinatura" element={<Assinatura />} />
                   <Route path="/uso-do-plano" element={<UsoDoPlano />} />
                   <Route path="/follow-ups" element={<FollowUpCenter />} />
+                  <Route path="/follow-ups/:leadId/edit" element={<FollowUpEditRedirect />} />
                   <Route path="/playground" element={<Playground />} />
                   <Route path="/agenda" element={<Agenda />} />
                   <Route path="/monitoramento" element={<CollabMonitorInbox />} />
@@ -189,7 +195,6 @@ const App = () => (
                   <Route path="/spy-agent" element={<SpyAgent />} />
                   <Route path="/ai-profile" element={<AiProfile />} />
                   <Route path="/agentes-info" element={<TiposAgentes />} />
-                  <Route path="/follow-ups/:leadId/edit" element={<FollowUpEdit />} />
                   <Route path="/debug-ai-profile" element={<DebugAiProfile />} />
                 </Route>
 

@@ -80,57 +80,91 @@ Decisões:
 | `AppSidebar.tsx`, `LeadCardDialog.tsx` | "encerrar" e "Ver em Follow-ups" |
 | `docs/architecture/followup.md`, `leads-schema.md` | Secções afetadas |
 
+### Commits Fase 1
+
+| # | Commit | O que foi implementado |
+|---|---|---|
+| 1 | `29ed1f8f` | Página por situação, resposta na lista, painel, filtro partilhado, docs |
+
+### Relatório da Fase 1 — o que mudou na prática
+
+**Antes:** uma tabela de 7 colunas que, até 1024 px, escondia os nomes; números que se contradiziam, "Frio" inventado e
+quem respondeu no fim da lista.
+**Agora:** três blocos dizem quem precisa de você, o que vai sair (com o texto) e o que está parado; cada linha tem a
+ação que resolve, e quem respondeu aparece primeiro, com a resposta.
+**Para validar:** Cenários P1 a P10, C1 e C2.
+
 ### Fase 2 — Editar no painel
 
 **Objetivo:** mudar a mensagem sem sair da página.
 
 | Arquivo | O que muda |
 |---|---|
-| `frontend-crm/src/components/followups/` | Editar e pedir outra mensagem no painel |
-| `frontend-crm/src/pages/FollowUpEdit.tsx` | Removido; `/follow-ups/:leadId/edit` abre o painel |
-| `frontend-crm/src/App.tsx`, `services/api.ts` | Rota e métodos sem uso |
+| `frontend-crm/src/components/followups/MessageEditor.tsx` (novo) | Editar, salvar e pedir outra ao agente |
+| `frontend-crm/src/components/followups/FollowUpPanel.tsx` | Modo de edição; confirmação ao sair com texto por salvar |
+| `frontend-crm/src/lib/followups.ts`, `lib/refusalReason.ts` (novo) | Quando se pode salvar; texto das recusas |
+| `frontend-crm/src/pages/FollowUpEdit.tsx` | Removido; `/follow-ups/:leadId/edit` abre o painel (`App.tsx`) |
+| `frontend-crm/src/services/api.ts` | Saem os métodos sem uso |
+| `backend-crm/routes/leads.py` | Texto padrão de "pedir outra" sem códigos e `generated` verdadeiro; recusas sem estado interno |
+| `backend-crm/tests/test_followup_panel_routes.py` (novo) | Casos destas rotas |
 | `docs/architecture/followup.md` | Secções afetadas |
+
+Ajustes ao plano feitos durante a execução:
+
+- **"Pedir outra" sem IA devolvia "avançar com advance_closing"** e dizia `generated: true`. O texto padrão deixou de
+  usar o objetivo, e `generated` diz se foi a IA.
+- **Recusas como "status atual é 'paused'"** passam a "Este follow-up já tinha parado." e "Este follow-up já não está
+  parado."; depois de uma recusa a página atualiza a lista.
+- **Durante a edição esconde-se "Abrir contato" e as ações do painel:** fechariam o painel e perdia-se o texto.
 
 ---
 
 ## Checks de Validação
 
+Validados em 01 e 02/12/2026: P1 a P12 no Chrome automatizado com API simulada (283 verificações, mais 13 no build de
+produção), regras da página em 13 testes de funções puras, e P2, P3 e P11 também com as rotas verdadeiras sobre uma
+base temporária.
+
 ### Cenário P1 — Grupos e números
-- [ ] Todas as situações no grupo certo; cada número igual às linhas que mostra
+- [x] Todas as situações no grupo certo; cada número igual às linhas que mostra
 
 ### Cenário P2 — Resposta na lista
-- [ ] Última mensagem do contato, só de quem respondeu e só da própria conta
+- [x] Última mensagem do contato, só de quem respondeu e só da própria conta
+- **Validado em:** 02/12/2026 — 8 testes novos, postos à prova com 14 erros propositados; 1200 respostas em 160 ms
 
 ### Cenário P3 — Ações
-- [ ] Pausar, retomar, reprogramar, iniciar e encerrar pela linha e pelo painel, com as rotas verdadeiras
+- [x] Pausar, retomar, reprogramar, iniciar e encerrar pela linha e pelo painel, com as rotas verdadeiras
+- **Validado em:** 02/12/2026 — rotas da worktree sobre uma base temporária (44 verificações), incluindo a resposta
+  do contato pela função do webhook, a pausa geral e a data adiada pelo reconciliador
 
 ### Cenário P4 — Estados da página
-- [ ] A carregar, conta nova, busca vazia, grupo vazio, erro, falha ao atualizar, pausa geral, `?leadId=` com e sem
+- [x] A carregar, conta nova, busca vazia, grupo vazio, erro, falha ao atualizar, pausa geral, `?leadId=` com e sem
   follow-up
 
 ### Cenário P5 — Fuso e relógio
-- [ ] Fuso do negócio diferente do navegador; mensagem que passa a atrasada com a página aberta
+- [x] Fuso do negócio diferente do navegador; mensagem que passa a atrasada com a página aberta
 
 ### Cenário P6 — Painel
-- [ ] Acompanha a lista quando o contato responde; abre o contato e o WhatsApp
+- [x] Acompanha a lista quando o contato responde; abre o contato e o WhatsApp
 
 ### Cenário P7 — Layout e leitura
-- [ ] 320 a 1920 px, dois temas, nomes longos: sem transbordo, letra de 12 px ou mais e contraste AA
+- [x] 320 a 1920 px, dois temas, nomes longos: sem transbordo, letra de 12 px ou mais e contraste AA
 
 ### Cenário P8 — Teclado
-- [ ] Ordem, foco visível e devolvido depois de fechar e de agir
+- [x] Ordem, foco visível e devolvido depois de fechar e de agir
 
 ### Cenário P9 — Resto do CRM
-- [ ] Pesquisa e Dashboard iguais ao que eram; aviso do Kanban e do Dashboard abrem o painel
+- [x] Pesquisa e Dashboard iguais ao que eram; aviso do Kanban e do Dashboard abrem o painel
+- **Validado em:** 02/12/2026 — Pesquisa igual byte a byte em 4 capturas; Dashboard e Kanban levam ao painel
 
 ### Cenário P10 — Backend anterior
-- [ ] Sem `last_reply`, a página funciona
+- [x] Sem `last_reply`, a página funciona
 
 ### Cenário P11 — Editar (Fase 2)
-- [ ] Salvar, pedir outra, desistir e falha; o texto em edição não se perde com a atualização da lista
+- [x] Salvar, pedir outra, desistir e falha; o texto em edição não se perde com a atualização da lista
 
 ### Cenário P12 — Endereço antigo (Fase 2)
-- [ ] `/follow-ups/:leadId/edit` abre o painel do contato
+- [x] `/follow-ups/:leadId/edit` abre o painel do contato
 
 ### Cenário C1 — Conta real
 - [ ] Página com follow-ups reais: grupos, horas, mensagens e respostas conferem com o WhatsApp
@@ -146,9 +180,12 @@ Decisões:
   reais): nada no backend lê `register_only`.
 - **Carrinho abandonado e check-in** fora da coluna Follow-up não aparecem na página; o carrinho também não é enviado
   (o reconciliador só lê `follow-up` e `client-list`).
-- **"Enviar agora"** (`POST /leads/{id}/followup/send-now`) cria um job `whatsapp.send.local`, que nada no código atual
-  consome, e conta a tentativa.
-- **Anexos e variáveis:** o envio programado só lê o texto de `scheduled_message`, e nada troca `{{nome_lead}}`.
+- **Rotas sem uso no frontend:** `GET /followups/stats`, `GET /{id}/followup/scheduled-message`,
+  `POST /{id}/followup/upload-media` e `POST /{id}/followup/send-now`, que cria um job `whatsapp.send.local` que nada no
+  código atual consome e conta a tentativa.
+- **Anexos e variáveis:** o envio programado só lê o texto de `scheduled_message`, e nada troca `{{nome_lead}}`. Os
+  anexos já gravados ficam guardados sem efeito; o painel avisa das `{{ }}`.
 - **Mensagens do agente guardadas pela metade:** `runners/whatsapp.py` só regista a primeira parte.
-- `GET /leads/followups/stats` ficou sem uso no frontend.
 - Texto do formulário "Iniciar follow-up assistido" (`FollowUpTransitionModal.tsx`).
+- "Ontem" na página Pesquisa (`lib/prospectionHistory.ts`) conta 24 horas para trás: falha na noite da mudança de hora,
+  como falhava aqui o "Amanhã".

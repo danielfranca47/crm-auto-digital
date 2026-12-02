@@ -165,7 +165,8 @@ def _generate_followup_message_llm(
     situation: str,
     goal: str,
     operator_note: str,
-) -> str:
+) -> Optional[str]:
+    """None quando a IA não escreveu; quem chama usa `_default_followup_message`."""
     import os
     try:
         from openai import OpenAI
@@ -209,14 +210,19 @@ def _generate_followup_message_llm(
             temperature=0.8,
             max_tokens=200,
         )
-        return r.choices[0].message.content.strip()
+        return (r.choices[0].message.content or "").strip() or None
     except Exception:
-        goal_sentence = f"Queria saber se você conseguiu avançar com {goal}." if goal else "Queria saber como posso te ajudar a dar o próximo passo."
-        return (
-            f"Oi {first_name}! Tudo bem?\n\n"
-            f"{goal_sentence}\n\n"
-            "Qualquer dúvida, pode falar comigo!"
-        )
+        logger.warning("followup_regenerate_llm_failed", exc_info=True)
+        return None
+
+
+def _default_followup_message(first_name: str) -> str:
+    """Texto de reserva. Sem o objetivo: no contrato é um código (`advance_closing`), não texto para o contato."""
+    return (
+        f"Oi {first_name}! Tudo bem?\n\n"
+        "Queria saber como posso te ajudar a dar o próximo passo.\n\n"
+        "Qualquer dúvida, pode falar comigo!"
+    )
 
 
 def _normalize_followup_contract(raw_contract: Any, *, agent_type: Optional[str] = None) -> Optional[dict[str, Any]]:
@@ -1486,10 +1492,7 @@ def pause_followup(id: int, current_user: CurrentUser = Depends(require_crm_acce
             if reason == "contract_missing":
                 raise HTTPException(status_code=400, detail="Lead não tem contrato de follow-up")
             if reason == "invalid_status":
-                raise HTTPException(
-                    status_code=409,
-                    detail=f"Não é possível pausar: status atual é '{result.get('current_status')}'",
-                )
+                raise HTTPException(status_code=409, detail="Este follow-up já tinha parado.")
             raise HTTPException(status_code=400, detail=reason)
         conn.commit()
         return result
@@ -1537,10 +1540,7 @@ def resume_followup(id: int, current_user: CurrentUser = Depends(require_crm_acc
             if reason == "contract_missing":
                 raise HTTPException(status_code=400, detail="Lead não tem contrato de follow-up")
             if reason == "not_paused":
-                raise HTTPException(
-                    status_code=409,
-                    detail=f"Não é possível retomar: status atual é '{result.get('current_status')}'",
-                )
+                raise HTTPException(status_code=409, detail="Este follow-up já não está parado.")
             if reason == "bot_disabled":
                 raise HTTPException(
                     status_code=409,
@@ -1730,7 +1730,7 @@ def regenerate_followup_message(lead_id: int, current_user: CurrentUser = Depend
     }
     situation = situation_map.get(outcome, "o lead está em acompanhamento")
 
-    content = _generate_followup_message_llm(
+    generated = _generate_followup_message_llm(
         first_name=first_name,
         brand_name=brand_name,
         niche=niche,
@@ -1740,7 +1740,12 @@ def regenerate_followup_message(lead_id: int, current_user: CurrentUser = Depend
         operator_note=operator_note,
     )
 
-    return {"content": content, "generated": True, "attempts": attempts, "max_attempts": max_attempts}
+    return {
+        "content": generated or _default_followup_message(first_name),
+        "generated": generated is not None,
+        "attempts": attempts,
+        "max_attempts": max_attempts,
+    }
 
 
 @router.post("/{lead_id}/followup/send-now")

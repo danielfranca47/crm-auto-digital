@@ -103,6 +103,47 @@ export function canPause({ group, situation }: FollowUpItem): boolean {
   return group === "scheduled" || situation === "late";
 }
 
+/** As outras mensagens já saíram, estão saindo ou não têm data. */
+export function canEdit({ situation }: FollowUpItem): boolean {
+  return situation === "scheduled" || situation === "late";
+}
+
+/** Texto da próxima mensagem em edição. */
+export interface MessageDraft {
+  text: string;
+  /** Texto guardado quando a edição começou. */
+  original: string;
+  /** Envios feitos quando a edição começou. */
+  attempts: number;
+}
+
+export function newDraft({ lead }: FollowUpItem): MessageDraft {
+  const contract = lead.followup_contract;
+  const original = contract?.scheduled_message?.content?.trim() ?? "";
+  return { text: original, original, attempts: contract?.attempts ?? 0 };
+}
+
+export function isDirty(draft: MessageDraft): boolean {
+  return draft.text.trim() !== draft.original;
+}
+
+/** Por que o texto em edição já não pode ser salvo; null se pode. */
+export function editBlockReason(item: FollowUpItem, draft: MessageDraft): string | null {
+  // Com mais envios do que no início, o texto era da mensagem que entretanto saiu.
+  if ((item.lead.followup_contract?.attempts ?? 0) !== draft.attempts) {
+    return "Esta mensagem já saiu. O texto não foi salvo.";
+  }
+  if (canEdit(item)) return null;
+  if (item.situation === "sending") return "A mensagem está saindo agora e já não dá para mudar.";
+  if (item.situation === "replied") return "O contato respondeu e os envios pararam. O texto não foi salvo.";
+  return "Os envios pararam. O texto não foi salvo.";
+}
+
+/** Nada troca `{{nome_lead}}` e afins: o contato recebe o texto tal como está. */
+export function hasPlaceholder(text: string): boolean {
+  return /\{\{.*?\}\}/.test(text);
+}
+
 /** Sem nome, o telefone identifica melhor o contato do que "Lead sem nome". */
 function itemName(lead: FollowUpLead): string {
   const named = !!lead.contactName?.trim() || !!lead.companyName?.trim();
