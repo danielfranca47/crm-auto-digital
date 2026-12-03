@@ -1,22 +1,7 @@
 import { Lead, LeadStatus, Appointment } from "../types/crm";
 import { QualificationField } from "../types/agente";
 import { LEAD_DIRECTION_OPTIONS, formatLeadOriginLabel } from "@/lib/lead-origin";
-import {
-  Calendar,
-  Building2,
-  User,
-  Phone,
-  Mail,
-  MessageSquare,
-  Clock,
-  Tag,
-  Plus,
-  RefreshCw,
-  AlertTriangle,
-  Zap,
-  ExternalLink,
-  ClipboardCheck,
-} from "lucide-react";
+import { AlertTriangle, Pencil, Plus, RefreshCw, Trash2 } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "./ui/dialog";
 import {
   AlertDialog,
@@ -28,22 +13,26 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "./ui/alert-dialog";
-import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
+import { Checkbox } from "./ui/checkbox";
 import { Textarea } from "./ui/textarea";
 import { Input } from "./ui/input";
 import { Label } from "./ui/label";
-import { Separator } from "./ui/separator";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { ScheduleAppointmentDialog } from "./ScheduleAppointmentDialog";
 import { AppointmentTimeLabel } from "./AppointmentTimeLabel";
+import { quietButtonClass } from "@/components/dashboard/DashboardSection";
+import { ARCHIVED_COLUMNS, KANBAN_COLUMNS } from "@/data/mockData";
 import { useLeadAppointments, useCancelAppointment } from "@/hooks/useAppointments";
 import { useBusinessTimezone } from "@/hooks/useBusinessTimezone";
 import { useToast } from "@/hooks/use-toast";
 import { useLeads } from "@/contexts/LeadsContext";
+import { formatAppointmentLabel, formatLastUpdate, parseUtcTimestamp } from "@/lib/leadCardDates";
+import { formatPhone } from "@/lib/phone";
+import { cn } from "@/lib/utils";
 import { api, FollowUpContract, BackfillTurn } from "@/services/api";
 
 interface LeadCardDialogProps {
@@ -54,37 +43,29 @@ interface LeadCardDialogProps {
   onDeleteLead?: (leadId: string) => Promise<void>;
 }
 
-//TODO Estava dando erros aqui, com nomes de colunas antigas. Ajustei conforme as atuais.
-/** Cores/labels de status (alinhado com mockData.ts) */
-//Ela era basicamente a "tabela de tradução" dos status do lead – o dicionário que dizia: qual nome amigável mostrar na telaqual cor usar em cada statusE isso era usado dentro do componente LeadCardDialog para montar aquele selo colorido (badge/pílula) que aparece no card do lead.
-const statusColors: Record<LeadStatus, string> = {
-  "to-prospect": "bg-gray-500",        // À Prospectar
-  "qualification": "bg-sky-500",       // Qualificação
-  "apresentation": "bg-blue-500",      // Apresentação
-  "follow-up": "bg-yellow-500",        // Follow-up
-  "closing": "bg-purple-500",          // Fechamento
-  "client-list": "bg-emerald-600",     // Lista de clientes
+// ─── Textos e cores ───────────────────────────────────────────
 
-  // Secundários (prospecção / arquivados)
-  "in-progress": "bg-indigo-500",      // Em andamento
-  "prospect-refused": "bg-red-500",    // Prospecção recusada
-  "disqualified": "bg-red-600",        // Desqualificado
+/** Nome e cor da etapa: os mesmos das colunas do Kanban. */
+const STAGE_LOOKUP = new Map<string, { label: string; color: string }>(
+  [...KANBAN_COLUMNS, ...ARCHIVED_COLUMNS].map((column) => [column.id, { label: column.title, color: column.color }])
+);
+
+/** Etapas que não são colunas do Kanban (só existem na página Prospecção). */
+const STAGE_FALLBACK: Partial<Record<LeadStatus, string>> = {
+  "in-progress": "Em andamento",
 };
 
+function stageOf(category: string): { label: string; color: string } {
+  return (
+    STAGE_LOOKUP.get(category) ?? {
+      label: STAGE_FALLBACK[category as LeadStatus] ?? category,
+      color: "#64748b",
+    }
+  );
+}
 
-const statusLabels: Record<LeadStatus, string> = {
-  "to-prospect": "À Prospectar",
-  "qualification": "Qualificação",
-  "apresentation": "Apresentação",
-  "follow-up": "Follow-up",
-  "closing": "Fechamento",
-  "client-list": "Lista de Clientes",
-
-  "in-progress": "Em Andamento",
-  "prospect-refused": "Prospecção Recusada",
-  "disqualified": "Desqualificado",
-};
-//
+/** Data e hora dos compromissos, no fuso do negócio (AppointmentTimeLabel). */
+const APPOINTMENT_TIME_FORMAT = "dd/MM/yyyy 'às' HH:mm";
 
 const appointmentTypeLabels = {
   meeting: "Reunião",
@@ -93,137 +74,170 @@ const appointmentTypeLabels = {
   presentation: "Apresentação",
 } as const;
 
-const appointmentTypeClasses = {
-  meeting: "bg-primary/10 text-primary border border-primary/20",
-  call: "bg-success/10 text-success border border-success/20",
-  "follow-up": "bg-warning/10 text-warning border border-warning/20",
-  presentation: "bg-info/10 text-info border border-info/20",
-} as const;
+type DotTone = "success" | "warning" | "destructive" | "primary" | "info" | "muted";
 
-const appointmentStatusLabels = {
-  pending: "Agendado",
-  completed: "Concluído",
-  canceled: "Cancelado",
-} as const;
-
-const appointmentStatusClasses = {
-  pending: "bg-primary/10 text-primary border border-primary/20",
-  completed: "bg-success/10 text-success border border-success/20",
-  canceled: "bg-destructive/10 text-destructive border border-destructive/20",
-} as const;
-
-const appointmentOutcomeLabels = {
-  completed: "Concluída",
-  no_show: "No-show",
-  rescheduled: "Reagendada",
-} as const;
-
-const appointmentOutcomeClasses = {
-  completed: "bg-success/10 text-success border border-success/20",
-  no_show: "bg-destructive/10 text-destructive border border-destructive/20",
-  rescheduled: "bg-primary/10 text-primary border border-primary/20",
-} as const;
-
-const FOLLOWUP_STATUS_CONFIG: Record<string, { label: string; color: string }> = {
-  active:    { label: "Ativo",      color: "#52C4A0" },
-  paused:    { label: "Pausado",    color: "#F59E0B" },
-  done:      { label: "Concluído",  color: "#60A5FA" },
-  cancelled: { label: "Cancelado",  color: "#94A3B8" },
+const DOT_TONE_CLASSES: Record<DotTone, string> = {
+  success: "bg-success",
+  warning: "bg-warning",
+  destructive: "bg-destructive",
+  primary: "bg-primary",
+  info: "bg-info",
+  muted: "bg-muted-foreground",
 };
 
-const FOLLOWUP_VARIANT_CONFIG: Record<string, { label: string; color: string }> = {
-  cart_recovery:    { label: "Carrinho",  color: "#52C4A0" },
-  hybrid_scheduler: { label: "Híbrido",   color: "#A78BFA" },
-  sdr_scheduler:    { label: "SDR",       color: "#60A5FA" },
+/** Com resultado registado, o selo mostra só o resultado: marcar falta também grava o estado "concluído". */
+const appointmentOutcomeChips = {
+  completed: { label: "Realizado", tone: "success" },
+  no_show: { label: "Não compareceu", tone: "destructive" },
+  rescheduled: { label: "Reagendado", tone: "primary" },
+} as const;
+
+/** Compromissos que já passaram e ainda não têm resultado. */
+const pastStatusChips = {
+  pending: { label: "Sem resultado", tone: "warning" },
+  completed: { label: "Concluído", tone: "success" },
+  canceled: { label: "Cancelado", tone: "muted" },
+} as const;
+
+// Estados que o backend grava (services/followup_state.py); "done" e "cancelled" são de contratos antigos.
+const FOLLOWUP_STATUS_CHIPS: Record<string, { label: string; tone: DotTone }> = {
+  active: { label: "Ativo", tone: "success" },
+  paused: { label: "Pausado", tone: "warning" },
+  manually_paused: { label: "Pausado por você", tone: "warning" },
+  closed: { label: "Encerrado", tone: "muted" },
+  done: { label: "Concluído", tone: "info" },
+  cancelled: { label: "Cancelado", tone: "muted" },
+};
+
+// Mesmas palavras da página Follow-ups (lib/followups.ts).
+const FOLLOWUP_VARIANT_LABELS: Record<string, string> = {
+  cart_recovery: "Carrinho abandonado",
+  client_checkin: "Check-in de cliente",
 };
 
 const STOP_REASON_LABELS: Record<string, string> = {
   inbound_reply:        "Lead respondeu",
-  max_attempts_reached: "Limite de tentativas atingido",
-  manual_cancel:        "Cancelado manualmente",
+  max_attempts_reached: "Todas as mensagens foram enviadas",
+  manual_cancel:        "Cancelado por você",
   deal_closed:          "Negócio fechado",
-  explicit_rejection:   "Rejeição explícita",
-  handoff_human:        "Passado para humano",
+  explicit_rejection:   "Lead recusou ou foi desqualificado",
+  handoff_human:        "Bot desligado neste lead",
 };
 
-function FollowUpContractSummary({ contract }: { contract: FollowUpContract }) {
-  const statusCfg = FOLLOWUP_STATUS_CONFIG[contract.status] ?? { label: contract.status, color: "#94A3B8" };
-  const variantCfg = contract.followup_variant ? FOLLOWUP_VARIANT_CONFIG[contract.followup_variant] : null;
+const MESSAGE_CHANNEL_LABELS: Record<string, string> = {
+  email: "E-mail",
+  instagram: "Instagram",
+  call: "Ligação",
+};
 
-  const fmt = (iso: string | null | undefined) =>
-    iso
-      ? new Intl.DateTimeFormat("pt-PT", {
-          day: "2-digit",
-          month: "2-digit",
-          year: "numeric",
-          hour: "2-digit",
-          minute: "2-digit",
-        }).format(new Date(iso))
+// O `hover` padrão das variantes ghost/outline usa o verde do tema escuro.
+const destructiveGhostClass = "text-destructive hover:bg-destructive/10 hover:text-destructive";
+
+const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
+// ─── Peças de apresentação ────────────────────────────────────
+
+/** Selo de estado: a cor fica só no ponto, o texto mantém o contraste nos dois temas. */
+function DotChip({ tone, color, children }: { tone?: DotTone; color?: string; children: ReactNode }) {
+  return (
+    <span className="inline-flex items-center gap-1.5 rounded-full border border-border px-2.5 py-0.5 text-xs font-medium text-foreground">
+      <span
+        aria-hidden="true"
+        className={cn("h-2 w-2 shrink-0 rounded-full", tone && DOT_TONE_CLASSES[tone])}
+        style={color ? { backgroundColor: color } : undefined}
+      />
+      {children}
+    </span>
+  );
+}
+
+function SectionTitle({ title, description, action }: { title: string; description?: ReactNode; action?: ReactNode }) {
+  return (
+    <div className="space-y-1">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <h3 className="text-base font-semibold leading-tight">{title}</h3>
+        {action && <div className="flex flex-wrap items-center gap-2">{action}</div>}
+      </div>
+      {description && <p className="text-sm text-muted-foreground">{description}</p>}
+    </div>
+  );
+}
+
+/** Campo da ficha em leitura: rótulo pequeno por cima do valor. */
+function ViewField({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="min-w-0">
+      <dt className="text-xs text-muted-foreground">{label}</dt>
+      <dd className="mt-0.5 [overflow-wrap:anywhere]">{children}</dd>
+    </div>
+  );
+}
+
+function EmptyValue({ children = "Não informado" }: { children?: ReactNode }) {
+  return <span className="text-muted-foreground">{children}</span>;
+}
+
+/** Linha "rótulo: valor"; o `dl` que a contém define as duas colunas. */
+function InfoRow({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="contents">
+      <dt className="text-muted-foreground">{label}</dt>
+      <dd className="[overflow-wrap:anywhere]">{children}</dd>
+    </div>
+  );
+}
+
+function FollowUpContractSummary({ contract, timeZone }: { contract: FollowUpContract; timeZone: string }) {
+  // "Apenas registrar" fica parado desde o início: não é uma pausa e nada é enviado.
+  const registerOnly = contract.status === "manually_paused" && contract.stop_reason === "register_only";
+  const status: { label: string; tone: DotTone } = registerOnly
+    ? { label: "Só registrado", tone: "muted" }
+    : FOLLOWUP_STATUS_CHIPS[contract.status] ?? { label: contract.status, tone: "muted" };
+  const variantLabel = contract.followup_variant ? FOLLOWUP_VARIANT_LABELS[contract.followup_variant] : undefined;
+
+  // As datas do contrato vêm em UTC sem fuso: a mesma leitura da página Follow-ups.
+  const when = (iso: string | null | undefined) =>
+    iso ? capitalize(formatAppointmentLabel(parseUtcTimestamp(iso), timeZone)) : null;
+
+  const lastSent = when(contract.last_followup_at);
+  const next = contract.status === "active" ? when(contract.next_followup_at) : null;
+  const stopReason =
+    contract.stop_reason && !registerOnly
+      ? STOP_REASON_LABELS[contract.stop_reason] ?? contract.stop_reason
       : null;
 
   return (
-    <div className="rounded-md border border-border bg-muted/30 p-3 space-y-2.5 text-sm">
-      {/* Status + variant + attempts */}
-      <div className="flex flex-wrap items-center gap-2">
-        <span
-          className="text-[11px] font-medium px-2 py-0.5 rounded-full border"
-          style={{ background: statusCfg.color + "22", color: statusCfg.color, borderColor: statusCfg.color + "55" }}
-        >
-          {statusCfg.label}
-        </span>
-        {variantCfg && (
-          <span
-            className="text-[11px] font-medium px-2 py-0.5 rounded-full border"
-            style={{ background: variantCfg.color + "22", color: variantCfg.color, borderColor: variantCfg.color + "55" }}
-          >
-            {variantCfg.label}
-          </span>
-        )}
-        <div className="flex items-center gap-1.5 ml-auto text-muted-foreground text-xs">
-          <span>{contract.attempts}/{contract.max_attempts} envios</span>
-          <div className="flex gap-1">
+    <div className="space-y-3 text-sm">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <DotChip tone={status.tone}>{status.label}</DotChip>
+        {variantLabel && <span className="text-muted-foreground">{variantLabel}</span>}
+        <span className="flex items-center gap-2">
+          {contract.attempts} de {contract.max_attempts} mensagens enviadas
+          <span className="flex gap-1" aria-hidden="true">
             {Array.from({ length: contract.max_attempts }).map((_, i) => (
               <span
                 key={i}
-                className="inline-block rounded-full"
-                style={{
-                  width: 7,
-                  height: 7,
-                  background: i < contract.attempts ? statusCfg.color : statusCfg.color + "33",
-                }}
+                className={cn("h-1.5 w-4 rounded-full", i < contract.attempts ? "bg-primary" : "bg-border")}
               />
             ))}
-          </div>
-        </div>
+          </span>
+        </span>
       </div>
 
-      {/* Datas */}
-      <div className="space-y-1 text-xs text-muted-foreground">
-        {contract.last_followup_at && (
-          <div className="flex items-center gap-1.5">
-            <Clock className="w-3 h-3 shrink-0" />
-            <span>Último envio: <span className="text-foreground/80">{fmt(contract.last_followup_at)}</span></span>
-          </div>
-        )}
-        {contract.next_followup_at && contract.status === "active" && (
-          <div className="flex items-center gap-1.5">
-            <Calendar className="w-3 h-3 shrink-0" />
-            <span>Próximo envio: <span className="text-foreground/80">{fmt(contract.next_followup_at)}</span></span>
-          </div>
-        )}
-        {contract.stop_reason && (
-          <div className="flex items-center gap-1.5">
-            <Tag className="w-3 h-3 shrink-0" />
-            <span>Motivo: <span className="text-foreground/80">{STOP_REASON_LABELS[contract.stop_reason] ?? contract.stop_reason}</span></span>
-          </div>
-        )}
-        {contract.operator_note && (
-          <div className="flex items-center gap-1.5 pt-0.5 border-t border-border">
-            <MessageSquare className="w-3 h-3 shrink-0" />
-            <span className="italic">{contract.operator_note}</span>
-          </div>
-        )}
-      </div>
+      {(lastSent || next || stopReason) && (
+        <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5">
+          {lastSent && <InfoRow label="Última enviada">{lastSent}</InfoRow>}
+          {next && <InfoRow label="Próxima">{next}</InfoRow>}
+          {stopReason && <InfoRow label="Motivo da parada">{stopReason}</InfoRow>}
+        </dl>
+      )}
+
+      {contract.operator_note && (
+        <div className="space-y-0.5">
+          <p className="text-muted-foreground">Sua observação</p>
+          <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{contract.operator_note}</p>
+        </div>
+      )}
     </div>
   );
 }
@@ -282,6 +296,8 @@ function LeadCardDialogBody({
     { sender: "me", body: "" },
   ]);
   const [isSavingBackfill, setIsSavingBackfill] = useState(false);
+  // Área que rola: ao começar a editar, volta ao topo, onde estão os campos.
+  const bodyRef = useRef<HTMLDivElement>(null);
 
   // Carrega compromissos do lead (rota: GET /leads/{id}/appointments)
   const leadId = lead?.id;
@@ -554,13 +570,15 @@ function LeadCardDialogBody({
     if (!currentLead?.bot_disabled) return null;
     if (nextMeetingAppointment) return "Reunião agendada";
     const rawReason = (currentLead.bot_disabled_reason || "").trim();
-    if (rawReason === "category_closing") return "Closing (humano assume)";
+    if (rawReason === "meeting_scheduled") return "Reunião agendada";
+    if (rawReason === "category_closing") return "Lead em Fechamento: você assume a conversa";
+    if (rawReason === "category_checkin_closed") return "Check-in do cliente encerrado";
     if (rawReason === "category_disqualified") return "Desqualificado";
     if (rawReason === "category_prospect_refused") return "Prospecção recusada";
     if (rawReason === "manual_disable") return "Desativado manualmente";
     if (rawReason === "global_pause") return "Pausado pelo botão geral";
     if (rawReason) return rawReason;
-    if (currentLead.category === "closing") return "Closing (humano assume)";
+    if (currentLead.category === "closing") return "Lead em Fechamento: você assume a conversa";
     return "Motivo indisponível";
   }, [
     currentLead?.bot_disabled,
@@ -655,341 +673,491 @@ function LeadCardDialogBody({
     }
   };
 
+  // ─── Apresentação ───────────────────────────────────────────
 
+  const stage = stageOf(currentLead.category);
+  const companyName = (currentLead.companyName ?? "").trim();
+  const contactName = (currentLead.contactName ?? "").trim();
+  const title = companyName || contactName || "Lead sem nome";
+  const subtitle = companyName ? contactName : "";
+
+  // filtro extra de segurança p/ nunca exibir cancelados nos próximos
+  const now = new Date();
+  const visibleUpcoming = upcomingAppointments.filter(
+    (a) => a.status !== "canceled" && new Date(a.startTime) >= now
+  );
+  // A próxima ação só ganha caixa própria quando não aparece já nos próximos
+  // (por exemplo, se a data já passou): assim os botões dela nunca se perdem.
+  const showNextActionBox =
+    !!nextScheduledAppointment && !visibleUpcoming.some((a) => a.id === nextScheduledAppointment.id);
+  const hasAnyAppointment = upcomingAppointments.length > 0 || pastAppointments.length > 0;
+  const hasRequiredQualif = aiQualFields.some((f) => f.mode === "required");
+
+  const startEditing = () => {
+    setIsEditing(true);
+    bodyRef.current?.scrollTo({ top: 0 });
+  };
+
+  // overflow-clip, e não hidden: a caixa do modal nunca rola (só o corpo), nem com Ctrl+F ou um leitor de ecrã.
   return (
-    <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-      <DialogHeader>
-        <div className="flex items-start justify-between">
-          <div className="space-y-2">
-            <DialogTitle className="text-xl font-semibold text-foreground">
-              {currentLead.companyName || currentLead.contactName}
-            </DialogTitle>
-            <div className="flex items-center gap-2">
-              <Badge className={`${statusColors[currentLead.category]} text-white`}>
-                {statusLabels[currentLead.category]}
-              </Badge>
-              {currentLead.bot_disabled && (
-                <Badge variant="secondary">Agente desativado</Badge>
-              )}
-              <span className="text-xs text-muted-foreground">ID: {currentLead.id}</span>
-            </div>
-          </div>
-          <div className="flex gap-2">
-            {!currentLead.bot_disabled && (
-              <Button variant="outline" size="sm" onClick={() => setShowDisableModal(true)}>
-                Desativar bot
-              </Button>
-            )}
-            <Button variant="destructive" size="sm" onClick={() => void handleDeleteLead()}>
-              Excluir
-            </Button>
-            {!isEditing ? (
-              <Button variant="outline" size="sm" onClick={() => setIsEditing(true)}>
-                Editar
-              </Button>
-            ) : (
-              <>
-                <Button variant="outline" size="sm" onClick={handleCancel}>
-                  Cancelar
-                </Button>
-                <Button size="sm" onClick={handleSave}>
-                  Salvar
-                </Button>
-              </>
-            )}
-          </div>
+    <DialogContent
+      aria-describedby={undefined}
+      className="flex max-h-[90vh] w-[calc(100%-2rem)] max-w-5xl flex-col gap-0 overflow-clip rounded-lg p-0"
+    >
+      <DialogHeader className="space-y-1 border-b border-border px-6 pb-4 pr-12 pt-5 text-left">
+        <DialogTitle className="text-xl font-semibold leading-snug [overflow-wrap:anywhere]">{title}</DialogTitle>
+        {subtitle && <p className="text-sm text-muted-foreground [overflow-wrap:anywhere]">{subtitle}</p>}
+        <div className="flex flex-wrap items-center gap-2 pt-2">
+          <DotChip color={stage.color}>
+            <span className="sr-only">Etapa: </span>
+            {stage.label}
+          </DotChip>
+          {currentLead.collabMonitorInstanceId && currentLead.category !== "monitoring" && (
+            <span
+              title="Lead vindo do WhatsApp monitorado de um colaborador — sem IA respondendo"
+              className="inline-flex items-center rounded-full border border-border px-2.5 py-0.5 text-xs font-medium text-muted-foreground"
+            >
+              Monitorado
+            </span>
+          )}
         </div>
       </DialogHeader>
 
-      <div className="space-y-6">
-        {currentLead.bot_disabled && (
-          <div className="rounded-md border border-warning/30 bg-warning/10 p-4 space-y-2">
-            <div className="flex items-center gap-2 text-warning font-medium">
-              <AlertTriangle className="h-4 w-4" />
-              ⚠️ Bot pausado
+      {/* relative: os textos sr-only ficam presos a esta área que rola, e não à caixa do modal. */}
+      <div ref={bodyRef} className="custom-scrollbar relative min-h-0 flex-1 overflow-y-auto px-6 py-5">
+        {/* Bot: o estado e o botão que o muda */}
+        {currentLead.bot_disabled ? (
+          <div className="flex flex-col gap-3 rounded-lg border border-warning/60 bg-warning/10 p-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex min-w-0 gap-3">
+              <AlertTriangle aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-warning" />
+              <div className="min-w-0 space-y-1 text-sm">
+                <p className="font-semibold">Bot pausado para este lead</p>
+                <p>Motivo: {botPauseReason}</p>
+                {nextMeetingAppointment && (
+                  <p>
+                    Reunião:{" "}
+                    <AppointmentTimeLabel
+                      startTime={nextMeetingAppointment.startTime}
+                      formatStr={APPOINTMENT_TIME_FORMAT}
+                    />
+                  </p>
+                )}
+              </div>
             </div>
-            <p className="text-sm text-foreground">
-              <span className="font-medium">Motivo:</span> {botPauseReason}
-            </p>
-            {nextMeetingAppointment && (
-              <p className="text-sm text-foreground">
-                <span className="font-medium">Data:</span>{" "}
-                <AppointmentTimeLabel
-                  startTime={nextMeetingAppointment.startTime}
-                  formatStr="dd/MM/yyyy HH:mm"
-                />
-              </p>
-            )}
-            <Button size="sm" variant="outline" onClick={() => void handleReactivateBot()}>
+            <Button
+              size="sm"
+              variant="outline"
+              className={cn("shrink-0 self-start sm:self-center", quietButtonClass)}
+              onClick={() => void handleReactivateBot()}
+            >
               Reativar bot
+            </Button>
+          </div>
+        ) : (
+          <div className="flex flex-col gap-3 rounded-lg border border-border p-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex min-w-0 gap-3">
+              <span aria-hidden="true" className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full bg-success" />
+              <div className="min-w-0 space-y-0.5 text-sm">
+                <p className="font-semibold">Bot ativo para este lead</p>
+                <p className="text-muted-foreground">Desative se quiser conversar você mesmo com este lead.</p>
+              </div>
+            </div>
+            <Button
+              size="sm"
+              variant="outline"
+              className={cn("shrink-0 self-start sm:self-center", quietButtonClass)}
+              onClick={() => setShowDisableModal(true)}
+            >
+              Desativar bot
             </Button>
           </div>
         )}
 
-        {/* Informações Básicas */}
-        <div className="space-y-4">
-          <h3 className="text-lg font-medium text-foreground flex items-center gap-2">
-            <Building2 className="h-5 w-5" />
-            Informações Básicas
-          </h3>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="companyName" className="text-sm font-medium">
-                Nome da Empresa
-              </Label>
-              {isEditing ? (
-                <Input
-                  id="companyName"
-                  value={editedLead?.companyName || ""}
-                  onChange={(e) =>
-                    setEditedLead((prev) => (prev ? { ...prev, companyName: e.target.value } : null))
-                  }
-                  placeholder="Nome da empresa"
-                />
-              ) : (
-                <p className="text-sm text-foreground">
-                  {currentLead.companyName || "Não informado"}
-                </p>
-              )}
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="contactName" className="text-sm font-medium">
-                Nome do Contato
-              </Label>
-              {isEditing ? (
-                <Input
-                  id="contactName"
-                  value={editedLead?.contactName || ""}
-                  onChange={(e) =>
-                    setEditedLead((prev) => (prev ? { ...prev, contactName: e.target.value } : null))
-                  }
-                  placeholder="Nome do contato"
-                />
-              ) : (
-                <div className="flex items-center gap-2 text-sm text-foreground">
-                  <User className="h-4 w-4" />
-                  {currentLead.contactName}
-                </div>
-              )}
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="phone" className="text-sm font-medium">
-                Telefone
-              </Label>
-              {isEditing ? (
-                <Input
-                  id="phone"
-                  value={editedLead?.phone || ""}
-                  onChange={(e) =>
-                    setEditedLead((prev) => (prev ? { ...prev, phone: e.target.value } : null))
-                  }
-                  placeholder="Telefone"
-                />
-              ) : (
-                <div className="flex items-center gap-2 text-sm text-foreground">
-                  <Phone className="h-4 w-4" />
-                  {currentLead.phone}
-                </div>
-              )}
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="email" className="text-sm font-medium">
-                Email
-              </Label>
-              {isEditing ? (
-                <Input
-                  id="email"
-                  type="email"
-                  value={editedLead?.email || ""}
-                  onChange={(e) =>
-                    setEditedLead((prev) => (prev ? { ...prev, email: e.target.value } : null))
-                  }
-                  placeholder="Email"
-                />
-              ) : (
-                <div className="flex items-center gap-2 text-sm text-foreground">
-                  <Mail className="h-4 w-4" />
-                  {currentLead.email || "Não informado"}
-                </div>
-              )}
-            </div>
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="origin" className="text-sm font-medium">
-              Direção
-            </Label>
-            {isEditing ? (
-              <Select
-                value={editedLead?.origin || ""}
-                onValueChange={(value) =>
-                  setEditedLead((prev) => (prev ? { ...prev, origin: value } : null))
+        <div className="mt-6 grid gap-8 lg:grid-cols-[minmax(0,1fr)_19rem]">
+          {/* Coluna principal: o que está a acontecer */}
+          <div className="min-w-0 space-y-8">
+            <section className="space-y-4">
+              <SectionTitle
+                title="Agenda"
+                action={
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className={quietButtonClass}
+                    onClick={() => openScheduleDialog()}
+                  >
+                    <Plus />
+                    Novo compromisso
+                  </Button>
                 }
-              >
-                <SelectTrigger id="origin">
-                  <SelectValue placeholder="Quem procurou primeiro?" />
-                </SelectTrigger>
-                <SelectContent>
-                  {editedLead?.origin &&
-                    !LEAD_DIRECTION_OPTIONS.some((option) => option.value === editedLead.origin) && (
-                      <SelectItem value={editedLead.origin} disabled>
-                        {formatLeadOriginLabel(editedLead.origin)} — atual
-                      </SelectItem>
-                    )}
-                  {LEAD_DIRECTION_OPTIONS.map((option) => (
-                    <SelectItem key={option.value} value={option.value}>
-                      {option.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            ) : (
-              <div className="flex items-center gap-2 text-sm text-foreground">
-                <Tag className="h-4 w-4" />
-                {formatLeadOriginLabel(currentLead.origin)}
-              </div>
-            )}
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="acquisition_channel" className="text-sm font-medium">
-              Canal de aquisição
-            </Label>
-            {isEditing ? (
-              <Input
-                id="acquisition_channel"
-                value={editedLead?.acquisition_channel || ""}
-                onChange={(e) =>
-                  setEditedLead((prev) => (prev ? { ...prev, acquisition_channel: e.target.value } : null))
-                }
-                placeholder="Ex: Indicação, Website, Google Ads..."
               />
-            ) : (
-              <div className="flex items-center gap-2 text-sm text-foreground">
-                <Tag className="h-4 w-4" />
-                {currentLead.acquisition_channel || "Não informado"}
-              </div>
-            )}
-          </div>
-        </div>
 
-        <Separator />
-
-        {/* Mensagens e Notas */}
-        <div className="space-y-4">
-          <h3 className="text-lg font-medium text-foreground flex items-center gap-2">
-            <MessageSquare className="h-5 w-5" />
-            Mensagens e Notas
-          </h3>
-
-          <div className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="customMessage" className="text-sm font-medium">
-                Mensagem Personalizada
-              </Label>
-              {isEditing ? (
-                <Textarea
-                  id="customMessage"
-                  value={editedLead?.customMessage || ""}
-                  onChange={(e) =>
-                    setEditedLead((prev) => (prev ? { ...prev, customMessage: e.target.value } : null))
-                  }
-                  placeholder="Mensagem personalizada para este lead..."
-                  rows={3}
-                />
+              {isLoadingAppointments ? (
+                <p className="text-sm text-muted-foreground">Carregando compromissos...</p>
+              ) : appointmentsError ? (
+                <div className="flex flex-col items-start gap-3 text-sm">
+                  <p className="text-destructive">Não foi possível carregar os compromissos.</p>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className={quietButtonClass}
+                    onClick={() => refetchAppointments()}
+                  >
+                    <RefreshCw />
+                    Tentar de novo
+                  </Button>
+                </div>
               ) : (
-                <p className="text-sm text-foreground bg-muted p-3 rounded-md">
-                  {currentLead.customMessage || "Nenhuma mensagem personalizada"}
-                </p>
-              )}
-            </div>
+                <div className="space-y-5">
+                  {showNextActionBox && nextScheduledAppointment && (
+                    <div className="space-y-3 rounded-lg border border-border bg-muted/40 p-4">
+                      <div className="space-y-1 text-sm">
+                        <h4 className="font-semibold">Próxima ação agendada</h4>
+                        <p className="font-medium">
+                          <AppointmentTimeLabel
+                            startTime={nextScheduledAppointment.startTime}
+                            formatStr={APPOINTMENT_TIME_FORMAT}
+                          />
+                        </p>
+                        <p className="text-muted-foreground [overflow-wrap:anywhere]">
+                          {nextScheduledAppointment.title}
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className={quietButtonClass}
+                          onClick={() => handleRescheduleOutcome(nextScheduledAppointment)}
+                        >
+                          Reagendar
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className={destructiveGhostClass}
+                          onClick={() => handleCancelAppointmentAction(nextScheduledAppointment)}
+                        >
+                          Cancelar compromisso
+                        </Button>
+                      </div>
+                    </div>
+                  )}
 
-            {/* Critérios de Qualificação */}
-            {aiQualFields.length > 0 && (
-              <div className="space-y-3 border border-border rounded-lg p-4">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <ClipboardCheck className="h-4 w-4 text-muted-foreground" />
-                    <span className="text-sm font-medium">Critérios de Qualificação</span>
-                    {qualifPendingCount > 0 ? (
-                      <Badge variant="destructive" className="text-xs">
-                        {qualifPendingCount} pendente{qualifPendingCount > 1 ? "s" : ""}
-                      </Badge>
-                    ) : (
-                      <Badge className="text-xs bg-green-600 text-white hover:bg-green-600">Completo</Badge>
-                    )}
-                  </div>
-                  {!isEditingQualif ? (
+                  {visibleUpcoming.length > 0 && (
+                    <div className="space-y-2">
+                      <h4 className="text-sm font-semibold">Próximos</h4>
+                      <ul className="space-y-2">
+                        {visibleUpcoming.map((appointment, index) => {
+                          const outcomeChip = appointment.outcome
+                            ? appointmentOutcomeChips[appointment.outcome]
+                            : null;
+                          return (
+                            <li
+                              key={appointment.id}
+                              className={cn(
+                                "space-y-3 rounded-lg border p-4",
+                                index === 0 ? "border-primary/50" : "border-border"
+                              )}
+                            >
+                              <div className="space-y-1 text-sm">
+                                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                                  <AppointmentTimeLabel
+                                    startTime={appointment.startTime}
+                                    formatStr={APPOINTMENT_TIME_FORMAT}
+                                    className="font-semibold"
+                                  />
+                                  <span className="text-muted-foreground">
+                                    {appointmentTypeLabels[appointment.type]}
+                                  </span>
+                                  {outcomeChip && <DotChip tone={outcomeChip.tone}>{outcomeChip.label}</DotChip>}
+                                </div>
+                                <p className="[overflow-wrap:anywhere]">{appointment.title}</p>
+                                {appointment.description && (
+                                  <p className="whitespace-pre-wrap text-muted-foreground [overflow-wrap:anywhere]">
+                                    {appointment.description}
+                                  </p>
+                                )}
+                              </div>
+                              <div className="flex flex-wrap gap-2">
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  className={quietButtonClass}
+                                  onClick={() => handleRescheduleOutcome(appointment)}
+                                >
+                                  Reagendar
+                                </Button>
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  className={quietButtonClass}
+                                  onClick={() => handleSetOutcome(appointment, "completed")}
+                                >
+                                  Realizado
+                                </Button>
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  className={quietButtonClass}
+                                  onClick={() => handleSetOutcome(appointment, "no_show")}
+                                >
+                                  Não compareceu
+                                </Button>
+                                <Button
+                                  size="sm"
+                                  variant="ghost"
+                                  className={destructiveGhostClass}
+                                  onClick={() => handleCancelAppointmentAction(appointment)}
+                                >
+                                  Cancelar compromisso
+                                </Button>
+                              </div>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </div>
+                  )}
+
+                  {pastAppointments.length > 0 && (
+                    <div className="space-y-2">
+                      <h4 className="text-sm font-semibold">Anteriores</h4>
+                      <ul className="space-y-2">
+                        {pastAppointments.map((appointment) => {
+                          // normaliza status para as chaves aceitas nos mapas de UI
+                          const statusStr = String(appointment.status);
+                          const normalized = (statusStr === "scheduled" ? "pending" : statusStr) as keyof typeof pastStatusChips;
+                          const chip = appointment.outcome
+                            ? appointmentOutcomeChips[appointment.outcome]
+                            : pastStatusChips[normalized];
+
+                          return (
+                            <li key={appointment.id} className="space-y-3 rounded-lg bg-muted/40 p-4">
+                              <div className="space-y-1 text-sm">
+                                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                                  <AppointmentTimeLabel
+                                    startTime={appointment.startTime}
+                                    formatStr={APPOINTMENT_TIME_FORMAT}
+                                    className="font-medium"
+                                  />
+                                  <span className="text-muted-foreground">
+                                    {appointmentTypeLabels[appointment.type]}
+                                  </span>
+                                  {chip && <DotChip tone={chip.tone}>{chip.label}</DotChip>}
+                                </div>
+                                <p className="[overflow-wrap:anywhere]">{appointment.title}</p>
+                                {appointment.description && (
+                                  <p className="whitespace-pre-wrap text-muted-foreground [overflow-wrap:anywhere]">
+                                    {appointment.description}
+                                  </p>
+                                )}
+                              </div>
+                              {!appointment.outcome && (
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <span className="text-sm text-muted-foreground">Como foi?</span>
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    className={quietButtonClass}
+                                    onClick={() => handleSetOutcome(appointment, "completed")}
+                                  >
+                                    Realizado
+                                  </Button>
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    className={quietButtonClass}
+                                    onClick={() => handleSetOutcome(appointment, "no_show")}
+                                  >
+                                    Não compareceu
+                                  </Button>
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    className={quietButtonClass}
+                                    onClick={() => handleRescheduleOutcome(appointment)}
+                                  >
+                                    Reagendar
+                                  </Button>
+                                </div>
+                              )}
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </div>
+                  )}
+
+                  {!hasAnyAppointment && !showNextActionBox && (
+                    <p className="text-sm text-muted-foreground">Nenhum compromisso marcado.</p>
+                  )}
+                </div>
+              )}
+            </section>
+
+            {currentLead.followup_contract && (
+              <section className="space-y-4">
+                <SectionTitle
+                  title="Follow-up"
+                  action={
                     <Button
+                      variant="ghost"
                       size="sm"
-                      variant="outline"
-                      onClick={() => { setIsEditingQualif(true); setEditingQualif({ ...qualifFields }); }}
+                      className={quietButtonClass}
+                      onClick={() => navigate(`/follow-ups?leadId=${currentLead.id}`)}
                     >
-                      Editar
+                      Ver em Follow-ups
                     </Button>
-                  ) : (
-                    <div className="flex gap-2">
-                      <Button size="sm" variant="outline" onClick={() => setIsEditingQualif(false)}>
+                  }
+                />
+
+                <FollowUpContractSummary
+                  contract={currentLead.followup_contract as FollowUpContract}
+                  timeZone={businessTimezone}
+                />
+
+                {messagesData?.messages && messagesData.messages.length > 0 && (
+                  <div className="space-y-2">
+                    <h4 className="text-sm font-semibold">Últimas mensagens</h4>
+                    <ol className="custom-scrollbar max-h-56 space-y-2 overflow-y-auto pr-1">
+                      {messagesData.messages.slice(-5).reverse().map((msg) => (
+                        <li key={msg.id} className="space-y-0.5 rounded-md bg-muted/40 px-3 py-2 text-sm">
+                          <p className="flex flex-wrap items-baseline gap-x-2 text-xs">
+                            <span className="font-semibold text-foreground">
+                              {msg.model === "inbound" ? "Lead" : "Enviada"}
+                            </span>
+                            <span className="text-muted-foreground">
+                              {capitalize(
+                                formatAppointmentLabel(parseUtcTimestamp(msg.createdAt), businessTimezone)
+                              )}
+                            </span>
+                            {msg.channel !== "whatsapp" && (
+                              <span className="text-muted-foreground">
+                                {MESSAGE_CHANNEL_LABELS[msg.channel] ?? msg.channel}
+                              </span>
+                            )}
+                          </p>
+                          <p className="line-clamp-2 text-foreground/90 [overflow-wrap:anywhere]">{msg.body}</p>
+                        </li>
+                      ))}
+                    </ol>
+                  </div>
+                )}
+              </section>
+            )}
+
+            {aiQualFields.length > 0 && (
+              <section className="space-y-4">
+                <SectionTitle
+                  title="Critérios de qualificação"
+                  description={
+                    hasRequiredQualif
+                      ? "O bot preenche estas respostas durante a conversa. Os campos com * são obrigatórios para avançar o lead no Kanban."
+                      : "O bot preenche estas respostas durante a conversa."
+                  }
+                  action={
+                    <>
+                      {qualifPendingCount > 0 ? (
+                        <DotChip tone="warning">
+                          {qualifPendingCount} pendente{qualifPendingCount > 1 ? "s" : ""}
+                        </DotChip>
+                      ) : (
+                        <DotChip tone="success">Completo</DotChip>
+                      )}
+                      {!isEditingQualif && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className={quietButtonClass}
+                          onClick={() => { setIsEditingQualif(true); setEditingQualif({ ...qualifFields }); }}
+                        >
+                          {qualifPendingCount > 0 ? "Preencher" : "Editar"}
+                        </Button>
+                      )}
+                    </>
+                  }
+                />
+
+                {isEditingQualif ? (
+                  <div className="space-y-4">
+                    <div className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
+                      {aiQualFields.map((field) => (
+                        <div key={field.key} className="min-w-0 space-y-1.5">
+                          <Label htmlFor={`qualif-${field.key}`} className="text-xs font-normal text-muted-foreground">
+                            {field.label}
+                            {field.mode === "required" && <span className="ml-0.5 text-destructive">*</span>}
+                          </Label>
+                          <Input
+                            id={`qualif-${field.key}`}
+                            value={editingQualif[field.key] ?? ""}
+                            onChange={e => setEditingQualif(prev => ({ ...prev, [field.key]: e.target.value }))}
+                            placeholder={field.question ?? `Preencher ${field.label.toLowerCase()}...`}
+                            className="h-9 text-sm"
+                          />
+                        </div>
+                      ))}
+                    </div>
+                    <div className="flex flex-wrap justify-end gap-2">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className={quietButtonClass}
+                        onClick={() => setIsEditingQualif(false)}
+                      >
                         Cancelar
                       </Button>
                       <Button size="sm" onClick={() => void handleSaveQualification()}>
-                        Salvar
+                        Salvar critérios
                       </Button>
                     </div>
-                  )}
-                </div>
-                <div className="space-y-3">
-                  {aiQualFields.map(field => (
-                    <div key={field.key}>
-                      <p className="text-xs text-muted-foreground mb-1">
-                        {field.label}
-                        {field.mode === "required" && <span className="text-destructive ml-1">*</span>}
-                      </p>
-                      {isEditingQualif ? (
-                        <Input
-                          value={editingQualif[field.key] ?? ""}
-                          onChange={e => setEditingQualif(prev => ({ ...prev, [field.key]: e.target.value }))}
-                          placeholder={field.question ?? `Preencher ${field.label.toLowerCase()}...`}
-                          className="h-8 text-sm"
-                        />
-                      ) : (
-                        <p className="text-sm">
+                  </div>
+                ) : (
+                  <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
+                    {aiQualFields.map((field) => (
+                      <div key={field.key} className="min-w-0">
+                        <dt className="text-xs text-muted-foreground">
+                          {field.label}
+                          {field.mode === "required" && (
+                            <>
+                              <span aria-hidden="true" className="ml-0.5 text-destructive">*</span>
+                              <span className="sr-only"> (obrigatório)</span>
+                            </>
+                          )}
+                        </dt>
+                        <dd className="mt-0.5 [overflow-wrap:anywhere]">
                           {qualifFields[field.key]?.trim()
                             ? qualifFields[field.key]
-                            : <span className="text-muted-foreground italic">Não preenchido</span>}
-                        </p>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </div>
+                            : <EmptyValue>Não preenchido</EmptyValue>}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
+              </section>
             )}
 
-            {/* Registrar interação passada (backfill manual) */}
+            {/* Registrar conversa anterior (backfill manual) */}
             {hasExistingMessages === false && (
-              <div className="space-y-3 border border-border rounded-lg p-4">
-                <div className="flex items-center gap-2">
-                  <MessageSquare className="h-4 w-4 text-muted-foreground" />
-                  <span className="text-sm font-medium">Registrar interação passada</span>
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  Se este lead já trocou mensagens com você antes de o agente ser ativado, registre aqui para dar contexto à IA e evitar uma saudação inicial desnecessária.
-                </p>
-                <div className="space-y-3">
+              <section className="space-y-4">
+                <SectionTitle
+                  title="Registrar conversa anterior"
+                  description="Se este lead já trocou mensagens com você antes de o bot ser ativado, registre a conversa aqui. Assim o bot tem o contexto e não começa com uma saudação desnecessária."
+                />
+                <ol className="space-y-3">
                   {backfillTurns.map((turn, index) => (
-                    <div key={index} className="flex gap-2 items-start">
+                    <li key={index} className="flex items-start gap-2">
                       <Select
                         value={turn.sender}
                         onValueChange={(value) => updateBackfillTurn(index, { sender: value as "lead" | "me" })}
                       >
-                        <SelectTrigger className="w-24 bg-input border-border shrink-0">
+                        <SelectTrigger
+                          className="w-24 shrink-0 border-border bg-input"
+                          aria-label={`Quem enviou a mensagem ${index + 1}`}
+                        >
                           <SelectValue />
                         </SelectTrigger>
-                        <SelectContent className="bg-popover border-border">
+                        <SelectContent className="border-border bg-popover">
                           <SelectItem value="lead">Lead</SelectItem>
                           <SelectItem value="me">Eu</SelectItem>
                         </SelectContent>
@@ -998,400 +1166,259 @@ function LeadCardDialogBody({
                         value={turn.body}
                         onChange={(e) => updateBackfillTurn(index, { body: e.target.value })}
                         placeholder="Texto da mensagem..."
+                        aria-label={`Texto da mensagem ${index + 1}`}
                         rows={2}
-                        className="flex-1"
+                        className="min-w-0 flex-1"
                       />
                       {backfillTurns.length > 1 && (
                         <Button
                           variant="ghost"
-                          size="sm"
+                          size="icon"
+                          className={cn("shrink-0", quietButtonClass)}
                           onClick={() => removeBackfillTurn(index)}
+                          aria-label={`Remover a mensagem ${index + 1}`}
+                          title="Remover mensagem"
                         >
-                          Remover
+                          <Trash2 />
                         </Button>
                       )}
-                    </div>
+                    </li>
                   ))}
-                </div>
-                <div className="flex gap-2">
-                  <Button variant="outline" size="sm" onClick={addBackfillTurn}>
-                    <Plus className="h-3 w-3 mr-2" />
-                    Adicionar turno
+                </ol>
+                <div className="flex flex-wrap gap-2">
+                  <Button variant="outline" size="sm" className={quietButtonClass} onClick={addBackfillTurn}>
+                    <Plus />
+                    Adicionar mensagem
                   </Button>
                   <Button size="sm" onClick={() => void handleSaveBackfill()} disabled={isSavingBackfill}>
-                    {isSavingBackfill ? "Salvando..." : "Salvar"}
+                    {isSavingBackfill ? "Salvando..." : "Salvar conversa"}
                   </Button>
                 </div>
-              </div>
+              </section>
             )}
+          </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="observations" className="text-sm font-medium">
-                Comentários/Notas
-              </Label>
-              {isEditing ? (
-                <Textarea
-                  id="observations"
-                  value={editedLead?.observations || ""}
-                  onChange={(e) =>
-                    setEditedLead((prev) => (prev ? { ...prev, observations: e.target.value } : null))
-                  }
-                  placeholder="Comentários e observações internas..."
-                  rows={3}
-                />
-              ) : (
-                <p className="text-sm text-foreground bg-muted p-3 rounded-md whitespace-pre-wrap">
-                  {currentLead.observations || "Nenhuma observação"}
-                </p>
+          {/* Ficha do lead: tudo o que "Editar dados" altera */}
+          <aside className={cn("min-w-0", isEditing && "order-first lg:order-none")}>
+            <div
+              className={cn(
+                "space-y-6 rounded-lg border bg-muted/30 p-4 text-sm",
+                isEditing ? "border-primary/60" : "border-border"
               )}
-            </div>
-          </div>
-        </div>
+            >
+              <h3 className="text-base font-semibold leading-tight">Dados do lead</h3>
 
-        <Separator />
-
-        {/* Datas e Ações */}
-        <div className="space-y-4">
-          <h3 className="text-lg font-medium text-foreground flex items-center gap-2">
-            <Clock className="h-5 w-5" />
-            Cronologia e Ações
-          </h3>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label className="text-sm font-medium">Data de Criação</Label>
-              <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                <Calendar className="h-4 w-4" />
-                {formatDate(currentLead.createdAt)}
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <Label className="text-sm font-medium">Última Interação</Label>
-              <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                <Calendar className="h-4 w-4" />
-                {formatDate(currentLead.lastMovement)}
-              </div>
-            </div>
-          </div>
-
-          <div className="space-y-2">
-            <Label className="text-sm font-medium">Próxima Ação Agendada</Label>
-            <div className="bg-muted p-3 rounded-md space-y-2">
-              {nextScheduledAppointment ? (
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2 text-sm font-medium text-foreground">
-                    <Calendar className="h-4 w-4" />
-                    <AppointmentTimeLabel
-                      startTime={nextScheduledAppointment.startTime}
-                      formatStr="dd/MM/yyyy HH:mm"
-                    />
+              <div className="space-y-3">
+                <h4 className="font-semibold">Contato</h4>
+                {isEditing ? (
+                  <div className="space-y-3">
+                    <div className="space-y-1.5">
+                      <Label htmlFor="contactName">Nome</Label>
+                      <Input
+                        id="contactName"
+                        value={editedLead?.contactName || ""}
+                        onChange={(e) =>
+                          setEditedLead((prev) => (prev ? { ...prev, contactName: e.target.value } : null))
+                        }
+                        placeholder="Nome do contato"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="companyName">Empresa</Label>
+                      <Input
+                        id="companyName"
+                        value={editedLead?.companyName || ""}
+                        onChange={(e) =>
+                          setEditedLead((prev) => (prev ? { ...prev, companyName: e.target.value } : null))
+                        }
+                        placeholder="Nome da empresa"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="phone">Telefone</Label>
+                      <Input
+                        id="phone"
+                        value={editedLead?.phone || ""}
+                        onChange={(e) =>
+                          setEditedLead((prev) => (prev ? { ...prev, phone: e.target.value } : null))
+                        }
+                        placeholder="Telefone"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="email">E-mail</Label>
+                      <Input
+                        id="email"
+                        type="email"
+                        value={editedLead?.email || ""}
+                        onChange={(e) =>
+                          setEditedLead((prev) => (prev ? { ...prev, email: e.target.value } : null))
+                        }
+                        placeholder="E-mail"
+                      />
+                    </div>
                   </div>
-                  <p className="text-sm text-muted-foreground">
-                    {nextScheduledAppointment.title}
-                  </p>
-                </div>
-              ) : (
-                <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <Plus className="h-4 w-4" />
-                  Nenhuma ação agendada
-                </div>
-              )}
+                ) : (
+                  <dl className="space-y-2.5">
+                    <ViewField label="Nome">{contactName || <EmptyValue />}</ViewField>
+                    <ViewField label="Empresa">{companyName || <EmptyValue />}</ViewField>
+                    <ViewField label="Telefone">
+                      {currentLead.phone ? (
+                        <span className="tabular-nums">{formatPhone(currentLead.phone)}</span>
+                      ) : (
+                        <EmptyValue />
+                      )}
+                    </ViewField>
+                    <ViewField label="E-mail">{currentLead.email || <EmptyValue />}</ViewField>
+                  </dl>
+                )}
+              </div>
 
-              <div className="flex flex-wrap gap-2">
-                <Button variant="outline" size="sm" onClick={() => openScheduleDialog()}>
-                  <Plus className="h-3 w-3 mr-2" />
-                  Agendar follow-up
-                </Button>
+              <div className="space-y-3">
+                <h4 className="font-semibold">Origem</h4>
+                {isEditing ? (
+                  <div className="space-y-3">
+                    <div className="space-y-1.5">
+                      <Label htmlFor="origin">Direção</Label>
+                      <Select
+                        value={editedLead?.origin || ""}
+                        onValueChange={(value) =>
+                          setEditedLead((prev) => (prev ? { ...prev, origin: value } : null))
+                        }
+                      >
+                        <SelectTrigger id="origin">
+                          <SelectValue placeholder="Quem procurou primeiro?" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {editedLead?.origin &&
+                            !LEAD_DIRECTION_OPTIONS.some((option) => option.value === editedLead.origin) && (
+                              <SelectItem value={editedLead.origin} disabled>
+                                {formatLeadOriginLabel(editedLead.origin)} — atual
+                              </SelectItem>
+                            )}
+                          {LEAD_DIRECTION_OPTIONS.map((option) => (
+                            <SelectItem key={option.value} value={option.value}>
+                              {option.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="acquisition_channel">Canal de aquisição</Label>
+                      <Input
+                        id="acquisition_channel"
+                        value={editedLead?.acquisition_channel || ""}
+                        onChange={(e) =>
+                          setEditedLead((prev) => (prev ? { ...prev, acquisition_channel: e.target.value } : null))
+                        }
+                        placeholder="Ex: Indicação, Website, Google Ads..."
+                      />
+                    </div>
+                  </div>
+                ) : (
+                  <dl className="space-y-2.5">
+                    <ViewField label="Direção">{formatLeadOriginLabel(currentLead.origin)}</ViewField>
+                    <ViewField label="Canal de aquisição">
+                      {currentLead.acquisition_channel || <EmptyValue />}
+                    </ViewField>
+                  </dl>
+                )}
+              </div>
 
-                {nextScheduledAppointment && (
+              <div className="space-y-2">
+                {isEditing ? (
                   <>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => handleRescheduleOutcome(nextScheduledAppointment)}
-                    >
-                      Reagendar
-                    </Button>
-
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="text-destructive hover:text-destructive"
-                      onClick={() => handleCancelAppointmentAction(nextScheduledAppointment)}
-                    >
-                      Cancelar
-                    </Button>
+                    <Label htmlFor="observations" className="font-semibold">Observações</Label>
+                    <Textarea
+                      id="observations"
+                      value={editedLead?.observations || ""}
+                      onChange={(e) =>
+                        setEditedLead((prev) => (prev ? { ...prev, observations: e.target.value } : null))
+                      }
+                      placeholder="Comentários e observações internas..."
+                      rows={4}
+                    />
+                  </>
+                ) : (
+                  <>
+                    <h4 className="font-semibold">Observações</h4>
+                    {currentLead.observations ? (
+                      <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{currentLead.observations}</p>
+                    ) : (
+                      <EmptyValue>Nenhuma observação</EmptyValue>
+                    )}
                   </>
                 )}
               </div>
+
+              <div className="space-y-2">
+                {isEditing ? (
+                  <>
+                    <Label htmlFor="customMessage" className="font-semibold">Mensagem personalizada</Label>
+                    <Textarea
+                      id="customMessage"
+                      value={editedLead?.customMessage || ""}
+                      onChange={(e) =>
+                        setEditedLead((prev) => (prev ? { ...prev, customMessage: e.target.value } : null))
+                      }
+                      placeholder="Mensagem personalizada para este lead..."
+                      rows={3}
+                    />
+                    <p className="text-xs text-muted-foreground">Usada na prospecção por WhatsApp.</p>
+                  </>
+                ) : (
+                  <>
+                    <h4 className="font-semibold">Mensagem personalizada</h4>
+                    {currentLead.customMessage ? (
+                      <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{currentLead.customMessage}</p>
+                    ) : (
+                      <EmptyValue>Nenhuma</EmptyValue>
+                    )}
+                    <p className="text-xs text-muted-foreground">Usada na prospecção por WhatsApp.</p>
+                  </>
+                )}
+              </div>
+
+              <div className="space-y-3 border-t border-border pt-4">
+                <h4 className="font-semibold">Registro</h4>
+                <dl className="space-y-2.5">
+                  <ViewField label="Criado em">{formatDate(currentLead.createdAt)}</ViewField>
+                  <ViewField label="Última atualização">{formatLastUpdate(currentLead.lastMovement)}</ViewField>
+                  <ViewField label="ID do lead">
+                    <span className="tabular-nums">{currentLead.id}</span>
+                  </ViewField>
+                </dl>
+              </div>
             </div>
-          </div>
+          </aside>
         </div>
+      </div>
 
-        <Separator />
-
-        {/* Compromissos */}
-        <div className="space-y-4">
-          <div className="flex items-center justify-between">
-            <h3 className="text-lg font-medium text-foreground flex items-center gap-2">
-              <Calendar className="h-5 w-5" />
-              Compromissos
-            </h3>
-            <div className="flex items-center gap-2">
-              {appointmentsError && (
-                <Button variant="outline" size="sm" onClick={() => refetchAppointments()}>
-                  <RefreshCw className="h-4 w-4 mr-1" />
-                  Recarregar
-                </Button>
-              )}
-              <Button variant="outline" size="sm" onClick={() => openScheduleDialog()}>
-                <Plus className="h-4 w-4 mr-2" />
-                Novo
-              </Button>
-            </div>
-          </div>
-
-          {isLoadingAppointments ? (
-            <p className="text-sm text-muted-foreground">Carregando compromissos...</p>
-          ) : appointmentsError ? (
-            <p className="text-sm text-destructive">Não foi possível carregar os compromissos.</p>
+      {/* Ações do lead: excluir longe de salvar; editar e salvar sempre à vista */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-6 py-3">
+        <Button variant="ghost" size="sm" className={destructiveGhostClass} onClick={() => void handleDeleteLead()}>
+          <Trash2 />
+          Excluir lead
+        </Button>
+        <div className="ml-auto flex flex-wrap justify-end gap-2">
+          {!isEditing ? (
+            <Button variant="outline" size="sm" className={quietButtonClass} onClick={startEditing}>
+              <Pencil />
+              Editar dados
+            </Button>
           ) : (
             <>
-              {/* Próximos */}
-              {(() => {
-                const now = new Date();
-
-                // filtro extra de segurança p/ nunca exibir cancelados aqui
-                const visibleUpcoming = upcomingAppointments.filter(
-                  (a) => a.status !== "canceled" && new Date(a.startTime) >= now
-                );
-
-                if (visibleUpcoming.length === 0) return null;
-
-                return (
-                  <div className="space-y-2">
-                    <h4 className="text-sm font-semibold text-foreground">Próximos</h4>
-                    <div className="space-y-2">
-                      {visibleUpcoming.map((appointment) => {
-                        return (
-                          <div
-                            key={appointment.id}
-                            className="border border-border rounded-md p-3 space-y-2 bg-background/80"
-                          >
-                            <div className="flex items-center justify-between">
-                              <div className="flex items-center gap-2">
-                                <Badge className={appointmentTypeClasses[appointment.type]}>
-                                  {appointmentTypeLabels[appointment.type]}
-                                </Badge>
-                                <Badge className={appointmentStatusClasses[appointment.status]}>
-                                  {appointmentStatusLabels[appointment.status]}
-                                </Badge>
-                                {appointment.outcome && (
-                                  <Badge className={appointmentOutcomeClasses[appointment.outcome]}>
-                                    {appointmentOutcomeLabels[appointment.outcome]}
-                                  </Badge>
-                                )}
-                              </div>
-                              <span className="text-xs text-muted-foreground">
-                                <AppointmentTimeLabel
-                                  startTime={appointment.startTime}
-                                  formatStr="dd/MM/yyyy HH:mm"
-                                />
-                              </span>
-                            </div>
-                            <div className="space-y-1">
-                              <p className="text-sm font-medium text-foreground">
-                                {appointment.title}
-                              </p>
-                              {appointment.description && (
-                                <p className="text-xs text-muted-foreground">
-                                  {appointment.description}
-                                </p>
-                              )}
-                            </div>
-                            <div className="flex flex-wrap gap-2">
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                onClick={() => handleRescheduleOutcome(appointment)}
-                              >
-                                Reagendar
-                              </Button>
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                onClick={() => handleSetOutcome(appointment, "completed")}
-                              >
-                                Concluir
-                              </Button>
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                onClick={() => handleSetOutcome(appointment, "no_show")}
-                              >
-                                No-show
-                              </Button>
-                              <Button
-                                size="sm"
-                                variant="ghost"
-                                className="text-destructive hover:text-destructive"
-                                onClick={() => handleCancelAppointmentAction(appointment)}
-                              >
-                                Cancelar
-                              </Button>
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                );
-              })()}
-
-              {/* Histórico */}
-              {pastAppointments.length > 0 && (
-                <div className="space-y-2">
-                  <h4 className="text-sm font-semibold text-foreground">Histórico</h4>
-                  <div className="space-y-2">
-                    {pastAppointments.map((appointment) => {
-                      // normaliza status para as chaves aceitas nos mapas de UI
-                      type UiStatus = keyof typeof appointmentStatusClasses; // "pending" | "completed" | "canceled"
-                      const statusStr = String(appointment.status);
-                      const normalized: UiStatus =
-                        (statusStr === "scheduled" ? "pending" : statusStr) as UiStatus;
-
-                      return (
-                        <div
-                          key={appointment.id}
-                          className="border border-border rounded-md p-3 space-y-1 bg-muted/40"
-                        >
-                          <div className="flex items-center justify-between">
-                            <div className="flex items-center gap-2">
-                              <Badge className={appointmentTypeClasses[appointment.type]}>
-                                {appointmentTypeLabels[appointment.type]}
-                              </Badge>
-                              <Badge className={appointmentStatusClasses[normalized]}>
-                                {appointmentStatusLabels[normalized]}
-                              </Badge>
-                              {appointment.outcome && (
-                                <Badge className={appointmentOutcomeClasses[appointment.outcome]}>
-                                  {appointmentOutcomeLabels[appointment.outcome]}
-                                </Badge>
-                              )}
-                            </div>
-                            <span className="text-xs text-muted-foreground">
-                              <AppointmentTimeLabel
-                                startTime={appointment.startTime}
-                                formatStr="dd/MM/yyyy HH:mm"
-                              />
-                            </span>
-                          </div>
-                          <p className="text-sm text-foreground font-medium">
-                            {appointment.title}
-                          </p>
-                          {appointment.description && (
-                            <p className="text-xs text-muted-foreground">
-                              {appointment.description}
-                            </p>
-                          )}
-                          {!appointment.outcome && (
-                            <div className="flex flex-wrap items-center gap-2">
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                onClick={() => handleSetOutcome(appointment, "completed")}
-                              >
-                                Concluir
-                              </Button>
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                onClick={() => handleSetOutcome(appointment, "no_show")}
-                              >
-                                No-show
-                              </Button>
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                onClick={() => handleRescheduleOutcome(appointment)}
-                              >
-                                Reagendar
-                              </Button>
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-
-
-
-              {upcomingAppointments.length === 0 && pastAppointments.length === 0 && (
-                <p className="text-sm text-muted-foreground">Nenhum compromisso registrado.</p>
-              )}
+              <Button variant="outline" size="sm" className={quietButtonClass} onClick={handleCancel}>
+                Cancelar
+              </Button>
+              <Button size="sm" onClick={handleSave}>
+                Salvar alterações
+              </Button>
             </>
           )}
         </div>
       </div>
-
-      {/* ---- Histórico de Follow-up ---- */}
-      {currentLead.followup_contract && (
-        <div className="space-y-3 pt-2">
-          <Separator />
-          <div className="flex items-center justify-between">
-            <h3 className="font-semibold text-foreground flex items-center gap-2 text-sm">
-              <Zap className="w-4 h-4 text-amber-400" />
-              Histórico de Follow-up
-            </h3>
-            <Button
-              variant="ghost"
-              size="sm"
-              className="h-7 text-xs gap-1 text-muted-foreground hover:text-foreground"
-              onClick={() => navigate(`/follow-ups?leadId=${currentLead.id}`)}
-            >
-              Ver em Follow-ups
-              <ExternalLink className="w-3 h-3" />
-            </Button>
-          </div>
-
-          {/* Resumo do contrato */}
-          <FollowUpContractSummary contract={currentLead.followup_contract as FollowUpContract} />
-
-          {/* Linha do tempo de mensagens */}
-          {messagesData?.messages && messagesData.messages.length > 0 && (
-            <div className="space-y-1.5">
-              <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                Mensagens recentes
-              </p>
-              <div className="space-y-1.5 max-h-48 overflow-y-auto custom-scrollbar pr-1">
-                {messagesData.messages.slice(-5).reverse().map((msg) => (
-                  <div
-                    key={msg.id}
-                    className="text-xs rounded-md bg-muted/40 border border-border px-3 py-2 space-y-0.5"
-                  >
-                    <div className="flex items-center gap-2 text-muted-foreground">
-                      <span className="capitalize font-medium">{msg.channel}</span>
-                      <span>·</span>
-                      <span>
-                        {new Intl.DateTimeFormat("pt-PT", {
-                          day: "2-digit",
-                          month: "2-digit",
-                          hour: "2-digit",
-                          minute: "2-digit",
-                        }).format(new Date(msg.createdAt))}
-                      </span>
-                    </div>
-                    <p className="text-foreground/80 line-clamp-2">{msg.body}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
-      )}
 
       {isScheduleDialogOpen && (
         <ScheduleAppointmentDialog
@@ -1407,33 +1434,35 @@ function LeadCardDialogBody({
       <AlertDialog open={showDisableModal} onOpenChange={setShowDisableModal}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Desativar bot para este lead?</AlertDialogTitle>
+            <AlertDialogTitle>Desativar o bot para este lead?</AlertDialogTitle>
             <AlertDialogDescription asChild>
               <div className="space-y-3">
                 <p>
-                  Ao desativar, o agente deixará de responder a este lead. Ao reativar, o agente
-                  provavelmente <strong>não terá contexto suficiente</strong> para retomar a venda
-                  de onde parou.
+                  Ao desativar, o bot deixa de responder a este lead. Se voltar a ativá-lo depois, o bot
+                  provavelmente <strong>não terá contexto suficiente</strong> para retomar a venda de onde
+                  parou.
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  Recomendamos reativar apenas em situações de follow-up, fornecendo contexto claro
-                  sobre onde a conversa parou.
+                  Recomendamos reativar apenas em situações de follow-up, com contexto claro sobre onde a
+                  conversa parou.
                 </p>
-                <label className="flex items-center gap-2 cursor-pointer pt-1">
-                  <input
-                    type="checkbox"
+                <div className="flex items-start gap-2 pt-1 text-left">
+                  <Checkbox
+                    className="mt-0.5"
+                    id="lead-disable-bot-aware"
                     checked={disableAware}
-                    onChange={(e) => setDisableAware(e.target.checked)}
+                    onCheckedChange={(checked) => setDisableAware(checked === true)}
                   />
-                  <span className="text-sm">
-                    Estou ciente que o agente pode perder o contexto ao reativar
-                  </span>
-                </label>
+                  <label htmlFor="lead-disable-bot-aware" className="cursor-pointer text-sm text-foreground">
+                    Estou ciente de que o bot pode perder o contexto ao ser reativado
+                  </label>
+                </div>
               </div>
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel
+              className={quietButtonClass}
               onClick={() => {
                 setShowDisableModal(false);
                 setDisableAware(false);
@@ -1445,7 +1474,7 @@ function LeadCardDialogBody({
               disabled={!disableAware}
               onClick={() => void handleDisableBot()}
             >
-              Desativar
+              Desativar bot
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -1454,33 +1483,34 @@ function LeadCardDialogBody({
       <AlertDialog open={showReactivateWarningModal} onOpenChange={setShowReactivateWarningModal}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Reativar bot para este lead?</AlertDialogTitle>
+            <AlertDialogTitle>Reativar o bot para este lead?</AlertDialogTitle>
             <AlertDialogDescription asChild>
               <div className="space-y-3">
                 <p>
-                  Você está reativando o bot após uma <strong>pausa manual</strong>. O agente
-                  provavelmente não tem contexto suficiente para retomar a venda de onde parou.
+                  Você está reativando o bot depois de uma <strong>pausa manual</strong>. O bot provavelmente
+                  não tem contexto suficiente para retomar a venda de onde parou.
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  Recomendamos reativar apenas para follow-up. Antes de reativar, forneça contexto
-                  no campo de instruções do follow-up sobre onde a venda parou e o que o agente
-                  deve fazer.
+                  Recomendamos reativar apenas para follow-up. Antes de reativar, explique nas instruções do
+                  follow-up onde a venda parou e o que o bot deve fazer.
                 </p>
-                <label className="flex items-center gap-2 cursor-pointer pt-1">
-                  <input
-                    type="checkbox"
+                <div className="flex items-start gap-2 pt-1 text-left">
+                  <Checkbox
+                    className="mt-0.5"
+                    id="lead-reactivate-bot-aware"
                     checked={reactivateAware}
-                    onChange={(e) => setReactivateAware(e.target.checked)}
+                    onCheckedChange={(checked) => setReactivateAware(checked === true)}
                   />
-                  <span className="text-sm">
-                    Estou ciente que o agente pode não ter contexto da conversa anterior
-                  </span>
-                </label>
+                  <label htmlFor="lead-reactivate-bot-aware" className="cursor-pointer text-sm text-foreground">
+                    Estou ciente de que o bot pode não ter o contexto da conversa anterior
+                  </label>
+                </div>
               </div>
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel
+              className={quietButtonClass}
               onClick={() => {
                 setShowReactivateWarningModal(false);
                 setReactivateAware(false);
