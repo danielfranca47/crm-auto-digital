@@ -101,7 +101,7 @@ Notas de implementação:
 
 | # | Commit | O que foi implementado |
 |---|---|---|
-| 1 | `pendente` | feat: modal do lead claro e objetivo |
+| 1 | `4b7de2e4` | feat: modal do lead claro e objetivo |
 
 ### Relatório da Fase 1 — o que mudou na prática
 
