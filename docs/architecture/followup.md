@@ -426,10 +426,12 @@ Cada lead cai numa **situação**, que decide o grupo, a frase e a ação da lin
 
 **Arquivo:** `frontend-crm/src/components/LeadCardDialog.tsx`
 
-Secção Critérios de Qualificação — carrega campos do AI Profile e valores já capturados pelo agente:
-- Badge **"X pendentes"** / **"Completo"**
-- Edição inline com Salvar próprio
+Secção "Critérios de qualificação", na coluna principal do modal — carrega campos do AI Profile e valores já capturados pelo agente:
+- Selo **"N pendentes"** / **"Completo"** ao lado do título
+- Botão **"Preencher"** quando há obrigatórios em falta (senão "Editar"); edição inline com "Salvar critérios" próprio
 - O operador pode preencher campos em falta directamente no card, antes de iniciar o follow-up
+
+O mesmo modal tem a secção **Follow-up** quando o lead tem `followup_contract`: estado (Ativo, Pausado, Pausado por você, Só registrado, Encerrado), variante, "X de Y mensagens enviadas", "Última enviada", "Próxima" (só se ativo), motivo da parada e as últimas 5 mensagens com o autor (Lead ou Enviada). As horas usam `parseUtcTimestamp` + `formatAppointmentLabel` no fuso do negócio, como a página Follow-ups; "Ver em Follow-ups" abre `/follow-ups?leadId=<id>`.
 
 O guardrail está no backend em ambos os pontos de entrada (`start-followup` e Kanban drag). Se a qualificação estiver incompleta, o `LeadsContext` exibe toast actionable apontando para esta secção.
 

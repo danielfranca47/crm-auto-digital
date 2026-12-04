@@ -74,10 +74,11 @@ cronológica. Cada turno também grava uma linha em `prospection_logs`
 `route_to="recepcao"` no primeiro turno real do lead.
 
 **UI:** `frontend-crm/src/components/LeadCardDialog.tsx`, secção "Registrar
-interação passada" dentro de "Mensagens e Notas" — visível apenas quando o
+conversa anterior", a última da coluna principal do modal — visível apenas quando o
 lead ainda não tem nenhuma mensagem (`hasExistingMessages`, resolvido via
 `api.assistenteIA.mensagens(leadId, true)`); some do dialog depois de salvar
-com sucesso.
+com sucesso. Cada mensagem tem um seletor Lead/Eu e o texto; "Adicionar mensagem"
+acrescenta uma linha e o ícone de lixo remove-a.
 
 **Fora do escopo:** não extrai qualificação automaticamente do texto do
 backfill — os campos de "Critérios de Qualificação" continuam 100% manuais.
@@ -197,10 +198,10 @@ O trace do Playground (`DecisionTrace`) expõe `required_fields`, `missing_field
 
 ### Edição manual da qualificação
 
-A secção "Critérios de Qualificação" no `LeadCardDialog` permite editar manualmente os campos de qualificação capturados pela IA:
+A secção "Critérios de qualificação" no `LeadCardDialog` (coluna principal, depois da Agenda e do Follow-up) permite editar manualmente os campos de qualificação capturados pela IA:
 - **Fonte:** `GET /api/leads/{lead_id}/qualification-fields` — lê `lead_qualification_state.data_json`
-- **Edição:** `PATCH /api/leads/{lead_id}/qualification-fields` — atualiza campos individualmente
-- Badge "X pendentes" (vermelho) indica `required_fields` sem valor; badge "Completo" (verde) quando todos preenchidos
+- **Edição:** `PATCH /api/leads/{lead_id}/qualification-fields` — atualiza campos individualmente. O botão chama-se "Preencher" quando há obrigatórios em falta e "Editar" quando não há; grava com "Salvar critérios"
+- Selo "N pendentes" (ponto amarelo) indica `required_fields` sem valor; selo "Completo" (ponto verde) quando todos preenchidos. Os obrigatórios levam `*`, e a descrição da secção explica que são precisos para avançar o lead no Kanban
 - A secção renderiza apenas quando o AI Profile tem `qualification_fields` configurados
 - **Auto-refresh:** enquanto o dialog está aberto, os campos são rebuscados a cada 15s
   (`setInterval`), pausado enquanto o operador está editando (`isEditingQualif=true`) —
