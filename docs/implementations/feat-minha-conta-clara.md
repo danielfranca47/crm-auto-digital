@@ -103,7 +103,7 @@ Notas de implementação:
 
 | # | Commit | O que foi implementado |
 |---|---|---|
-| 1 | `pendente` | feat: página Minha conta clara e profissional |
+| 1 | `12e477e0` | feat: página Minha conta clara e profissional |
 
 ### Relatório da Fase 1 — o que mudou na prática
 
