@@ -200,15 +200,27 @@ Retorna todos os appointments do período para o utilizador (CRM + Google).
 
 `frontend-crm/src/pages/MinhaConta.tsx` — secção "Google Calendar":
 
-É o **único** sítio onde a conta liga o Google. Estado lido via `GET /auth/google/calendar/status`.
+É o **único** sítio onde a conta liga o Google. Estado lido via `GET /auth/google/calendar/status`
+(componente local `GoogleCalendarPanel`).
 
-- **Não conectado:** botão "Conectar Google Calendar" → `GET /auth/google/calendar/url` (Bearer) → redirect para a Google
-- **Conectado:** "Conectado" + email + botão "Desconectar" → `DELETE /auth/google/calendar`
+- **Não conectado:** "Não conectado" e botão "Conectar Google Calendar" → `GET /auth/google/calendar/url`
+  (Bearer) → redirect para a Google
+- **Conectado:** "Conectado" (ponto verde) com o e-mail por baixo e botão "Desconectar" →
+  `DELETE /auth/google/calendar`
+- **`last_error` preenchido** (conta ligada mas a Google recusa): o estado passa a "Sem acesso ao
+  calendário" (ponto amarelo, nunca "Conectado") e aparece um aviso amarelo com o motivo
+  (`token_revoked`, `missing_calendar_scope`, genérico) e botão "Conectar de novo".
 - **Volta do callback:** `App.tsx::GoogleAuthHandler` reencaminha `/?google_connected=1` e
-  `/?google_error=<código>` para `/minha-conta`. Um erro fica num aviso fixo (não toast) com texto
-  por código (`missing_calendar_scope`, `denied`, genérico) e botão "Ligar de novo".
-- **`last_error` preenchido** (conta ligada mas a Google recusa): aviso amarelo com o motivo e
-  botão "Voltar a ligar".
+  `/?google_error=<código>` para `/minha-conta`. Sucesso → toast "Google Calendar conectado". Erro →
+  aviso vermelho fixo (não toast) com texto por código (`missing_calendar_scope`, `denied`,
+  genérico). Os parâmetros saem da URL. O aviso só tem botão "Conectar de novo" com a conta ligada e
+  sem o aviso amarelo; nos outros casos esse botão já está no ecrã.
+- **Consulta do estado falhou** (rede, ou 503 com o Google por configurar no servidor): "Não foi
+  possível verificar a conexão com o Google." com "Tentar de novo", que repete o `/status`.
+
+Por baixo do estado, a lista "Com o Google Calendar conectado:" explica os três efeitos da ligação
+(push de compromissos, eventos na Agenda só para consulta, consulta da agenda pelo agente antes de
+oferecer horários). Os vistos ficam verdes só com a ligação a funcionar.
 
 **Agenda** (`pages/Agenda.tsx`): erro do "Sincronizar Google" mostra `detail.message` do 409.
 

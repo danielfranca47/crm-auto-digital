@@ -277,6 +277,54 @@ Os atalhos "Ver limites"/"Ver uso" ficam escondidos nesse estado (dependem do ba
 
 ---
 
+## Página Minha conta — `frontend-crm/src/pages/MinhaConta.tsx`
+
+Destino dos atalhos "Ver limites" da página Assinatura e do aviso de limite atingido
+(`RateLimitModalContext.tsx`). Três secções: "Seu plano", "O que o plano inclui" e "Google Calendar"
+(esta em [`google-calendar.md`](google-calendar.md), secção "MinhaConta — frontend-crm").
+
+**Seu plano:** assinatura escolhida por `pickCrmSubscription` sobre os `entitlements` de `/api/usage`
+(`useUsage`). O nome comercial vem de `GET /plans?product_code=crm` (React Query
+`["core-plans","crm"]`); se essa consulta falhar, sai do código ("crm_growth" → "Growth"). Estado com
+a data de `current_period_end`: "Ativo até …", "Expirou em …" ("Ativo"/"Expirado" sem data),
+"Assinatura cancelada" ou "Nenhuma assinatura ativa". Botão para `/assinatura`: "Gerenciar
+assinatura", ou "Escolher um plano" sem plano. O e-mail no topo vem de `GET /users/me`
+(`["auth-me"]`) e some se a consulta falhar.
+
+**O que o plano inclui:** lista curada `INCLUDED_GROUPS`, não as chaves de `limits` em bruto. Cada
+item tem nome e explicação para o cliente, tipo (`count` ou `feature`) e período:
+
+| Grupo | Chave | Nome na página | Período |
+|---|---|---|---|
+| Agente de IA | `max_ia_conversas_monthly` | Conversas atendidas pela IA | mês |
+| | `follow_up_enabled` | Follow-up automático | sim/não |
+| | `knowledge_ingest_weekly_limit` | Envios de materiais ao agente | semana |
+| | `playground_monthly_limit` | Testes no Playground | mês |
+| Contatos e prospecção | `max_leads` | Contatos no CRM | total |
+| | `max_whatsapp_send_daily` | WhatsApp na Prospecção | dia |
+| | `max_email_send_daily` | E-mails na Prospecção | dia |
+| | `max_copy_generation_monthly` | Mensagens escritas pelo Assistente IA | mês |
+| | `max_agents_local` | Computadores com o Gerador de Leads | total |
+
+Valores (`describeLimit`): `null` → "Ilimitado"; `0` ou menos → "Não incluído"; número → valor com
+o período por baixo ("500" / "por mês"); `true`/`false` → "Incluído"/"Não incluído". Chave ausente
+ou de outro tipo não mostra linha, e um grupo sem linhas não aparece.
+
+Ficam de fora as chaves que nenhuma tela aplica: `max_pesquisa_selenium_daily`,
+`max_pesquisa_turbo_monthly`, `max_prospec_monthly`, `ia_memory_advanced`,
+`require_agent_local_activation_fee`, e as da pesquisa de sites (`max_prospects_daily`,
+`max_maps_search_daily`, `max_maps_enrich_daily`), só lidas por `POST /api/pesquisa/executar`, que
+nenhuma tela chama.
+
+**Limite novo no core:** só aparece nesta página depois de ganhar entrada em `INCLUDED_GROUPS` (nome,
+explicação, tipo e período). O consumo de cada limite fica na página "Uso do plano"
+(`UsoDoPlano.tsx`), aberta pelo botão "Ver uso do plano" no fim da lista.
+
+**Falha de `/api/usage`:** "Não foi possível carregar o seu plano." com "Tentar de novo" (refaz o
+`useUsage` da página); a lista diz que aparece quando o plano carregar.
+
+---
+
 ## CORS — `backend-core/app/main.py`
 
 As origens `http://127.0.0.1:5173` e `http://127.0.0.1:5174` foram adicionadas à lista `origins` para permitir acesso do frontend em ambiente local (Chrome resolve `localhost` para `::1` mas os backends escutam em `127.0.0.1`).
