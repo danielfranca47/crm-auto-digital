@@ -457,12 +457,13 @@ ponto. O ramo principal não foi tocado.
 O ecrã compila. Capturas locais (base nova, login falso, nenhum WhatsApp; só nesta pasta):
 `.claude/agentes/prints/m1-quadro-avisos.jpg`, `m2-ficha-conversa.jpg`, `m3-alerta-reativar.jpg`.
 
-### O que falta para publicar
-1. O teu "sim" para publicar, sabendo que não houve teste com telemóveis.
-2. Juntar ao ramo principal e enviar. CRM, serviço de envio e ecrã publicam-se juntos. A cópia local do
-   ramo principal tem de ser atualizada antes; se o principal tiver mudado entretanto, voltar a correr os
-   testes.
-3. Cenário C2 em produção (também pede um número de teste) e, passando, fechar este ficheiro.
+### Publicação (07/12/2026)
+
+A correção do destino do follow-up (`fix-destino-follow-up.md`) entrou neste ramo e o teste interno foi
+repetido: **15 de 15**, incluindo os dois passos que tinham falhado. CRM: 411 testes passam. Serviço de envio:
+561 passam, com as mesmas 2 falhas antigas. O utilizador autorizou publicar as duas, sem teste com telemóveis.
+
+Falta o Cenário C2 em produção (pede um número de teste) para fechar este ficheiro.
 
 ---
 
