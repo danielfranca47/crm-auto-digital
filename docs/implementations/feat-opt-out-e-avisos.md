@@ -349,11 +349,27 @@ pasta de trabalho): `.claude/agentes/prints/p6-1-janela-retomar.jpg`, `p6-2-avis
 `p6-3-cartao-bloqueado.jpg`, `p7-1-playground-silencio.jpg`.
 
 ### Cenário R1 — Envio real num telemóvel de teste (antes de publicar)
-- [ ] A confirmação chega ao telemóvel e é enviada uma só vez
-- [ ] Depois do "PARAR" não chega mais nada, nem o follow-up pendente
-- [ ] "Reativar todos" deixa o contacto desligado; "Reativar bot" no cartão volta a responder
+- [⏭️] A confirmação chega ao telemóvel e é enviada uma só vez (07/12/2026: sem telemóveis; teste interno)
+- [⏭️] Depois do "PARAR" não chega mais nada, nem o follow-up pendente (07/12/2026: idem)
+- [⏭️] "Reativar todos" deixa o contacto desligado; "Reativar bot" no cartão volta a responder (07/12/2026: idem)
 
-Condição posta pelo agente consultor: o B1 não se publica sem este teste.
+O agente consultor tinha posto como condição o teste real. A 07/12/2026 o utilizador não tinha telemóveis e
+pediu o teste por API ou interno.
+
+**Teste interno (07/12/2026): 13 de 15.** CRM, core e serviço de envio a correr com o código do ramo, bases
+novas, IA real e o fornecedor de WhatsApp trocado por um simulador que regista o que sairia. As mensagens
+entraram pelo webhook; os botões foram testados pelas rotas que chamam.
+
+- Passou tudo o que é do "parar": confirmação uma só vez, silêncio depois, follow-up pendente travado, saída
+  da página Follow-ups, avisos, "Iniciar follow-up" recusado, "Reativar todos" salta o contacto, reativar só
+  com confirmação.
+- **Falhou, e já falhava no ramo principal:** o follow-up de um contacto que **não** pediu para parar foi
+  para o número do próprio negócio, não para o contacto (`followup_channel_context.py` devolve o
+  `phone_e164` da ligação). Acontece quando a ligação tem esse campo preenchido; não foi verificado se em
+  produção está.
+- Não coberto: a ligação por código QR, a entrega pelo fornecedor real e o formato real do que ele envia.
+
+Passos para o teste com telemóveis, se um dia os houver:
 
 **O que precisas de ter**
 - **Telemóvel A:** um WhatsApp de teste que faz de negócio. Nunca o número de um cliente.
@@ -442,12 +458,11 @@ O ecrã compila. Capturas locais (base nova, login falso, nenhum WhatsApp; só n
 `.claude/agentes/prints/m1-quadro-avisos.jpg`, `m2-ficha-conversa.jpg`, `m3-alerta-reativar.jpg`.
 
 ### O que falta para publicar
-1. Fazer o Cenário R1 (dois telemóveis) e passar em todos os passos.
-2. O teu "sim" para publicar.
-3. Juntar ao ramo principal e enviar. CRM, serviço de envio e ecrã publicam-se juntos. A cópia local do
+1. O teu "sim" para publicar, sabendo que não houve teste com telemóveis.
+2. Juntar ao ramo principal e enviar. CRM, serviço de envio e ecrã publicam-se juntos. A cópia local do
    ramo principal tem de ser atualizada antes; se o principal tiver mudado entretanto, voltar a correr os
    testes.
-4. Cenário C2 em produção e, passando, fechar este ficheiro.
+3. Cenário C2 em produção (também pede um número de teste) e, passando, fechar este ficheiro.
 
 ---
 
