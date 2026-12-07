@@ -23,7 +23,7 @@ contacto era enviado para o número do próprio negócio. O plano foi aprovado n
 - `backend-crm/tests/test_followup_channel_context.py`: ligação com `phone_e164` preenchido. Falhava antes da
   correção; os testes de follow-up do `backend-crm` passam depois (50).
 
-**Commit:** —
+**Commit:** `bfccf8a`
 
 ### Checks
 
