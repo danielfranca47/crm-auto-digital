@@ -20,7 +20,20 @@ def _parse_payload(raw_payload: Any) -> Dict[str, Any]:
     return {}
 
 
+def _lead_phone(conn, *, lead_id: int, user_id: int) -> Any:
+    row = conn.execute(
+        "SELECT phone FROM leads WHERE id = ? AND user_id = ?",
+        (lead_id, user_id),
+    ).fetchone()
+    return (row["phone"] or None) if row else None
+
+
 def resolve_followup_tick_channel_context(conn, *, lead_id: int, user_id: int) -> Dict[str, Any]:
+    """Canal (instance_id/provider) e destino (phone) de um envio iniciado pelo sistema.
+
+    `phone` é sempre o do contato. O `phone_e164` da conexão é o número do próprio
+    negócio e nunca é destino.
+    """
     from core_client import fetch_core_whatsapp_connection_by_user
 
     try:
@@ -48,7 +61,7 @@ def resolve_followup_tick_channel_context(conn, *, lead_id: int, user_id: int) -
         return {
             "instance_id": instance_id,
             "provider": provider,
-            "phone": connection.get("phone_e164"),
+            "phone": _lead_phone(conn, lead_id=lead_id, user_id=user_id),
         }
 
     # Fallback auxiliar: histórico inbound por lead em cenários legados onde o core ainda
@@ -79,7 +92,7 @@ def resolve_followup_tick_channel_context(conn, *, lead_id: int, user_id: int) -
         return {
             "instance_id": instance_id,
             "provider": provider,
-            "phone": payload.get("phone"),
+            "phone": _lead_phone(conn, lead_id=lead_id, user_id=user_id) or payload.get("phone"),
         }
 
     raise HTTPException(
