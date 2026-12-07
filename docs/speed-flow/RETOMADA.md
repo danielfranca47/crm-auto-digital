@@ -11,6 +11,12 @@ mapear gaps antes de mexer em código e entregar o MVP. Entregáveis: (1) AI Pro
 com o **Fluxo de Venda** como foco; (2) agentes testados por API, sem soar a robô e com respostas que
 fazem sentido.
 
+## Missão seguinte (pedida a 30/11)
+
+Base de conhecimento em camadas com busca semântica. Começar por
+[05-base-de-dados/parecer-inicial.md](05-base-de-dados/parecer-inicial.md) e pelo fecho da semana no
+[STATUS.md](STATUS.md).
+
 ## Como o utilizador trabalha
 
 - Não é programador, escreve do telemóvel: relatórios curtos, linguagem simples, links.

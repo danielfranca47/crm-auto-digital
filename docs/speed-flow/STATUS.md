@@ -11,6 +11,16 @@ orquestradora; `backup-crm-com-agente` também está público (sem áudios na ve
 automáticas). Por fazer pelo utilizador: tornar privados, trocar as chaves, ouvir os áudios. Não publicar os
 documentos de `04-dados/` enquanto estiver público.
 
+## Fecho da semana (30/11/2026)
+
+Prazo terminado. Nada do produto foi publicado. Gaps de produto (52): 13 prontos em ramo, 5 parciais, 33 por
+fazer, 1 respondido; críticos (10): 5 prontos, 2 parciais, 3 por fazer (G18, G21, G35). Documentos contra o
+código: 9 de 86. Planilha: `02-gaps/gaps-crm-auto-digital-v7.xlsx`.
+
+**Próxima missão** (pedida a 30/11, a começar quando houver limites): base de conhecimento em camadas com busca
+semântica. Parecer: [05-base-de-dados/parecer-inicial.md](05-base-de-dados/parecer-inicial.md). Não abrir os
+ciclos 15, 12 e seguintes sem o utilizador decidir o que da semana anterior se publica.
+
 ## Ciclos
 
 Um ciclo = uma sessão = uma entrega verificável. Estados: `por abrir` · `em curso` · `a verificar` ·
