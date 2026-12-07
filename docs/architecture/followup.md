@@ -503,7 +503,7 @@ nunca reabre qualificação antiga nem trata como lead novo.
 | `backend-crm/services/followup_state.py` | Máquina de estado: start, stop, pause, resume, cancel, progress, cart_recovery, auto_inactivity, client_checkin |
 | `backend-crm/services/followup_reconciler.py` | Detecta vencimentos, guard de idempotência, circuit breaker, janela de horário, disparo automático de novos contratos (inatividade/check-in) |
 | `backend-crm/app.py` | `_reconciler_loop()` — loop asyncio no lifespan |
-| `backend-crm/services/followup_channel_context.py` | Resolve instance_id/phone para o tick |
+| `backend-crm/services/followup_channel_context.py` | Resolve a instância (`instance_id`/`provider`, pela ligação do utilizador) e o destino (`leads.phone` do contacto, nunca o número da ligação) de follow-up, pré-geração, check-in e lembrete |
 | `backend-crm/services/agent_type.py` | Mapeamento template_key → agent_type |
 | `backend-crm/services/lead_category_policy.py` | Side-effects de categoria (inclui parar follow-up) |
 | `backend-crm/services/whatsapp_inbound/inbound_handler.py` | Para follow-up quando lead responde |

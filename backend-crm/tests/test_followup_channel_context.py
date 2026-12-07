@@ -23,6 +23,12 @@ def _create_schema(conn: sqlite3.Connection) -> None:
             payload TEXT,
             status TEXT
         );
+        CREATE TABLE leads (
+            id INTEGER PRIMARY KEY,
+            user_id INTEGER,
+            phone TEXT
+        );
+        INSERT INTO leads (id, user_id, phone) VALUES (77, 11, '+351912000000');
         """
     )
     conn.commit()
@@ -58,7 +64,22 @@ class FollowupChannelContextTest(unittest.TestCase):
 
         self.assertEqual(ctx["instance_id"], "inst-core-active")
         self.assertEqual(ctx["provider"], "uazapi")
-        self.assertEqual(ctx["phone"], "+55118888")
+        # O phone_e164 da ligação é o número do negócio: o destino é o contato.
+        self.assertEqual(ctx["phone"], "+351912000000")
+
+    def test_never_returns_phone_of_lead_from_another_user(self):
+        with patch(
+            "core_client.fetch_core_whatsapp_connection_by_user",
+            return_value={
+                "instance_id": "inst-other",
+                "provider": "uazapi",
+                "connection_status": "active",
+                "phone_e164": "+55118888",
+            },
+        ):
+            ctx = resolve_followup_tick_channel_context(self.conn, lead_id=77, user_id=12)
+
+        self.assertIsNone(ctx["phone"])
 
     def test_falls_back_to_latest_inbound_when_core_connection_not_found(self):
         self.conn.execute(
