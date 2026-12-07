@@ -27,9 +27,28 @@ isMobile (largura < 768px) && isPortrait (orientação retrato)
   que decide `w-full` vs. `w-72 flex-shrink-0`.
 - No modo empilhado (retrato), cada coluna pode ser colapsada/expandida
   manualmente (ver "Colapso de colunas", abaixo). Cada coluna mantém seu
-  próprio scroll interno vertical (`calc(100vh - 200px)`) quando expandida.
+  próprio scroll interno vertical quando expandida (no modo empilhado, até
+  `calc(100vh - 200px)`).
 - A lógica de drag-and-drop (`@dnd-kit`, sensors, `closestCorners`) não muda
   entre os modos — só a direção do flex container e a largura da coluna.
+
+## Scroll: só o quadro desliza para o lado
+
+- **Largura:** a coluna de conteúdo do `AppShell` (`App.tsx`) tem `min-w-0`. Sem
+  isso cresce até caberem todas as colunas, e o cabeçalho desliza com a página.
+- **Altura (lado a lado):** o quadro ocupa `100svh` menos a barra do menu (`3rem`),
+  com mínimo de `32rem`. As colunas preenchem essa altura e a lista de leads
+  desliza dentro delas, por isso a barra horizontal fica sempre visível no
+  computador (`.kanban-scrollbar` em `index.css`: 12px, token `primary`). Um aviso no topo (consumo, WhatsApp) faz a página deslizar na
+  vertical o tamanho do aviso.
+- **Arrastar o fundo (lado a lado):** `useDragScroll` (`src/hooks/`) desliza o quadro
+  ao arrastar com o rato o espaço entre colunas, o título ou a área vazia de uma
+  coluna. Ignora cartões (`.lead-card`, que são do `@dnd-kit`), controlos e barras de
+  scroll; começa após 4px. Por toque vale o deslize nativo. O quadro tem
+  `select-none`, para o arrasto não selecionar texto.
+- **Empilhado:** altura livre; a página desliza na vertical.
+- O cartão é `relative` para conter o texto `sr-only` da barra de etapas: solto,
+  esse texto escapa ao `overflow` do quadro e alarga a página.
 
 ## Colapso de colunas (retrato mobile)
 
@@ -55,16 +74,43 @@ o conteúdo.
   está sobre uma coluna — se ela estiver colapsada, expande sozinha para
   revelar o conteúdo antes do drop.
 
+## Coluna vazia
+
+Mostra o `emptyHint` da coluna (`src/data/mockData.ts`, onde vivem as colunas do
+quadro). Com pesquisa ativa, mostra "Nenhum lead corresponde à pesquisa".
+
 ## Header (`CrmHeader.tsx`)
 
-Usa `flex-wrap` (Tailwind, sem JS) para não estourar em telas estreitas:
-título, busca (`SearchAutocomplete`) e bloco de botões podem cair em linhas
-separadas. A busca usa `order-3` para sempre cair por último em mobile,
-ocupando a largura toda da própria linha.
+Usa `flex-wrap` (Tailwind, sem JS). É o mesmo na Prospecção e no Assistente IA.
+
+- Abaixo de `xl` a busca (`SearchAutocomplete`) tem linha própria, por último
+  (`order-3`); a partir de `xl` partilha a linha com o título e os botões.
+- Abaixo de `2xl` "Dashboard de Métricas" mostra só o ícone, com `aria-label`.
+- Fixo no topo (`sticky`), exceto em ecrãs com até 500px de altura (telemóvel
+  deitado), onde taparia boa parte do quadro.
 
 ## Campo de observações (`LeadCard.tsx`)
 
-O parágrafo de observações usa `line-clamp-2 break-words`: limita a 2 linhas
-visíveis e força a quebra de palavras/URLs longas sem espaço, para não
-vazarem horizontalmente pela largura do card (especialmente relevante no
-modo empilhado, onde a coluna é `w-full`).
+O parágrafo de observações e o nome usam `line-clamp-2
+[overflow-wrap:anywhere]`: limita a 2 linhas visíveis e quebra palavras/URLs
+longas sem espaço. `anywhere` (e não `break-words`) porque também reduz a
+largura mínima do texto: no modo empilhado, onde a coluna é `w-full`, uma URL
+longa alargaria a página inteira.
+
+## Ordem do conteúdo do cartão (`LeadCard.tsx`)
+
+Nome e ações → pendências → barra de etapas → observações → telefone, origem e
+última atualização. Só aparece o que existe no lead.
+
+| Pendência | Fonte | Ao clicar |
+|---|---|---|
+| Notificação não lida, uma linha por tipo | `notificationTypesByLead` (`useNotifications`) | `followup_paused_by_reply` abre `/follow-ups?leadId=`; os outros tipos abrem o lead |
+| Compromisso ("hoje, 15:00") | `lead.nextScheduledAction`, no fuso do negócio (`useBusinessTimezone`, lido uma vez em `KanbanBoard`) | — |
+| Follow-up ("2 de 3 enviados") | `lead.followup_contract`, só na coluna `follow-up` | — |
+
+- Os textos de data vivem em `src/lib/leadCardDates.ts`. "Atualizado há N dias"
+  mede a última alteração do lead (`lastMovement`, UTC), não o silêncio do cliente.
+- O cartão inteiro é arrastável por rato, toque e teclado: os controlos dentro
+  dele param a propagação desses eventos para não iniciar um arrasto.
+- O efeito de levantar de `.lead-card:hover` é anulado aqui
+  (`hover:transform-none`) e continua na Prospecção, que partilha a classe.

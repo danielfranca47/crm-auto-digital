@@ -88,10 +88,9 @@ correspondente) qual URL o processo que realmente executa aquele job type está 
 **`prospection_logs` é um log de eventos, não uma tabela de estado actual:** o enqueue
 (`enqueue_whatsapp_jobs`/`enqueue_email_jobs`) grava uma linha `action="queued"`, e quando o job
 resolve, o dispatch acima grava uma **segunda linha nova** (`"sent"`/`"failed"`) — a linha
-`"queued"` original não é apagada nem actualizada. Por isso `get_prospection_summary` (resumo
-agregado do painel Histórico) tira o `queued` da tabela `jobs` (`status='pending'`, fonte de
-estado actual), nunca de `COUNT(action='queued')` em `prospection_logs`, que contaria também
-jobs já resolvidos.
+`"queued"` original não é apagada nem actualizada. O Agente Local grava ainda um `"failed"` por
+tentativa. Por isso `services/prospection_history.py` junta os eventos e devolve uma linha por envio:
+`"queued"` só enquanto houver job `pending` ou `in_progress`, e de vários `"failed"` só o último.
 
 ### Opt-out: nada automático sai
 
@@ -113,9 +112,11 @@ telefone gravado no contacto. Um envio automático novo tem de passar por um des
 | `POST /api/whatsapp/outbound` (texto principal do executor) | responde `status="opted_out"`; o executor conclui sem enviar |
 | `POST /api/internal/contacts/send-permission` (restantes envios do executor, `runners/whatsapp.py::_contact_allows_send`) | `allowed=false`; sem resposta do CRM o executor não envia |
 | Prospeção (`enqueue_whatsapp_jobs`) | salta o contacto com motivo `opt_out` |
+| "Iniciar follow-up" e "Retomar" (`routes/leads.py`) | recusam com `409`, sem ligar o bot |
+| Arranques automáticos (inatividade, check-in de cliente, carrinho abandonado; `followup_state.py`) | não arrancam |
 
 Passam o dossiê para o operador (`payload.briefing`) e os envios manuais do dono
-(`payload.source` `followup_send_now` ou `manual`). Um tipo de job novo que envie mensagem ao
+(`payload.source` `manual`; `followup_send_now` só em tarefas antigas). Um tipo de job novo que envie mensagem ao
 contacto entra em `_AUTOMATIC_CONTACT_JOB_TYPES` (`jobs_service.py`).
 
 **Só o botão "Reativar bot" do cartão revoga o registo.** Voltar a ligar o bot por outro caminho
@@ -137,11 +138,12 @@ aviso dessa janela. Os avisos são só no CRM.
 | `opt_out_reply` | mensagem de quem já pediu para parar | "Escreveu depois de pedir para parar" |
 | `handoff_requested` | `POST /api/internal/logs/handoff-requested` | "Pediu para falar com uma pessoa" |
 | `handoff_other` | mesma rota, com motivo do sistema (`llm_failure`, `service_not_in_table`, `service_not_in_table_insisted`) | "A IA passou a conversa para você" |
-| `followup_paused_by_reply` | resposta a um follow-up | ícone que abre a Central de Follow-ups |
-| outros (ex.: `buying_signal_detected`) | — | ícone de sino |
+| `followup_paused_by_reply` | resposta a um follow-up | "Respondeu ao follow-up" (abre a página Follow-ups) |
+| outros (ex.: `buying_signal_detected`) | — | o texto do tipo (`lib/notificationLabels.ts`) |
 
-Clicar numa etiqueta ou no sino abre o cartão com a conversa de WhatsApp no topo
-(`LeadConversation.tsx`) e marca esses avisos como lidos (`hooks/useNotifications.ts`). Revogar o
+Os mesmos textos aparecem no cartão e no Dashboard ("Precisa da sua atenção"). Clicar numa etiqueta
+do cartão abre-o com a conversa de WhatsApp no topo (`LeadConversation.tsx`) e marca esses avisos como
+lidos; no Dashboard, "Abrir lead" mostra a conversa e quem marca como lido é o botão "Visto". Revogar o
 opt-out marca como lidos os avisos `opt_out` e `opt_out_reply` do contacto.
 
 ### Fila resiliente
@@ -472,7 +474,7 @@ O flag `bot_disabled` na tabela `leads` (backend-crm) permite desactivar o agent
 | `bot_disabled_reason` | `TEXT NULL` | Motivo: `"manual_disable"`, `"category_closing"`, `"category_disqualified"`, `"category_prospect_refused"`, `"media_fallback"`, `"meeting_scheduled"`, `"category_checkin_closed"`, `"global_pause"`, `"handoff_requested"`, `"opt_out"` |
 
 **Fontes de desactivação:**
-- **Manual:** utilizador clica "Desativar bot" no `LeadCardDialog`; confirma modal com checkbox
+- **Manual:** utilizador clica "Desativar bot" na faixa do bot, no topo do `LeadCardDialog` ("Bot ativo para este lead"); confirma no diálogo marcando a caixa "Estou ciente…"
 - **Automático (closing):** `lead_category_policy.py` desactiva o bot ao entrar em `closing` (apenas para `agent_mode=agenda`)
 - **Automático (arquivado — desqualificado ou prospecção recusada):** `apply_disqualified_bot_disable_side_effect()` e `apply_prospect_refused_bot_disable_side_effect()` (`lead_category_policy.py`) desactivam o bot ao entrar em `disqualified`/`prospect-refused` respectivamente — qualquer `agent_mode`, sem condição adicional. Ambas partilham o helper interno `_disable_bot_for_category_entry()`. Chamadas nos 3 pontos que alteram `category`: `routes/leads.py` (drag-and-drop no Kanban), `jobs_service.py` (movimentação automática via IA/keyword) e `appointment_outcomes.py` (`move_lead_to` no outcome pós-reunião). Reativação continua manual
 - **Automático (media_fallback):** quando `media_fallback="pausar"` e chega mensagem de mídia inválida
@@ -480,7 +482,7 @@ O flag `bot_disabled` na tabela `leads` (backend-crm) permite desactivar o agent
 - **Automático (fechamento de check-in):** `_maybe_redisable_bot_after_checkin_close()` desactiva o bot de novo (`bot_disabled_reason="category_checkin_closed"`) quando o check-in automático de cliente inativo (`followup_variant=client_checkin`) termina sem conversa activa — só se o lead ainda estiver em `client-list`. Ver [`followup.md`](followup.md)
 - **Pausa geral (bulk):** botão único no header do Kanban desactiva todos os leads activos do usuário de uma vez (`bot_disabled_reason="global_pause"`), com um kill switch adicional no gate de inbound que bloqueia até leads novos criados durante a pausa. Ver [`bot-global-pause.md`](bot-global-pause.md)
 
-**Reactivação:** botão "Reativar bot" no alert block do `LeadCardDialog`. Quando `bot_disabled_reason="manual_disable"`, exibe modal de aviso adicional; para um número com opt-out em vigor exibe o alerta de opt-out (ver "Opt-out: nada automático sai"). Para `bot_disabled_reason="meeting_scheduled"`, a reactivação também acontece automaticamente quando o lead cancela a reunião pela IA (ver abaixo). Para clientes em `client-list` (repouso normal: bot desligado), o check-in automático reactiva o bot sozinho ao iniciar (`start_client_checkin_followup()`) e desactiva de novo ao fechar — ver [`followup.md`](followup.md).
+**Reactivação:** botão "Reativar bot" na faixa amarela "Bot pausado para este lead", no topo do `LeadCardDialog`, que mostra o motivo traduzido (ex.: `meeting_scheduled` → "Reunião agendada", `category_closing` → "Lead em Fechamento: você assume a conversa") e, havendo reunião futura, a data dela. Quando `bot_disabled_reason="manual_disable"`, exibe modal de aviso adicional; para um número com opt-out em vigor exibe o alerta de opt-out (ver "Opt-out: nada automático sai") e a faixa aparece mesmo com o bot ligado ("Envios automáticos bloqueados"). Para `bot_disabled_reason="meeting_scheduled"`, a reactivação também acontece automaticamente quando o lead cancela a reunião pela IA (ver abaixo). Para clientes em `client-list` (repouso normal: bot desligado), o check-in automático reactiva o bot sozinho ao iniciar (`start_client_checkin_followup()`) e desactiva de novo ao fechar — ver [`followup.md`](followup.md).
 
 **Verificação no guardrail:** `inbound_handler.py` verifica `lead.bot_disabled` antes de qualquer processamento. Para a maioria dos motivos, `bot_disabled=1` resulta em `{"status": "ignored"/"skipped", "reason": "bot_disabled"}` sem criar job. O motivo `"meeting_scheduled"` é tratado de forma condicional — ver abaixo.
 
@@ -534,7 +536,8 @@ A acção real de cancelar/reagendar o appointment (`meeting_scheduler.handle_me
 |---|---|
 | `backend-crm/routes/agents.py` | Endpoints de ciclo de vida do agente local |
 | `backend-crm/routes/executor.py` | Endpoints internos (`X-Service-Token`) de complete/fail de jobs consumidos por `backend-executors` |
-| `backend-crm/services/jobs_service.py` | Fila de jobs (create, claim, complete, fail, backoff); `handle_email_report`/`_handle_whatsapp_report` (side-effects em `prospection_logs`); `get_prospection_summary` (contagens exactas sent/failed/queued) |
+| `backend-crm/services/jobs_service.py` | Fila de jobs (create, claim, complete, fail, backoff); `handle_email_report`/`_handle_whatsapp_report` (side-effects em `prospection_logs`) |
+| `backend-crm/services/prospection_history.py` | Histórico de prospecção e resumo sent/failed/queued, lidos de `prospection_logs` + `jobs` |
 | `backend-crm/routes/prospeccao.py` | Enqueue de jobs de prospecção; `GET /history` (histórico unificado WhatsApp/email); `GET /history/summary` (resumo agregado) |
 | `backend-core/app/models/ai_profile.py` | Model ORM do AI Profile |
 | `backend-core/app/api/ai_profiles.py` | Endpoints CRUD do AI Profile |

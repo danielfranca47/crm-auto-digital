@@ -49,6 +49,7 @@ export interface PlaygroundSession {
 
 interface PlaygroundConfigModalProps {
   open: boolean;
+  onOpenChange: (open: boolean) => void;
   onStart: (session: PlaygroundSession) => void;
 }
 
@@ -59,7 +60,7 @@ function resolveFollowupVariant(templateKey: string | null | undefined): string 
   return "sdr_scheduler";
 }
 
-export function PlaygroundConfigModal({ open, onStart }: PlaygroundConfigModalProps) {
+export function PlaygroundConfigModal({ open, onOpenChange, onStart }: PlaygroundConfigModalProps) {
   const [profile, setProfile] = useState<AiProfile | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -125,7 +126,7 @@ export function PlaygroundConfigModal({ open, onStart }: PlaygroundConfigModalPr
   }
 
   return (
-    <Dialog open={open} onOpenChange={() => {}}>
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md" onInteractOutside={(e) => e.preventDefault()}>
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">

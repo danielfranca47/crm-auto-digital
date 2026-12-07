@@ -1,10 +1,12 @@
 import { Lead, KanbanColumn } from "../types/crm";
-import { MessageCircle, Calendar, Phone, Zap, Bell } from "lucide-react";
-import type { LeadAlerts } from "@/hooks/useNotifications";
+import { MessageCircle, Calendar, Repeat, Zap } from "lucide-react";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { LeadActionsMenu } from "./LeadActionsMenu";
 import { useNavigate } from "react-router-dom";
+import { cn } from "@/lib/utils";
+import { formatAppointmentLabel, formatLastUpdate, isBusinessToday } from "@/lib/leadCardDates";
+import { isStopNotification, notificationLabel } from "@/lib/notificationLabels";
 import { leadDisplayName } from "@/utils/leadDisplayName";
 import { formatLeadOriginLabel } from "@/lib/lead-origin";
 import type { SalesFlowPhaseId } from "@/types/agente";
@@ -23,75 +25,55 @@ const CATEGORY_TO_PHASE_ID: Record<string, SalesFlowPhaseId> = {
   "closing":          "p5",
 };
 
-// Funil resumido do Fluxo de Venda — mostra, de forma compacta, por onde o lead já
-// passou (leads.phases_triggered) e em qual fase está agora (lead.category), sem
-// detalhar os gatilhos individuais (isso fica para uma futura iteração no modal do lead).
-function SalesFlowFunnel({ lead, phaseSequence }: { lead: Lead; phaseSequence: SalesFlowPhaseId[] }) {
-  if (!phaseSequence.length) return null;
-
+// Barra de etapas do Fluxo de Venda — concluídas vêm de leads.phases_triggered (ou da posição
+// na sequência) e a atual de lead.category. Só aparece quando o lead está numa etapa do agente.
+function SalesFlowProgress({ lead, phaseSequence }: { lead: Lead; phaseSequence: SalesFlowPhaseId[] }) {
   const currentPhaseId = CATEGORY_TO_PHASE_ID[lead.category];
   const currentIndex = currentPhaseId ? phaseSequence.indexOf(currentPhaseId) : -1;
+  if (currentIndex < 0) return null;
+
   const triggered = new Set(lead.phasesTriggered ?? []);
 
   return (
-    <div className="flex items-center gap-1 pt-1" title="Progresso no Fluxo de Venda">
-      {phaseSequence.map((phaseId, i) => {
-        const color = SALES_FLOW_PHASE_COLORS[phaseId];
-        const isCurrent = i === currentIndex;
-        const isDone = triggered.has(phaseId) || (currentIndex >= 0 && i < currentIndex);
-        return (
-          <span
-            key={phaseId}
-            title={`${SALES_FLOW_PHASE_ID_LABELS[phaseId]}${isCurrent ? " (atual)" : ""}`}
-            className="inline-block rounded-full"
-            style={{
-              width: isCurrent ? 8 : 6,
-              height: isCurrent ? 8 : 6,
-              background: isDone || isCurrent ? color : color + "33",
-              boxShadow: isCurrent ? `0 0 0 2px ${color}55` : "none",
-            }}
-          />
-        );
-      })}
+    <div className="space-y-1" title={`Etapa atual: ${SALES_FLOW_PHASE_ID_LABELS[currentPhaseId]}`}>
+      <div className="flex gap-1" aria-hidden="true">
+        {phaseSequence.map((phaseId, i) => {
+          const isCurrent = i === currentIndex;
+          const isDone = triggered.has(phaseId) || i < currentIndex;
+          return (
+            <span
+              key={phaseId}
+              className={cn(
+                "h-1.5 flex-1 rounded-full",
+                !isCurrent && (isDone ? "bg-muted-foreground" : "bg-border")
+              )}
+              style={isCurrent ? { backgroundColor: SALES_FLOW_PHASE_COLORS[phaseId] } : undefined}
+            />
+          );
+        })}
+      </div>
+      <p className="text-xs text-muted-foreground">
+        Etapa {currentIndex + 1} de {phaseSequence.length}
+        <span className="sr-only">: {SALES_FLOW_PHASE_ID_LABELS[currentPhaseId]}</span>
+      </p>
     </div>
   );
 }
 
-const FOLLOWUP_VARIANT_CONFIG: Record<string, { label: string; color: string }> = {
-  cart_recovery:    { label: "Carrinho",  color: "#52C4A0" },
-  hybrid_scheduler: { label: "Híbrido",   color: "#A78BFA" },
-  sdr_scheduler:    { label: "SDR",       color: "#60A5FA" },
+const FOLLOWUP_VARIANT_LABELS: Record<string, string> = {
+  cart_recovery: "Carrinho",
+  hybrid_scheduler: "Híbrido",
+  sdr_scheduler: "SDR",
 };
 
-function FollowUpStatusBar({ contract }: { contract: Record<string, any> }) {
-  const variant = contract?.followup_variant as string | undefined;
-  const attempts = Number(contract?.attempts ?? 0);
-  const maxAttempts = Number(contract?.max_attempts ?? 3);
-  const cfg = (variant && FOLLOWUP_VARIANT_CONFIG[variant]) ?? { label: "Follow-up", color: "#94A3B8" };
-  return (
-    <div className="flex items-center gap-2 pt-1">
-      <span
-        className="text-[10px] font-medium px-1.5 py-0.5 rounded"
-        style={{ background: cfg.color + "22", color: cfg.color, border: `1px solid ${cfg.color}55` }}
-      >
-        {cfg.label}
-      </span>
-      <div className="flex gap-1">
-        {Array.from({ length: maxAttempts }).map((_, i) => (
-          <span
-            key={i}
-            className="inline-block rounded-full"
-            style={{
-              width: 6,
-              height: 6,
-              background: i < attempts ? cfg.color : cfg.color + "33",
-            }}
-          />
-        ))}
-      </div>
-    </div>
-  );
-}
+// O cartão inteiro é arrastável (rato, toque e teclado): os controlos dentro dele não o podem iniciar.
+const stopCardEvent = (e: React.SyntheticEvent) => e.stopPropagation();
+const isolateFromDrag = {
+  onPointerDown: stopCardEvent,
+  onMouseDown: stopCardEvent,
+  onTouchStart: stopCardEvent,
+  onKeyDown: stopCardEvent,
+};
 
 interface LeadCardProps {
   lead: Lead;
@@ -104,25 +86,12 @@ interface LeadCardProps {
   onCancelMeeting: (lead: Lead) => void;
   onOpenCard: (leadId: string) => void;
   onDeleteLead: (leadId: string) => Promise<void>;
-  notifications?: LeadAlerts;
-  /** Abre o cartão na conversa e dá os avisos indicados como vistos. */
-  onOpenAlert: (leadId: string, notificationIds: number[]) => void;
+  notificationTypes?: string[];
+  /** Abre o cartão na conversa e dá os avisos desse tipo como vistos. */
+  onOpenAlert: (leadId: string, type: string) => void;
+  businessTimezone: string;
   phaseSequence?: SalesFlowPhaseId[];
 }
-
-const ALERT_COLORS: Record<string, string> = {
-  opt_out: "bg-red-500/10 text-red-500 border-red-500/40 hover:bg-red-500/20",
-  opt_out_reply: "bg-orange-500/10 text-orange-500 border-orange-500/40 hover:bg-orange-500/20",
-  handoff_requested: "bg-sky-500/10 text-sky-500 border-sky-500/40 hover:bg-sky-500/20",
-  handoff_other: "bg-sky-500/10 text-sky-500 border-sky-500/40 hover:bg-sky-500/20",
-};
-
-// Impede que o toque num aviso arraste o cartão ou o abra duas vezes
-const stopDrag = {
-  onPointerDown: (e: React.SyntheticEvent) => e.stopPropagation(),
-  onMouseDown: (e: React.SyntheticEvent) => e.stopPropagation(),
-  onTouchStart: (e: React.SyntheticEvent) => e.stopPropagation(),
-};
 
 export function LeadCard({
   lead,
@@ -135,8 +104,9 @@ export function LeadCard({
   onCancelMeeting,
   onOpenCard,
   onDeleteLead,
-  notifications,
+  notificationTypes = [],
   onOpenAlert,
+  businessTimezone,
   phaseSequence = [],
 }: LeadCardProps) {
   const navigate = useNavigate();
@@ -155,22 +125,18 @@ export function LeadCard({
     opacity: isDragging ? 0 : 1,
   };
 
-  const formatDate = (date: Date) => {
-    return new Intl.DateTimeFormat('pt-PT', {
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric'
-    }).format(date);
+  const handleNotificationClick = (e: React.MouseEvent, type: string) => {
+    e.stopPropagation();
+    if (type === "followup_paused_by_reply") {
+      navigate(`/follow-ups?leadId=${lead.id}`);
+      return;
+    }
+    onOpenAlert(lead.id, type);
   };
 
-  const formatDateTime = (date: Date) => {
-    return new Intl.DateTimeFormat('pt-PT', {
-      day: '2-digit',
-      month: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-    }).format(date);
-  };
+  const nextActionDate = lead.nextScheduledAction?.date;
+  const isNextActionToday = !!nextActionDate && isBusinessToday(nextActionDate, businessTimezone);
+  const followup = lead.category === "follow-up" ? lead.followup_contract : null;
 
   const handleWhatsAppClick = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -186,54 +152,33 @@ export function LeadCard({
       {...attributes}
       {...listeners}
       onClick={() => !isDragging && onOpenCard(lead.id)}
-      className="lead-card p-4 mb-3 cursor-grab active:cursor-grabbing"
+      className="lead-card relative p-4 mb-3 space-y-3 cursor-grab active:cursor-grabbing hover:transform-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
-      <div className="flex justify-between items-start mb-3">
-        <div className="flex items-center gap-1.5 min-w-0">
-          <h4 className="font-semibold text-foreground text-sm truncate">{leadDisplayName(lead)}</h4>
+      <div className="flex justify-between items-start gap-2">
+        <div className="min-w-0 space-y-1">
+          <h4
+            className="font-semibold text-foreground text-base leading-snug line-clamp-2 [overflow-wrap:anywhere]"
+            title={leadDisplayName(lead)}
+          >
+            {leadDisplayName(lead)}
+          </h4>
           {lead.collabMonitorInstanceId && (
             <span
               title="Lead vindo do WhatsApp monitorado de um colaborador — sem IA respondendo"
-              className="shrink-0 text-[10px] font-medium px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-500 border border-sky-500/40"
+              className="inline-block text-[10px] font-medium px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-500 border border-sky-500/40"
             >
               Monitorado
             </span>
           )}
-          {notifications?.followupReply && (
-            <button
-              title="Lead respondeu ao follow-up — ver na Central de Follow-ups"
-              onClick={(e) => {
-                e.stopPropagation();
-                navigate(`/follow-ups?leadId=${lead.id}`);
-              }}
-              {...stopDrag}
-              className="shrink-0 flex items-center justify-center w-5 h-5 rounded-full bg-amber-400/20 border border-amber-400/50 hover:bg-amber-400/40 transition-colors"
-            >
-              <Zap className="w-3 h-3 text-amber-400" />
-            </button>
-          )}
-          {notifications && notifications.otherIds.length > 0 && (
-            <button
-              title="Há um aviso sobre este lead — ver a conversa"
-              onClick={(e) => {
-                e.stopPropagation();
-                onOpenAlert(lead.id, notifications.otherIds);
-              }}
-              {...stopDrag}
-              className="shrink-0 flex items-center justify-center w-5 h-5 rounded-full bg-amber-400/20 border border-amber-400/50 hover:bg-amber-400/40 transition-colors"
-            >
-              <Bell className="w-3 h-3 text-amber-400" />
-            </button>
-          )}
         </div>
-        <div className="flex items-center gap-1">
+        <div className="flex items-center shrink-0" onKeyDown={stopCardEvent}>
           <button
+            type="button"
             onClick={handleWhatsAppClick}
-            onPointerDown={(e) => e.stopPropagation()}
-            onMouseDown={(e) => e.stopPropagation()}
-            onTouchStart={(e) => e.stopPropagation()}
-            className="text-success hover:text-success/80 transition-colors p-1 hover:bg-success/10 rounded"
+            {...isolateFromDrag}
+            className="text-success hover:text-success/80 transition-colors p-2 hover:bg-success/10 rounded"
             title="Enviar WhatsApp"
+            aria-label="Enviar WhatsApp"
           >
             <MessageCircle className="w-4 h-4" />
           </button>
@@ -252,61 +197,59 @@ export function LeadCard({
         </div>
       </div>
 
-      {notifications && notifications.alerts.length > 0 && (
-        <div className="flex flex-col gap-1 mb-3">
-          {notifications.alerts.map((alert) => (
+      {(notificationTypes.length > 0 || nextActionDate || followup) && (
+        <div className="space-y-1.5 text-sm">
+          {notificationTypes.map((type) => (
             <button
-              key={alert.type}
-              title={alert.body ?? alert.label}
-              onClick={(e) => {
-                e.stopPropagation();
-                onOpenAlert(lead.id, alert.ids);
-              }}
-              {...stopDrag}
-              className={`w-full flex items-center gap-1.5 text-left text-[11px] font-medium px-2 py-1 rounded border transition-colors ${ALERT_COLORS[alert.type]}`}
+              key={type}
+              type="button"
+              onClick={(e) => handleNotificationClick(e, type)}
+              {...isolateFromDrag}
+              className={cn(
+                "flex w-full items-center gap-2 rounded px-2 py-1.5 text-left font-medium text-foreground transition-colors",
+                isStopNotification(type) ? "bg-destructive/20 hover:bg-destructive/30" : "bg-warning/20 hover:bg-warning/30"
+              )}
             >
-              <Bell className="w-3 h-3 shrink-0" />
-              <span>{alert.label}</span>
+              <Zap className="w-3.5 h-3.5 shrink-0" />
+              {notificationLabel(type)}
             </button>
           ))}
+
+          {nextActionDate && (
+            <p
+              className={cn(
+                "flex items-center gap-2",
+                isNextActionToday ? "font-medium text-foreground" : "text-muted-foreground"
+              )}
+            >
+              <Calendar className={cn("w-3.5 h-3.5 shrink-0", isNextActionToday && "text-primary")} />
+              Compromisso {formatAppointmentLabel(nextActionDate, businessTimezone)}
+            </p>
+          )}
+
+          {followup && (
+            <p
+              className="flex items-center gap-2 text-muted-foreground"
+              title={FOLLOWUP_VARIANT_LABELS[followup.followup_variant]}
+            >
+              <Repeat className="w-3.5 h-3.5 shrink-0" />
+              Follow-up: {Number(followup.attempts ?? 0)} de {Number(followup.max_attempts ?? 3)} enviados
+            </p>
+          )}
         </div>
       )}
 
-      <div className="space-y-2 text-sm">
-        <div className="flex items-center text-muted-foreground">
-          <Phone className="w-3 h-3 mr-2" />
-          <span className="font-mono text-xs">{lead.phone}</span>
-        </div>
+      <SalesFlowProgress lead={lead} phaseSequence={phaseSequence} />
 
-        <div className="text-muted-foreground">
-          <span className="text-xs font-medium">Origem:</span> {formatLeadOriginLabel(lead.origin)}
-        </div>
+      {lead.observations && (
+        <p className="text-sm text-muted-foreground line-clamp-2 [overflow-wrap:anywhere]">{lead.observations}</p>
+      )}
 
-        <SalesFlowFunnel lead={lead} phaseSequence={phaseSequence} />
-
-        {lead.observations && (
-          <div className="text-muted-foreground">
-            <span className="text-xs font-medium">Obs:</span> 
-            <p className="text-xs mt-1 line-clamp-2 break-words">{lead.observations}</p>
-          </div>
-        )}
-
-        {lead.nextScheduledAction?.date && (
-          <div className="flex items-center text-muted-foreground">
-            <Calendar className="w-3 h-3 mr-2" />
-            <span className="text-xs">
-              Próximo compromisso: {formatDateTime(lead.nextScheduledAction.date)}
-            </span>
-          </div>
-        )}
-
-        {lead.category === "follow-up" && lead.followup_contract && (
-          <FollowUpStatusBar contract={lead.followup_contract} />
-        )}
-
-        <div className="flex items-center text-muted-foreground pt-2 border-t border-border">
-          <Calendar className="w-3 h-3 mr-2" />
-          <span className="text-xs">{formatDate(lead.lastMovement)}</span>
+      <div className="space-y-0.5 border-t border-border pt-2 text-xs text-muted-foreground">
+        <p className="tabular-nums">{lead.phone}</p>
+        <div className="flex flex-wrap justify-between gap-x-3">
+          <span>{formatLeadOriginLabel(lead.origin)}</span>
+          <span>Atualizado {formatLastUpdate(lead.lastMovement)}</span>
         </div>
       </div>
     </div>

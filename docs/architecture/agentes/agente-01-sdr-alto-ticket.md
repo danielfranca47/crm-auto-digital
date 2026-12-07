@@ -64,7 +64,9 @@ agendamento).
 - **Lembretes:** sem `appointment_reminder_offsets`, 24h e 1h antes (`jobs_service._REMINDER_DEFAULTS_FALLBACK`).
 - **Follow-up automático por inatividade** (`followup_auto_trigger_enabled`): elegível como `agent_1` →
   variante `sdr_scheduler` (`followup_state.resolve_auto_inactivity_variant`).
-- **Temperatura pós-reunião** (`FollowUpTransitionModal.tsx`): Quente / Morno / Frio / Perdido.
+- **Temperatura pós-reunião** (`FollowUpTransitionModal.tsx`): Quente / Morno / Frio / Perdido. Cada uma envia
+  segundo o objetivo escolhido; "Apenas registrar" não envia nada: o follow-up fica parado ("Só registrado" na
+  página Follow-ups) até alguém começar os envios (`followup_state.start_sends_messages`).
 
 ---
 

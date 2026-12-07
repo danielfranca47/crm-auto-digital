@@ -1,8 +1,11 @@
 from __future__ import annotations
 
 import json
+import re
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional
+
+from services.opt_out import lead_is_opted_out
 
 STOP_INBOUND_REPLY = "inbound_reply"
 STOP_DEAL_CLOSED = "deal_closed"
@@ -11,6 +14,51 @@ STOP_HANDOFF_HUMAN = "handoff_human"
 STOP_MAX_ATTEMPTS_REACHED = "max_attempts_reached"
 STOP_MANUAL_CANCEL = "manual_cancel"
 STOP_OPT_OUT = "opt_out"
+# Iniciado pelo formulário sem envios: fica `manually_paused` até o operador o retomar.
+STOP_REGISTER_ONLY = "register_only"
+
+# Colunas do Kanban, além de Acompanhamento, onde o carrinho abandonado sai: o lead do
+# Agente 02 fica onde estava quando o link foi enviado.
+CART_RECOVERY_CATEGORIES = ("apresentation", "closing")
+
+# Variante do contrato, em SQL. Com `json_valid`, um contrato estragado fica de fora em vez
+# de partir a consulta inteira.
+CONTRACT_VARIANT_SQL = (
+    "(CASE WHEN json_valid(followup_contract) "
+    "THEN json_extract(followup_contract, '$.followup_variant') END)"
+)
+
+
+_PLACEHOLDER_RE = re.compile(r"\{\{.*?\}\}")
+
+
+def has_placeholder(text: Optional[str]) -> bool:
+    """Partes entre `{{ }}`: nada as troca pelo nome ou por outros dados, e o contato recebê-las-ia assim."""
+    return bool(_PLACEHOLDER_RE.search(text or ""))
+
+
+def start_sends_messages(
+    *,
+    agent_type: Optional[str],
+    meeting_or_session_happened: Optional[str],
+    outcome: Optional[str],
+    followup_goal: Optional[str],
+    proposal_sent: Optional[bool],
+) -> bool:
+    """Se o follow-up iniciado pelo formulário deve enviar mensagens.
+
+    Não envia com "Apenas registrar", nem no Agente 03 com "Precisa reagendar" e
+    "O bot deve tentar remarcar automaticamente? Não" — resposta que o formulário
+    grava em `proposal_sent`.
+    """
+    if str(followup_goal or "").strip().lower() == "register_only":
+        return False
+    return not (
+        str(agent_type or "").strip().lower() == "agent_3"
+        and str(meeting_or_session_happened or "").strip().lower() == "yes"
+        and str(outcome or "").strip().lower() == "reschedule_needed"
+        and proposal_sent is False
+    )
 
 _FOLLOWUP_SEND_NEXT_SCHEDULE = {
     "sdr_scheduler": {
@@ -71,6 +119,39 @@ def _resolve_next_followup_at(
     if not delta:
         return None
     return (sent_at + delta).isoformat()
+
+
+def _resolve_resume_at(
+    *,
+    variant: str,
+    attempts: int,
+    now: datetime,
+    cadence_override: Optional[List[int]] = None,
+    first_offset_minutes: int = 30,
+) -> str:
+    """Data do próximo envio ao retomar, com `attempts` envios já feitos.
+
+    Devolve sempre uma data: o reconciliador ignora contratos activos sem
+    next_followup_at, e um follow-up retomado assim nunca mais enviaria.
+    """
+    if attempts <= 0:
+        return (now + timedelta(minutes=first_offset_minutes)).isoformat()
+
+    next_at = _resolve_next_followup_at(
+        variant=variant,
+        attempts_after_send=attempts,
+        sent_at=now,
+        cadence_override=cadence_override,
+    )
+    if next_at:
+        return next_at
+
+    # Cadência mais curta do que max_attempts: repete o último intervalo.
+    if cadence_override:
+        return (now + timedelta(minutes=int(cadence_override[-1]))).isoformat()
+    rules = _FOLLOWUP_SEND_NEXT_SCHEDULE.get(variant) or {}
+    delta = rules[max(rules)] if rules else timedelta(hours=24)
+    return (now + delta).isoformat()
 
 
 def _write_followup(
@@ -159,6 +240,17 @@ def stop_followup(
 
     contract = _parse_contract(row["followup_contract"])
     if not contract:
+        return False
+
+    current_status = str(contract.get("status") or "").lower()
+    if status == "paused" and current_status == "closed":
+        # Encerrado é definitivo: uma resposta do lead não o devolve à Central.
+        return False
+    if status == "paused" and current_status == "manually_paused":
+        # Já parado pelo operador. Só se descarta o rascunho escrito antes da
+        # resposta, para não ser enviado quando o operador retomar.
+        if stop_reason == STOP_INBOUND_REPLY and contract.pop("scheduled_message", None):
+            _write_followup(conn, lead_id=lead_id, contract=contract, status=current_status, next_followup_at=None)
         return False
 
     contract["stop_reason"] = stop_reason
@@ -336,7 +428,7 @@ def progress_followup_after_auto_send(
         ),
     )
     # create_job() abre a própria conexão — não pode ser chamado aqui dentro,
-    # porque o chamador (mark_outbound_sent/send_followup_now) ainda está
+    # porque o chamador (mark_outbound_sent) ainda está
     # dentro da própria transação, não commitada. O chamador é responsável
     # por criar o job TYPE_WHATSAPP_FOLLOWUP_PREGENERATE depois do commit
     # dele, quando reason == "progressed" (mesmo padrão de
@@ -359,6 +451,8 @@ def start_cart_recovery_followup(
     row = _load_lead_followup_row(conn, lead_id=lead_id)
     if not row:
         return {"started": False, "reason": "lead_not_found"}
+    if lead_is_opted_out(conn, user_id, lead_id):
+        return {"started": False, "reason": "opted_out"}
 
     existing = _parse_contract(row["followup_contract"])
     if existing and str(existing.get("status") or "").lower() == "active":
@@ -410,6 +504,27 @@ def start_cart_recovery_followup(
     return {"started": True, "next_followup_at": first_followup_at}
 
 
+def maybe_start_cart_recovery(conn, *, lead_id: int, user_id: int) -> Dict[str, Any]:
+    """O bot mandou uma mensagem com link: no Agente 02 começa a recuperação do carrinho.
+
+    Não começa com um follow-up a correr nem com um pausado pelo operador: um link novo
+    não desfaz a pausa dele. Depois de uma resposta (`paused`) ou do fim (`closed`),
+    recomeça do zero.
+    """
+    row = conn.execute(
+        "SELECT agent_type, followup_status, followup_contract FROM leads WHERE id = ?",
+        (lead_id,),
+    ).fetchone()
+    if not row:
+        return {"started": False, "reason": "lead_not_found"}
+    if str(row["agent_type"] or "").strip().lower() != "agent_2":
+        return {"started": False, "reason": "not_agent_2"}
+    status = str(row["followup_status"] or _parse_contract(row["followup_contract"]).get("status") or "")
+    if status.strip().lower() in {"active", "manually_paused"}:
+        return {"started": False, "reason": "followup_in_progress"}
+    return start_cart_recovery_followup(conn, lead_id=lead_id, user_id=user_id)
+
+
 _AUTO_INACTIVITY_VARIANT_BY_AGENT_TYPE = {
     "agent_1": "sdr_scheduler",
     "agent_3": "hybrid_scheduler",
@@ -445,6 +560,8 @@ def start_followup_for_inactivity(
     row = _load_lead_followup_row(conn, lead_id=lead_id)
     if not row:
         return {"started": False, "reason": "lead_not_found"}
+    if lead_is_opted_out(conn, user_id, lead_id):
+        return {"started": False, "reason": "opted_out"}
 
     existing = _parse_contract(row["followup_contract"])
     if existing and str(existing.get("status") or "").lower() in {"active", "scheduled"}:
@@ -522,6 +639,8 @@ def start_client_checkin_followup(conn, *, lead_id: int, user_id: int) -> Dict[s
     row = _load_lead_followup_row(conn, lead_id=lead_id)
     if not row:
         return {"started": False, "reason": "lead_not_found"}
+    if lead_is_opted_out(conn, user_id, lead_id):
+        return {"started": False, "reason": "opted_out"}
 
     existing = _parse_contract(row["followup_contract"])
     if existing and str(existing.get("status") or "").lower() in {"active", "scheduled"}:
@@ -654,19 +773,28 @@ def resume_followup_manually(
     lead_id: int,
     user_id: int,
     ai_profile: Optional[Dict[str, Any]] = None,
+    first_offset_minutes: int = 30,
 ) -> Dict[str, Any]:
-    """Retoma follow-up manualmente pausado. Recalcula next_followup_at = now + cadence[attempts]."""
+    """Retoma follow-up pausado pelo operador (`manually_paused`) ou automaticamente
+    (`paused`: lead respondeu / bot desligado). Não religa o bot: com ele desligado
+    recusa, porque o reconciliador ignoraria o lead.
+    """
     row = _load_lead_followup_row(conn, lead_id=lead_id)
     if not row:
         return {"updated": False, "reason": "lead_not_found"}
+    if lead_is_opted_out(conn, user_id, lead_id):
+        return {"updated": False, "reason": "opted_out"}
 
     contract = _parse_contract(row["followup_contract"])
     if not contract:
         return {"updated": False, "reason": "contract_missing"}
 
     current_status = str(contract.get("status") or "").lower()
-    if current_status != "manually_paused":
-        return {"updated": False, "reason": "not_manually_paused", "current_status": current_status}
+    if current_status not in {"manually_paused", "paused"}:
+        return {"updated": False, "reason": "not_paused", "current_status": current_status}
+
+    if int(row["bot_disabled"] or 0) == 1:
+        return {"updated": False, "reason": "bot_disabled"}
 
     attempts = int(contract.get("attempts") or 0)
     max_attempts = int(contract.get("max_attempts") or 0)
@@ -682,14 +810,18 @@ def resume_followup_manually(
             cadence_override = [int(x) for x in raw_cadence]
 
     now = _now_utc()
-    # next_followup_at = now + cadence[attempts] (0-based)
-    # _resolve_next_followup_at(attempts_after_send=attempts+1) → idx = attempts
-    next_followup_at = _resolve_next_followup_at(
+    next_followup_at = _resolve_resume_at(
         variant=variant,
-        attempts_after_send=attempts + 1,
-        sent_at=now,
+        attempts=attempts,
+        now=now,
         cadence_override=cadence_override,
+        first_offset_minutes=first_offset_minutes,
     )
+
+    if current_status == "paused":
+        # O executor envia scheduled_message tal como está; esta foi escrita
+        # antes da resposta do lead. O caller enfileira nova pré-geração.
+        contract.pop("scheduled_message", None)
 
     contract["status"] = "active"
     contract["next_followup_at"] = next_followup_at
@@ -704,11 +836,18 @@ def resume_followup_manually(
         """,
         (
             lead_id,
-            _json_dumps({"attempts": attempts, "next_followup_at": next_followup_at}),
+            _json_dumps(
+                {"attempts": attempts, "next_followup_at": next_followup_at, "from_status": current_status}
+            ),
             user_id,
         ),
     )
-    return {"updated": True, "reason": "resumed", "next_followup_at": next_followup_at}
+    return {
+        "updated": True,
+        "reason": "resumed",
+        "next_followup_at": next_followup_at,
+        "needs_pregenerate": not contract.get("scheduled_message"),
+    }
 
 
 def cancel_followup_manually(

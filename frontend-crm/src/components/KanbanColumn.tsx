@@ -4,7 +4,7 @@ import { useDroppable } from "@dnd-kit/core";
 import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import type { SalesFlowPhaseId } from "@/types/agente";
 import { ChevronDown, ChevronRight } from "lucide-react";
-import type { LeadAlerts } from "@/hooks/useNotifications";
+import { cn } from "@/lib/utils";
 
 interface KanbanColumnProps {
   column: KanbanColumnType;
@@ -17,9 +17,11 @@ interface KanbanColumnProps {
   onCancelMeeting: (lead: Lead) => void;
   onOpenCard: (leadId: string) => void;
   onDeleteLead: (leadId: string) => Promise<void>;
-  alertsByLeadId?: Map<string, LeadAlerts>;
-  onOpenAlert: (leadId: string, notificationIds: number[]) => void;
+  notificationTypesByLead?: Map<string, string[]>;
+  onOpenAlert: (leadId: string, type: string) => void;
+  businessTimezone: string;
   phaseSequence?: SalesFlowPhaseId[];
+  isSearching?: boolean;
   fullWidth?: boolean;
   collapsible?: boolean;
   isCollapsed?: boolean;
@@ -37,9 +39,11 @@ export function KanbanColumn({
   onCancelMeeting,
   onOpenCard,
   onDeleteLead,
-  alertsByLeadId,
+  notificationTypesByLead,
   onOpenAlert,
+  businessTimezone,
   phaseSequence,
+  isSearching,
   fullWidth,
   collapsible,
   isCollapsed,
@@ -51,7 +55,10 @@ export function KanbanColumn({
   const collapsed = collapsible && isCollapsed;
 
   return (
-    <div ref={setNodeRef} className={`kanban-column ${collapsed ? "" : "min-h-[600px]"} ${fullWidth ? "w-full" : "w-72 flex-shrink-0"}`}>
+    <div ref={setNodeRef} className={cn(
+        "kanban-column",
+        fullWidth ? cn("w-full", !collapsed && "min-h-[600px]") : "flex h-full w-72 shrink-0 flex-col"
+      )}>
       <div className="kanban-column-header p-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-1 min-w-0">
@@ -79,8 +86,10 @@ export function KanbanColumn({
 
       {!collapsed && (
         <div
-          className="p-4 pt-0 custom-scrollbar overflow-y-auto overflow-x-hidden min-w-0"
-          style={{ maxHeight: 'calc(100vh - 200px)' }}
+          className={cn(
+            "p-4 custom-scrollbar overflow-y-auto overflow-x-hidden min-w-0",
+            fullWidth ? "max-h-[calc(100vh-200px)]" : "flex-1 min-h-0"
+          )}
         >
           <SortableContext items={column.leads.map(lead => lead.id)} strategy={verticalListSortingStrategy}>
             {column.leads.map((lead) => (
@@ -96,8 +105,9 @@ export function KanbanColumn({
                 onCancelMeeting={onCancelMeeting}
                 onOpenCard={onOpenCard}
                 onDeleteLead={onDeleteLead}
-                notifications={alertsByLeadId?.get(lead.id)}
+                notificationTypes={notificationTypesByLead?.get(lead.id)}
                 onOpenAlert={onOpenAlert}
+                businessTimezone={businessTimezone}
                 phaseSequence={phaseSequence}
               />
             ))}
@@ -105,7 +115,9 @@ export function KanbanColumn({
 
           {column.leads.length === 0 && (
             <div className="text-center text-muted-foreground py-8">
-              <p className="text-sm">Nenhum lead</p>
+              <p className="text-sm">
+                {isSearching ? "Nenhum lead corresponde à pesquisa" : column.emptyHint ?? "Nenhum lead"}
+              </p>
             </div>
           )}
         </div>

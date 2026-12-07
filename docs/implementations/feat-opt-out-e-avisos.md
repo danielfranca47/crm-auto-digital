@@ -369,18 +369,24 @@ as mensagens ao computador e cria a conta de teste. Antes disso confirma que exi
 WhatsApp neste computador; a ligação de teste é criada nesse fornecedor.
 
 **O que fazes tu**
-1. No ecrã que o Claude abrir: "Identidade do Agente" → "Conexão". No telemóvel A: WhatsApp → Aparelhos
-   ligados → Ligar um aparelho → lê o código.
+1. No ecrã que o Claude abrir: menu "Identidade do Agente" → separador "Conexão". No telemóvel A:
+   WhatsApp → Aparelhos ligados → Ligar um aparelho → lê o código.
 2. No B, escreve ao A: `Olá, quero saber os preços`. Tem de chegar uma resposta (prova que o envio funciona).
-3. Diz ao Claude `já respondeu`. Ele agenda um follow-up para daqui a 5 minutos.
+3. Diz ao Claude `já respondeu`. Ele agenda um follow-up para daqui a 5 minutos. Confirma no menu
+   "Follow-ups" que o contacto aparece lá.
 4. Logo a seguir, no B: `PARAR`. Chega **uma vez**: "Entendido! Removemos este número da nossa lista e não
    enviaremos mais mensagens. Se quiser retomar, é só responder aqui."
 5. No B: `Qual é o preço?`. Não chega nada.
-6. Espera 10 minutos. Não chega nada ao B, e o A não manda mensagem a si próprio.
-7. No ecrã: o cartão do contacto mostra o aviso. Carrega em pausar o bot (botão no topo do quadro), depois
-   em retomar → "Reativar todos". O aviso diz que 1 contato não foi retomado. No B: `Olá`. Não chega nada.
-8. No cartão: "Reativar bot" → confirma no alerta. No B: `Olá`. Volta a responder.
-9. Diz `terminei`. No telemóvel A, remove o aparelho ligado. O Claude desliga tudo.
+6. Espera 10 minutos. Não chega nada ao B, o A não manda mensagem a si próprio, e o contacto já não aparece
+   em "Follow-ups".
+7. Menu "CRM Comercial": o cartão do contacto mostra a vermelho "Pediu para não receber mensagens" e
+   "Escreveu depois de pedir para parar". No "Dashboard", o contacto está em "Precisa da sua atenção".
+8. Volta ao "CRM Comercial". Carrega no botão vermelho de pausa (no topo), depois no mesmo botão para
+   retomar → "Reativar todos". O aviso diz que 1 contato não foi retomado. No B: `Olá`. Não chega nada.
+9. Carrega no aviso do cartão: abre a ficha com a conversa e a faixa amarela "Bot pausado para este lead".
+10. Carrega em "Reativar bot" → marca "Confirmo que o lead quer voltar a receber mensagens" → "Reativar".
+    No B: `Olá`. Volta a responder.
+11. Diz `terminei`. No telemóvel A, remove o aparelho ligado. O Claude desliga tudo.
 
 **Passa se** cada passo der o resultado escrito. Se algum falhar, não se publica.
 
@@ -397,14 +403,51 @@ movimento: enquanto o CRM reinicia, as mensagens extra (mídia, Fluxo de Venda, 
 2. No B: `Olá`. Chega resposta.
 3. No B: `PARAR`. Chega a confirmação uma vez.
 4. No B: `Olá outra vez`. Não chega nada.
-5. No CRM: o cartão mostra "Pediu para não receber mensagens" ou "Escreveu depois de pedir para parar".
-6. No cartão: "Reativar bot" → confirma. No B: `Olá`. Volta a responder.
+5. No CRM: o cartão mostra "Pediu para não receber mensagens" e/ou "Escreveu depois de pedir para parar".
+6. Carrega no aviso → "Reativar bot" → marca a confirmação → "Reativar". No B: `Olá`. Volta a responder.
 7. Diz ao Claude o que viste. Se o teste acabou, remove o aparelho ligado no A, se não o quiseres manter.
 
-### Junção com o ramo principal (verificada em 28/11/2026, sem juntar nem publicar)
-- O ramo está à frente de `origin/main` (`bad536d`) e não está atrás: junta sem conflitos.
-- Também junta sem conflitos com `fix/dossie-antecedencia` (guardada).
-- A cópia deste computador do ramo `main` está 4 commits atrás do GitHub: atualizar antes de juntar.
+### Junção com o ramo principal (07/12/2026)
+
+O ramo principal (`origin/main`, `2046dfc`) foi trazido para dentro deste ramo. Nada foi publicado.
+
+**O que chocou e o que ficou decidido**
+
+| Onde | O que cada lado fez | O que ficou |
+|---|---|---|
+| Cartão e ficha do contacto, quadro | O principal redesenhou os ecrãs; este ramo pôs lá os avisos e o alerta | O desenho novo, com as peças do "parar" encaixadas |
+| Dashboard | O principal fez um ecrã novo; este ramo tinha mudado o antigo | O novo. Deixa de pedir opt-out, LGPD e reativação como "em falta" |
+| Textos dos avisos | Cada lado tinha a sua lista | Uma só lista, igual no cartão e no Dashboard |
+| Follow-up (motivos de paragem) | Cada lado acrescentou o seu | Ficam os dois |
+
+**Um furo encontrado e corrigido:** "Iniciar follow-up", "Retomar" e os arranques automáticos (inatividade,
+check-in de cliente, carrinho abandonado) não olhavam para o pedido de parar. As mensagens não saíam, mas o
+bot voltava a ficar ligado e o follow-up aparecia como ativo. Agora recusam. Editar o texto da mensagem não
+envia nada, por isso não mudou.
+
+**Mudança visível:** o aviso deixou de mostrar o texto completo ao passar o rato; o clique abre a conversa.
+
+**Como reverter a junção:** o ramo estava em `db009e8` antes dela; basta pedir ao Claude para voltar a esse
+ponto. O ramo principal não foi tocado.
+
+**Testes (07/12/2026)**
+
+| O quê | Principal | Este ramo |
+|---|---|---|
+| CRM | 356 passam | 410 passam |
+| Serviço de envio | 551 passam, 2 falhas antigas | 561 passam, as mesmas 2 |
+| Tipos do ecrã | 61 erros | os mesmos 61 |
+
+O ecrã compila. Capturas locais (base nova, login falso, nenhum WhatsApp; só nesta pasta):
+`.claude/agentes/prints/m1-quadro-avisos.jpg`, `m2-ficha-conversa.jpg`, `m3-alerta-reativar.jpg`.
+
+### O que falta para publicar
+1. Fazer o Cenário R1 (dois telemóveis) e passar em todos os passos.
+2. O teu "sim" para publicar.
+3. Juntar ao ramo principal e enviar. CRM, serviço de envio e ecrã publicam-se juntos. A cópia local do
+   ramo principal tem de ser atualizada antes; se o principal tiver mudado entretanto, voltar a correr os
+   testes.
+4. Cenário C2 em produção e, passando, fechar este ficheiro.
 
 ---
 

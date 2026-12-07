@@ -266,6 +266,14 @@ Configuração via `.env` e `.env.agent1` / `.env.agent2`.
 - Estado de leads centralizado no `LeadsContext`
 - Chamadas HTTP somente via `src/services/api.ts`
 
+### Design visual (skill `frontend-design`) e shadcn/ui
+A skill `frontend-design` orienta as escolhas visuais; a base shadcn/ui de cada frontend tem prioridade sobre ela.
+- Compor ecrãs com os componentes de `src/components/ui/`. Uma variação visual entra por `className` ou por uma variante nova no `cva`, com as variantes, props e `ref` existentes intactos.
+- `frontend-crm` e `website` (Tailwind v3): cores e fontes vêm dos tokens de `src/index.css` e `tailwind.config.ts`.
+- `frontend-admin` (Tailwind v4, sem `components.json` nem tokens de tema, por isso `bg-primary` e afins não geram estilo): seguir as classes das páginas existentes.
+- Direção visual nova (paleta, tipografia, tokens ou componentes base) só quando o pedido é um redesenho, verificando todos os ecrãs afetados.
+- Componente em falta: criar só o ficheiro dele em `src/components/ui/`, na versão de Tailwind desse frontend. `shadcn init` e `shadcn add --overwrite` substituem configuração e componentes já ajustados.
+
 ### Painel Admin — Agentes e AI Profiles
 
 **Regra obrigatória:** sempre que um novo campo for adicionado ao AI profile (`ai_profiles`) ou um novo estágio/variável de agente for introduzido no sistema, `docs/architecture/admin-agents-contract.md` deve ser atualizado. Verificar também se `AdminAgents.tsx` precisa capturar e exibir o novo campo.

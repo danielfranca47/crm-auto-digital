@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   DndContext,
   DragOverlay,
@@ -27,15 +27,19 @@ import { leadDisplayName } from "@/utils/leadDisplayName";
 import { useToast } from "@/hooks/use-toast";
 import { Alert, AlertDescription, AlertTitle } from "./ui/alert";
 import { FollowUpTransitionModal } from "./FollowUpTransitionModal";
+import { inferAgentTypeFromTemplate } from "@/utils/agentType";
 import { BotPauseResumeDialog } from "./BotPauseResumeDialog";
 import { ProspectConfirmModal } from "./ProspectConfirmModal";
 import { useNotifications } from "@/hooks/useNotifications";
+import { cn } from "@/lib/utils";
+import { useBusinessTimezone } from "@/hooks/useBusinessTimezone";
 import { SALES_FLOW_PHASES_BY_AGENT_MODE } from "@/types/agente";
 import type { SalesFlowPhaseId } from "@/types/agente";
 import { api } from "@/services/api";
 import { formatLeadOriginLabel } from "@/lib/lead-origin";
 import { useIsMobile, useIsPortrait } from "@/hooks/use-mobile";
 import { useCollapsedColumns } from "@/hooks/useCollapsedColumns";
+import { useDragScroll } from "@/hooks/useDragScroll";
 
 interface KanbanBoardProps {
   onDashboard: () => void;
@@ -139,12 +143,15 @@ export function KanbanBoard({ onDashboard }: KanbanBoardProps) {
   // única conta = um único ai_profile, então basta buscar agent_mode uma vez aqui, não
   // por card. Reaproveita a mesma chamada a getAiProfileMe() já feita para agent_type.
   const [phaseSequence, setPhaseSequence] = useState<SalesFlowPhaseId[]>([]);
-  const { alertsByLeadId, markRead } = useNotifications();
+  const { notifications, notificationTypesByLead, markRead } = useNotifications();
   // Cartão aberto a partir de um aviso: mostra a conversa no topo
   const [showConversation, setShowConversation] = useState(false);
+  const businessTimezone = useBusinessTimezone();
   const isMobile = useIsMobile();
   const isPortrait = useIsPortrait();
   const stackVertical = isMobile && isPortrait;
+  const boardRef = useRef<HTMLDivElement>(null);
+  useDragScroll(boardRef, { enabled: !stackVertical, ignoreSelector: ".lead-card" });
   const { isCollapsed, toggle: toggleCollapsed, expand: expandCollapsed } = useCollapsedColumns();
 
   useEffect(() => {
@@ -152,13 +159,7 @@ export function KanbanBoard({ onDashboard }: KanbanBoardProps) {
     const inferAgentTypeFromProfile = async () => {
       try {
         const profile = await api.core.getAiProfileMe();
-        const templateKey = String(profile?.template_key || "").trim().toLowerCase();
-        const inferred: "agent_1" | "agent_2" | "agent_3" =
-          templateKey === "hybrid_scheduler"
-            ? "agent_3"
-            : templateKey.startsWith("closer")
-            ? "agent_2"
-            : "agent_1";
+        const inferred = inferAgentTypeFromTemplate(profile?.template_key);
         if (mounted) {
           setProfileAgentType(inferred);
           const rawMode = String(profile?.agent_mode || "").trim().toLowerCase();
@@ -268,13 +269,7 @@ export function KanbanBoard({ onDashboard }: KanbanBoardProps) {
 
       try {
         const profile = await api.core.getAiProfileMe();
-        const templateKey = String(profile?.template_key || "").trim().toLowerCase();
-        const inferred: "agent_1" | "agent_2" | "agent_3" =
-          templateKey === "hybrid_scheduler"
-            ? "agent_3"
-            : templateKey.startsWith("closer")
-            ? "agent_2"
-            : "agent_1";
+        const inferred = inferAgentTypeFromTemplate(profile?.template_key);
         setProfileAgentType(inferred);
         return inferred;
       } catch {
@@ -449,10 +444,12 @@ export function KanbanBoard({ onDashboard }: KanbanBoardProps) {
     }
   };
 
-  const handleOpenAlert = (leadId: string, notificationIds: number[]) => {
+  const handleOpenAlert = (leadId: string, type: string) => {
     handleOpenCard(leadId);
     setShowConversation(true);
-    notificationIds.forEach((id) => markRead(id));
+    notifications
+      .filter((n) => n.type === type && String(n.lead_id) === leadId)
+      .forEach((n) => markRead(n.id));
   };
 
   const handleUpdateLead = (leadId: string, updates: Partial<Lead>) => {
@@ -498,7 +495,12 @@ export function KanbanBoard({ onDashboard }: KanbanBoardProps) {
   };
 
   return (
-    <div className="min-h-screen bg-background relative">
+    <div
+      className={cn(
+        "bg-background relative",
+        stackVertical ? "min-h-screen" : "flex flex-col h-[calc(100svh-3rem)] min-h-[32rem]"
+      )}
+    >
       <CrmHeader
         onNewLead={() => setIsNewLeadModalOpen(true)}
         onDashboard={onDashboard}
@@ -516,7 +518,7 @@ export function KanbanBoard({ onDashboard }: KanbanBoardProps) {
         onConfirm={handleConfirmResume}
       />
 
-      <main className="p-6">
+      <main className={cn("p-6", !stackVertical && "flex flex-1 min-h-0 flex-col pb-0")}>
         {leadsError && (
           <Alert variant="destructive" className="mb-4">
             <AlertCircle className="h-4 w-4" />
@@ -569,7 +571,10 @@ export function KanbanBoard({ onDashboard }: KanbanBoardProps) {
             </div>
           </div>
 
-          <div className={stackVertical ? "flex flex-col gap-4 pb-6" : "flex gap-4 overflow-x-auto pb-6"}>
+          <div
+            ref={boardRef}
+            className={stackVertical ? "flex flex-col gap-4 pb-6" : "flex flex-1 min-h-0 gap-4 overflow-x-auto pb-4 select-none kanban-scrollbar"}
+          >
             {filteredColumns.map((column) => (
               <KanbanColumn
                 key={column.id}
@@ -583,9 +588,11 @@ export function KanbanBoard({ onDashboard }: KanbanBoardProps) {
                 onCancelMeeting={handleCancelMeeting}
                 onOpenCard={handleOpenCard}
                 onDeleteLead={handleDeleteLead}
-                alertsByLeadId={alertsByLeadId}
+                notificationTypesByLead={notificationTypesByLead}
                 onOpenAlert={handleOpenAlert}
+                businessTimezone={businessTimezone}
                 phaseSequence={phaseSequence}
+                isSearching={searchTerm.trim().length > 0}
                 fullWidth={stackVertical}
                 collapsible={stackVertical}
                 isCollapsed={isCollapsed(column.id)}
@@ -607,9 +614,11 @@ export function KanbanBoard({ onDashboard }: KanbanBoardProps) {
                   onCancelMeeting={handleCancelMeeting}
                   onOpenCard={handleOpenCard}
                   onDeleteLead={handleDeleteLead}
-                  alertsByLeadId={alertsByLeadId}
+                  notificationTypesByLead={notificationTypesByLead}
                   onOpenAlert={handleOpenAlert}
+                  businessTimezone={businessTimezone}
                   phaseSequence={phaseSequence}
+                  isSearching={searchTerm.trim().length > 0}
                   fullWidth={stackVertical}
                   collapsible={stackVertical}
                   isCollapsed={isCollapsed(column.id)}

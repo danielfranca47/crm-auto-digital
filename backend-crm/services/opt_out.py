@@ -117,6 +117,18 @@ def can_send_automatically(
     return not (row and is_opted_out(conn, user_id, row[0]))
 
 
+def lead_is_opted_out(conn: sqlite3.Connection, user_id: int, lead_id: int) -> bool:
+    """O telefone do contacto tem um pedido de paragem em vigor.
+
+    Quem arranca um follow-up (e com ele volta a ligar o bot) pergunta aqui primeiro.
+    """
+    if not conn.execute(
+        "SELECT 1 FROM contact_opt_outs WHERE user_id = ? AND revoked_at IS NULL LIMIT 1", (user_id,)
+    ).fetchone():
+        return False
+    return not can_send_automatically(conn, user_id, None, lead_id=lead_id)
+
+
 def register_opt_out(
     conn: sqlite3.Connection,
     *,

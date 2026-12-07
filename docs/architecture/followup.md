@@ -14,7 +14,7 @@ O follow-up automático tem 4 camadas:
 [backend-executors]       Worker polling → decision engine → LLM → WhatsApp
 ```
 
-**Agent 2 (closer_agressivo)** não usa o fluxo assistido (modal de transição), mas tem **cart recovery automático** — iniciado pelo próprio bot ao enviar link de pagamento. Ver secção "Cart Recovery".
+**Agent 2 (closer_agressivo)** não usa o fluxo assistido (modal de transição), mas tem **cart recovery automático** — iniciado pelo próprio bot ao enviar uma mensagem com link. Ver secção "Cart Recovery".
 
 ---
 
@@ -57,12 +57,17 @@ Campos dinâmicos por tipo de agente:
 |---|---|
 | "Como terminou a sessão?" | `interested_not_closed`, `reschedule_needed`, `lost`, `converted` |
 | "O que o bot deve fazer?" | `nurture_interest`, `prompt_reply`, `prepare_next_conversation` — só se `interested_not_closed` |
-| "O bot deve remarcar?" | `yes`, `no` — só se `reschedule_needed` |
+| "O bot deve remarcar?" | `yes`, `no` — só se `reschedule_needed`; a resposta vai em `proposal_sent` |
 
 #### Agent 3 — Reunião NÃO aconteceu
 | Campo | Opções |
 |---|---|
 | "O que o bot deve tentar?" | `recover_and_reschedule`, `reengage_conversation`, `register_only` |
+
+**Respostas que não enviam** (`start_sends_messages` em `followup_state.py`; `startSendsMessages` em
+`lib/followups.ts` para o botão): `register_only` e, no Agente 3, `reschedule_needed` com "remarcar? Não". O
+botão passa a "Salvar sem enviar mensagens". `lost` e `converted` enviam: `converted` é o onboarding prometido na
+página Tipos de Agentes.
 
 ---
 
@@ -72,7 +77,7 @@ Campos dinâmicos por tipo de agente:
 
 Validações:
 - Lead existe e pertence ao usuário
-- Lead está em `apresentation`
+- Lead está em `apresentation`, ou em `follow-up` **sem contrato** (movido à mão; iniciado pela Central). Em `follow-up` com contrato responde 409
 - `agent_type` bate com o do banco (`agent_1` ou `agent_3`)
 - Qualificação está completa (via `qualification_guardrails.py`)
 
@@ -97,7 +102,7 @@ Validações:
 }
 ```
 
-**`trigger`:** `"manual_crm_transition"` (gesto manual, Kanban → modal) ou `"auto_inactivity"` (disparo automático — ver "Disparo Automático por Inatividade" e "Check-in Automático de Cliente Inativo" abaixo). A Central de Follow-ups (`FollowUpCenter.tsx`) e o detalhe (`FollowUpEdit.tsx`) exibem badge "AUTO"/"Origem: Automático (inatividade)" quando `trigger === "auto_inactivity"`.
+**`trigger`:** `"manual_crm_transition"` (gesto manual, Kanban → modal) ou `"auto_inactivity"` (disparo automático — ver "Disparo Automático por Inatividade" e "Check-in Automático de Cliente Inativo" abaixo). A página Follow-ups mostra-o no painel, em "Como começou".
 
 **Configuração via AI Profile** (substitui hardcodes quando presente):
 - `followup_max_attempts` — sobrescreve o default por variante
@@ -123,6 +128,11 @@ Validações:
 
 Após `start-followup`, é criado um job `whatsapp.followup.pregenerate` para pré-aquecer a primeira mensagem.
 
+**Sem envios** (respostas acima): o contrato nasce `manually_paused`, com `stop_reason = "register_only"`,
+`manually_paused_at` e sem `next_followup_at`; não há pré-geração e o log é `followup_registered_only`. A
+categoria e o bot mudam como nos outros casos. A resposta traz `sends_messages`. Retomar
+(`POST /{id}/followup/resume`) começa os envios: data do primeiro envio, `stop_reason` limpo e pré-geração.
+
 ---
 
 ### 4. Reconciliador — asyncio loop
@@ -139,7 +149,11 @@ Cliente Inativo" mais abaixo).
 `reconcile_due_followups()`:
 1. Busca leads com `followup_status='active'`, `next_followup_at <= agora` e
    `category IN ('follow-up', 'client-list')` — `client-list` cobre o check-in
-   automático de cliente inactivo, que não move a categoria
+   automático de cliente inactivo, que não move a categoria — ou um contrato
+   `cart_recovery` em `CART_RECOVERY_CATEGORIES` (`apresentation`, `closing`; ver
+   "Cart Recovery"). A variante lê-se em SQL com `CONTRACT_VARIANT_SQL`
+   (`json_valid` + `json_extract`): contratos de outras variantes nessas colunas não
+   ocupam o `LIMIT`, e um contrato estragado não parte a consulta
 2. Para cada lead vencido, verifica `followup_reconcile_guard` (idempotência por `(lead_id, due_at)`)
 3. Cria job do tipo `whatsapp.followup.tick`
 4. Registra guard para evitar duplicação
@@ -171,7 +185,7 @@ Para job `whatsapp.followup.tick`:
 5. Envia via `core_client.send_whatsapp_message()`
 6. `complete_job()` → aciona `progress_followup_after_auto_send()`
 
-**`progress_followup_after_auto_send`:** incrementa `attempts` e recalcula `next_followup_at` (via `followup_cadence` do AI Profile ou defaults hardcoded abaixo) — **não cria job** directamente (recebe uma `conn` de transação alheia; ver invariante em [`agents.md`](agents.md), "Concorrência SQLite"). Quem chama (`executor.py::mark_outbound_sent`, `leads.py::send_followup_now`) cria o job `whatsapp.followup.pregenerate` para a próxima mensagem só depois do próprio `conn.commit()`, quando o retorno indica `reason == "progressed"`.
+**`progress_followup_after_auto_send`:** incrementa `attempts` e recalcula `next_followup_at` (via `followup_cadence` do AI Profile ou defaults hardcoded abaixo) — **não cria job** directamente (recebe uma `conn` de transação alheia; ver invariante em [`agents.md`](agents.md), "Concorrência SQLite"). Quem chama (`executor.py::mark_outbound_sent`) cria o job `whatsapp.followup.pregenerate` para a próxima mensagem só depois do próprio `conn.commit()`, quando o retorno indica `reason == "progressed"`.
 
 **Intervalos entre tentativas (defaults hardcoded em `followup_state.py`, substituíveis por `followup_cadence`):**
 
@@ -196,6 +210,9 @@ Para job `whatsapp.followup.tick`:
 | `explicit_rejection` | Lead movido para `prospect-refused` / `disqualified` | `closed` |
 | `max_attempts_reached` | Tentativas atingiram `max_attempts` | `closed` |
 | `manual_cancel` | Operador cancelou via UI | `closed` |
+| `register_only` | Formulário com resposta que não envia (ver `start-followup`) | `manually_paused` |
+
+`inbound_reply` e `handoff_human` não alteram contratos `closed` (encerrado é definitivo) nem o estado `manually_paused`; neste último, uma resposta do lead só descarta `scheduled_message`.
 
 **Nota — `client_checkin`:** ao fechar por qualquer `stop_reason` exceto `inbound_reply`/
 `handoff_human`, `_maybe_redisable_bot_after_checkin_close()` desactiva o bot de novo
@@ -206,15 +223,29 @@ Para job `whatsapp.followup.tick`:
 
 ## Cart Recovery (Agent 2)
 
-**Função:** `start_cart_recovery_followup()` em `followup_state.py`
+**Funções:** `maybe_start_cart_recovery()` → `start_cart_recovery_followup()` em `followup_state.py`
 
-Iniciado automaticamente quando o bot envia link de pagamento (Agent 2 — closer_agressivo). Não requer intervenção do operador.
+Começa sozinho quando o bot do Agent 2 (closer_agressivo) manda uma mensagem com **qualquer link** (`https?://`),
+em qualquer parte dela. Não requer intervenção do operador.
+
+**Arranque** (`mark_outbound_sent`, `routes/executor.py`, fora dos ticks):
+- O executor calcula `has_link` na mensagem inteira, **antes** de a dividir em partes
+  (`_split_message_by_punctuation`), e manda-o no `mark-sent`. O CRM guarda em `messages` só a primeira parte, e o
+  link costuma ir num parágrafo à parte (a regra do link acrescenta-o com `\n\n`).
+- Sem `has_link` (executor anterior), procura `http` na parte guardada.
+- `maybe_start_cart_recovery`: só `agent_2`; não começa com um follow-up `active` nem `manually_paused` (um link
+  novo não desfaz a pausa do operador); depois de `paused` (resposta) ou `closed`, recomeça do zero.
+
+**Onde sai:** o lead fica na coluna onde estava quando o link saiu — `apresentation` ou `closing`
+(`CART_RECOVERY_CATEGORIES`), além de `follow-up`. O reconciliador envia lá; o tick força a Filha de follow-up
+(`_is_followup_tick_context`) e não muda a categoria (só os jobs inbound aplicam `suggested_category`). Uma
+resposta do contato cai no fluxo de fechamento, como antes.
 
 - Variante: `cart_recovery`
 - Cadência: 2h (1ª tentativa), 24h (2ª), 48h (3ª)
 - `max_attempts`: 3
 - `followup_goal`: `cart_recovery`
-- Não inicia se já existe contrato com `status=active`
+- Pagamento confirmado (webhook → `client-list`) fecha o contrato (`deal_closed`)
 
 ---
 
@@ -309,12 +340,16 @@ Mensagens de Follow-Up" abaixo.
 | Rota | Status resultante | Notas |
 |---|---|---|
 | `POST /api/leads/{id}/followup/pause` | `manually_paused` | Cancela jobs pendentes; preserva `attempts` e posição na cadência |
-| `POST /api/leads/{id}/followup/resume` | `active` | Recalcula `next_followup_at = now + cadence[attempts]` |
+| `POST /api/leads/{id}/followup/resume` | `active` | A partir de `manually_paused` ou `paused`. Exige plano com follow-up e bot ligado (409 se desligado; nunca o religa) |
 | `POST /api/leads/{id}/followup/cancel` | `closed` | Cancela jobs pendentes; `stop_reason = manual_cancel`; irreversível |
 
 **Distinção de status:**
-- `paused` — auto-pausado por resposta inbound (lead voltou a falar)
-- `manually_paused` — pausado pelo operador; pode ser retomado via `/resume`
+- `paused` — auto-pausado: lead respondeu (`inbound_reply`) ou bot desligado (`handoff_human`)
+- `manually_paused` — pausado pelo operador, ou iniciado sem envios (`stop_reason = "register_only"`)
+
+**Data ao retomar (`_resolve_resume_at`):** com N envios feitos, usa o intervalo a seguir ao N-ésimo; sem envios, o offset do primeiro; com cadência mais curta que `max_attempts`, repete o último intervalo. Grava sempre uma data: o reconciliador ignora contratos sem `next_followup_at`.
+
+**Mensagem ao retomar de `paused`:** `scheduled_message` é descartada (o executor enviá-la-ia tal como está, escrita antes da resposta). Sem mensagem guardada, a rota enfileira `whatsapp.followup.pregenerate` depois do `commit`.
 
 **Cancelamento de jobs pendentes (`_cancel_pending_jobs_for_lead`):** ao pausar/cancelar,
 qualquer job `pending` guardado em `followup_reconcile_guard` para o lead é marcado
@@ -327,32 +362,63 @@ inteira com `IntegrityError`). Mesmo padrão de `jobs_service.py::cancel_pending
 
 ## Job type de pré-geração
 
-`whatsapp.followup.pregenerate` — criado em dois momentos:
-1. No `start-followup`, para pré-aquecer a primeira mensagem
+`whatsapp.followup.pregenerate` — criado em três momentos:
+1. No `start-followup` com envios, para pré-aquecer a primeira mensagem
 2. Após cada tick enviado (`progress_followup_after_auto_send`), para a próxima tentativa
+3. Ao retomar sem mensagem guardada
 
 Processado pelo executor em `backend-crm/routes/executor.py` juntamente com `whatsapp.followup.tick`.
 
 ---
 
-## Central de Follow-up (UI)
+## Página Follow-ups (UI)
 
-**`FollowUpCenter.tsx`** (`frontend-crm/src/pages/FollowUpCenter.tsx`):
-- Lista todos os leads com `category=follow-up` e `followup_status != closed`
-- Stats bar: `total_active`, `hot_active` (outcome=hot), `urgent_count` (envio em < 2h), `replied_today` (paused hoje)
-- Temperatura por lead: `hot`, `warm`, `cold`, `cart_recovery`, `lost`
-- AttemptDots: visualização `attempts/max_attempts`
-- Notificação para leads com `status=paused` (responderam — requer acção humana)
-- Acções por lead: pausar / retomar / cancelar
+`frontend-crm/src/pages/FollowUpCenter.tsx` compõe; os blocos ficam em `components/followups/` e as regras, em funções
+puras, em `lib/followups.ts`. Lista os leads com estado diferente de `closed` (o estado vem do contrato quando a
+coluna está vazia) em `category=follow-up`, mais os que saem noutras colunas: `cart_recovery` em `apresentation` ou
+`closing` e `client_checkin` em `client-list`. Nesses, o painel mostra "No Kanban" com o nome da coluna
+(`otherColumnText`, a partir de `KANBAN_COLUMNS`).
 
-**`FollowUpEdit.tsx`** (`frontend-crm/src/pages/FollowUpEdit.tsx`):
-- Countdown ao vivo (actualizado ao segundo) até ao próximo envio
-- Mapa visual da sequência: tentativas concluídas / actual / futuras com labels descritivos
-- Variante da cadência visível
+Cada lead cai numa **situação**, que decide o grupo, a frase e a ação da linha:
+
+| Situação | Quando | Grupo | Ação |
+|---|---|---|---|
+| `replied` | `paused` por resposta | Precisam de atenção | Ver resposta |
+| `late` | Data passada há mais de 10 min | Precisam de atenção | Ver mensagem |
+| `no-date` | Ativo sem `next_followup_at` | Precisam de atenção | Reprogramar (pausa e retoma) |
+| `sending`, `scheduled` | Data passada há até 10 min, ou futura | Programados, por dia | Editar (não em `sending`) |
+| `paused` | `manually_paused` | Parados | Retomar |
+| `registered` | `manually_paused` com `stop_reason = "register_only"` | Parados | Começar envios (retomar) |
+| `bot-off`, `bot-back-on` | Bot desligado; parou por isso e já está ligado | Parados | Abrir contato; Retomar |
+| `not-started` | Sem contrato, Agente 1 ou 3 | Parados | Iniciar follow-up (`FollowUpTransitionModal`) |
+| `waiting-link`, `unknown-agent` | Sem contrato, Agente 2 ou agente desconhecido | Parados | Nenhuma; Abrir contato |
+
+- **O bot desligado ganha à data:** com `bot_disabled` o reconciliador salta o envio, também na pausa geral.
+- **A data é a da coluna** `leads.next_followup_at`: o reconciliador adia-a sem mexer no contrato.
+- **Etiqueta só quando se sabe:** `outcome` indicado no formulário, ou variante `cart_recovery`/`client_checkin`.
+- **Resposta na linha:** `last_reply` da lista (`services/followup_replies.py`), só para quem parou por responder.
+- **O painel mostra só mensagens do contato:** das do agente fica guardada apenas a primeira parte do envio
+  (`_split_message_by_punctuation`).
+- **Só encerrar pede confirmação.** Retomar não religa o bot: com ele desligado, a linha abre o contato.
+- **Agente sem `agent_type`:** vem do perfil da conta (`utils/agentType.ts`, partilhado com o Kanban).
+- **`?leadId=`** abre o painel uma vez e é removido do endereço; sem follow-up em andamento, a página avisa.
+  `/follow-ups/:leadId/edit`, o endereço da antiga página de edição, leva para aí.
+
+**Editar a mensagem** (`components/followups/MessageEditor.tsx`), no painel, em `scheduled` e `late`:
+- Salvar grava `scheduled_message` com `edited_by_user`: a pré-geração deixa de escrever por cima.
+- "Pedir outra ao agente" (`POST /followup/regenerate`) só preenche o campo; `generated: false` = texto padrão.
+- **Texto que já não serve:** a lista atualiza-se durante a edição. Se a mensagem saiu (`attempts` mudou), está a
+  sair ou os envios pararam, o texto fica no campo mas não se salva (`editBlockReason`).
+- **Sem anexos:** o envio programado só lê o texto. Os anexos gravados antes ficam no contrato sem efeito; o
+  `app.py` continua a servir `/api/followup-media/` para não partir ligações antigas.
+- **Sem variáveis:** nada troca `{{nome_lead}}` e afins. Com `{{ }}` não se salva (botão desativado; o `PUT`
+  responde 422, `followup_state.has_placeholder`), e uma mensagem já guardada assim não sai: o executor usa a que
+  o agente escreve no mesmo tick (`_PLACEHOLDER_RE` em `runners/whatsapp.py`). O painel avisa nos dois casos.
+- Fechar com texto por salvar pede confirmação.
 
 **Endpoints de suporte:**
-- `GET /api/leads/followups/active` — lista paginada para a Central
-- `GET /api/leads/followups/stats` — métricas do stats bar
+- `GET /api/leads/followups/active` — a lista da página
+- `PUT /api/leads/{id}/followup/scheduled-message`, `POST /api/leads/{id}/followup/regenerate` — editar no painel
 
 ---
 
@@ -360,10 +426,12 @@ Processado pelo executor em `backend-crm/routes/executor.py` juntamente com `wha
 
 **Arquivo:** `frontend-crm/src/components/LeadCardDialog.tsx`
 
-Secção Critérios de Qualificação — carrega campos do AI Profile e valores já capturados pelo agente:
-- Badge **"X pendentes"** / **"Completo"**
-- Edição inline com Salvar próprio
+Secção "Critérios de qualificação", na coluna principal do modal — carrega campos do AI Profile e valores já capturados pelo agente:
+- Selo **"N pendentes"** / **"Completo"** ao lado do título
+- Botão **"Preencher"** quando há obrigatórios em falta (senão "Editar"); edição inline com "Salvar critérios" próprio
 - O operador pode preencher campos em falta directamente no card, antes de iniciar o follow-up
+
+O mesmo modal tem a secção **Follow-up** quando o lead tem `followup_contract`: estado (Ativo, Pausado, Pausado por você, Só registrado, Encerrado), variante, "X de Y mensagens enviadas", "Última enviada", "Próxima" (só se ativo), motivo da parada e as últimas 5 mensagens com o autor (Lead ou Enviada). As horas usam `parseUtcTimestamp` + `formatAppointmentLabel` no fuso do negócio, como a página Follow-ups; "Ver em Follow-ups" abre `/follow-ups?leadId=<id>`.
 
 O guardrail está no backend em ambos os pontos de entrada (`start-followup` e Kanban drag). Se a qualificação estiver incompleta, o `LeadsContext` exibe toast actionable apontando para esta secção.
 
@@ -429,8 +497,8 @@ nunca reabre qualificação antiga nem trata como lead novo.
 | `frontend-crm/src/components/KanbanBoard.tsx` | Gatilho do popup na mudança de coluna |
 | `frontend-crm/src/components/FollowUpTransitionModal.tsx` | Modal com campos dinâmicos por agent_type |
 | `frontend-crm/src/components/LeadCardDialog.tsx` | Secção Critérios de Qualificação |
-| `frontend-crm/src/pages/FollowUpCenter.tsx` | Central de Follow-up: lista, stats, acções |
-| `frontend-crm/src/pages/FollowUpEdit.tsx` | Detalhe por lead: countdown, mapa de sequência |
+| `frontend-crm/src/pages/FollowUpCenter.tsx`, `components/followups/`, `lib/followups.ts` | Página Follow-ups: grupos, linhas, painel, edição e acções |
+| `backend-crm/services/followup_replies.py` | Última resposta do contato, para a lista da página |
 | `backend-crm/routes/leads.py` | Endpoints: `start-followup`, pause, resume, cancel, active, stats, qualification-fields |
 | `backend-crm/services/followup_state.py` | Máquina de estado: start, stop, pause, resume, cancel, progress, cart_recovery, auto_inactivity, client_checkin |
 | `backend-crm/services/followup_reconciler.py` | Detecta vencimentos, guard de idempotência, circuit breaker, janela de horário, disparo automático de novos contratos (inatividade/check-in) |

@@ -3,7 +3,7 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route, Outlet, useNavigate, useSearchParams } from "react-router-dom";
+import { BrowserRouter, Navigate, Routes, Route, Outlet, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import Index from "./pages/Index";
 import Dashboard from "./pages/Dashboard";
 import Prospeccao from "./pages/Prospeccao";
@@ -16,7 +16,6 @@ import UsoDoPlano from "./pages/UsoDoPlano";
 import AiProfile from "./pages/AiProfile";
 import TiposAgentes from "./pages/TiposAgentes";
 import FollowUpCenter from "./pages/FollowUpCenter";
-import FollowUpEdit from "./pages/FollowUpEdit";
 import DebugAiProfile from "./pages/DebugAiProfile";
 import Playground from "./pages/Playground";
 import Onboarding from "./pages/Onboarding";
@@ -42,6 +41,7 @@ import Login from "./pages/Login"; // tem que estar exatamente assim
 import ForgotPassword from "./pages/ForgotPassword";
 import ResetPassword from "./pages/ResetPassword";
 import Register from "./pages/Register";
+import AuthLayout from "./components/auth/AuthLayout";
 import { useEffect, useState } from "react";
 import { api } from "./services/api";
 import { ApiError } from "./lib/api-client";
@@ -70,6 +70,12 @@ function GoogleAuthHandler() {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   return null;
+}
+
+/** Endereço antigo da edição: a mensagem edita-se no painel da página Follow-ups. */
+function FollowUpEditRedirect() {
+  const { leadId } = useParams();
+  return <Navigate to={`/follow-ups?leadId=${leadId}`} replace />;
 }
 
 /** Wrapper que valida a sessão (redireciona para /login caso não autenticado) e a assinatura */
@@ -117,7 +123,7 @@ function AppShell() {
       <div className="flex min-h-screen w-full">
         <AppSidebar />
 
-        <div className="flex-1 flex flex-col">
+        <div className="flex-1 min-w-0 flex flex-col">
           <header className="h-12 flex items-center border-b bg-background">
             <SidebarTrigger className="ml-2" />
           </header>
@@ -146,10 +152,12 @@ const App = () => (
 
               <Routes>
                 {/* Rotas públicas */}
-                <Route path="/login" element={<Login />} />
-                <Route path="/register" element={<Register />} />
-                <Route path="/forgot-password" element={<ForgotPassword />} />
-                <Route path="/reset-password" element={<ResetPassword />} />
+                <Route element={<AuthLayout />}>
+                  <Route path="/login" element={<Login />} />
+                  <Route path="/register" element={<Register />} />
+                  <Route path="/forgot-password" element={<ForgotPassword />} />
+                  <Route path="/reset-password" element={<ResetPassword />} />
+                </Route>
 
                 {/* Rotas privadas com layout do app (sidebar) */}
                 <Route
@@ -169,6 +177,7 @@ const App = () => (
                   <Route path="/assinatura" element={<Assinatura />} />
                   <Route path="/uso-do-plano" element={<UsoDoPlano />} />
                   <Route path="/follow-ups" element={<FollowUpCenter />} />
+                  <Route path="/follow-ups/:leadId/edit" element={<FollowUpEditRedirect />} />
                   <Route path="/playground" element={<Playground />} />
                   <Route path="/agenda" element={<Agenda />} />
                   <Route path="/monitoramento" element={<CollabMonitorInbox />} />
@@ -186,7 +195,6 @@ const App = () => (
                   <Route path="/spy-agent" element={<SpyAgent />} />
                   <Route path="/ai-profile" element={<AiProfile />} />
                   <Route path="/agentes-info" element={<TiposAgentes />} />
-                  <Route path="/follow-ups/:leadId/edit" element={<FollowUpEdit />} />
                   <Route path="/debug-ai-profile" element={<DebugAiProfile />} />
                 </Route>
 

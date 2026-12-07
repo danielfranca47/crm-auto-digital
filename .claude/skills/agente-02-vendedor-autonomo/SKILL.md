@@ -38,12 +38,16 @@ Lê-o antes de escrever critérios ou instruções.
 | `p-recusa` | "não tenho interesse" | encerra |
 | `p-out-dor` / `p-out-sem-dor` | outbound | pitch espelha a dor / encerra |
 
-Carrinho abandonado: enviar o link e avançar o tempo com `POST /api/playground/leads/{lead_id}/skip-wait`.
+Carrinho abandonado: o Playground não o começa (o `skip-wait` só expira o bloco "espera" do Fluxo de Venda).
+A mensagem de recuperação testa-se em `POST /api/playground/chat` com `scenario_type="followup"` e
+`followup_context.followup_variant="cart_recovery"` (`followup_attempts` escolhe a tentativa). O arranque
+confere-se numa conta real: depois do link, o contato aparece na página Follow-ups.
 
 ## Atenção neste agente
 
-- O carrinho abandonado arranca com **qualquer** link enviado pelo bot (não só o de pagamento): um link do
-  site num cenário de dúvidas também o dispara.
+- O carrinho abandonado arranca com **qualquer** link enviado pelo bot, em qualquer parte da mensagem (não só o
+  de pagamento): um link do site num cenário de dúvidas também o dispara.
+- O carrinho sai com o lead em Apresentação ou Fechamento; não muda de coluna.
 - Os prompts do sistema contradizem-se sobre placeholders no link; se aparecer `[link]` em vez do URL, é
   código, não configuração.
 

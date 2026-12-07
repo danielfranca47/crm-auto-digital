@@ -2,10 +2,10 @@
 import logging
 from fastapi import APIRouter, HTTPException, Query, Depends
 from pydantic import BaseModel
-from typing import Optional, Dict, List
+from typing import Optional, Dict, List, Literal
 from datetime import datetime
 from database import get_connection
-from services import jobs_service, rate_limit_service
+from services import jobs_service, prospection_history, rate_limit_service
 from security_core import CurrentUser, require_crm_access
 
 router = APIRouter(prefix="/api/prospeccao", tags=["Prospecção"])
@@ -267,9 +267,9 @@ def history_summary(
 ):
     """
     Resumo agregado (sent/failed/queued) do histórico de prospecção,
-    para o painel Histórico (agent-local e "Leads do Agente").
+    para o painel Histórico (agent-local) e a página Pesquisa do CRM.
     """
-    return jobs_service.get_prospection_summary(user_id=current_user.id, channel=channel)
+    return prospection_history.get_prospection_summary(user_id=current_user.id, channel=channel)
 
 
 # ======== GERAÇÃO DE COPY IA ========
@@ -380,54 +380,17 @@ def get_history(
     limit: int = Query(50, ge=1, le=200),
     offset: int = Query(0, ge=0),
     channel: Optional[str] = Query(None),
+    status: Optional[Literal["sent", "failed", "queued"]] = Query(None),
     current_user: CurrentUser = Depends(require_crm_access),
 ):
     """
-    Histórico de acções de prospecção do utilizador.
-    JOIN prospection_logs + leads para devolver nome, telefone e (para email) o
-    endereço de destino do lead.
-    Usado pelo agent-local (assinantes) e pela página 'Leads do Agente' no CRM.
+    Envios de prospecção do utilizador, do mais recente para o mais antigo.
+    Usado pelo agent-local (assinantes) e pela página Pesquisa do CRM.
     """
-    where = "WHERE pl.user_id = ?"
-    params: List = [current_user.id, current_user.id]
-    if channel:
-        where += " AND pl.channel = ?"
-        params.append(channel)
-    params.extend([limit, offset])
-
-    with get_connection() as conn:
-        rows = conn.execute(
-            f"""
-            SELECT
-                pl.id,
-                pl.lead_id,
-                pl.action,
-                pl.channel,
-                pl.notes,
-                pl.createdAt AS created_at,
-                COALESCE(l.companyName, l.contactName, 'Lead') AS lead_name,
-                l.phone,
-                COALESCE(pl.email, CASE WHEN pl.channel = 'email' THEN l.email END) AS email
-            FROM prospection_logs pl
-            LEFT JOIN leads l ON l.id = pl.lead_id AND l.user_id = ?
-            {where}
-            ORDER BY pl.createdAt DESC
-            LIMIT ? OFFSET ?
-            """,
-            params,
-        ).fetchall()
-
-    return [
-        {
-            "id": r["id"],
-            "lead_id": r["lead_id"],
-            "lead_name": r["lead_name"] or "Lead",
-            "phone": r["phone"] or "",
-            "email": r["email"] or "",
-            "channel": r["channel"] or "",
-            "action": r["action"],
-            "notes": r["notes"] or "",
-            "created_at": str(r["created_at"]).replace(" ", "T") if r["created_at"] else "",
-        }
-        for r in rows
-    ]
+    return prospection_history.list_prospection_history(
+        user_id=current_user.id,
+        limit=limit,
+        offset=offset,
+        channel=channel,
+        status=status,
+    )

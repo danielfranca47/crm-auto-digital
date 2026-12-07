@@ -304,27 +304,47 @@ Cobertura do ciclo de vida do email cold outreach: `queued` é gravado ao enfile
 
 "Exportar CSV" usa a mesma lista já carregada para a tabela (`self._historico_entries`) — não deve re-buscar dados. Mesmas colunas do painel (incluindo Canal/Contacto).
 
-**Segundo consumidor da mesma rota:** `frontend-crm/src/pages/Pesquisa.tsx` ("Leads do Agente")
-mostra a mesma tabela (Data/Hora, Lead, Canal, Contacto, Estado, Notas) com um `Select` extra de
-filtro por canal (`?channel=email|whatsapp`, refeito server-side) além do filtro de Estado
-existente (Todos/Enviados/Falhados).
+### O que entra no histórico
+
+`prospection_logs` guarda todo o tipo de evento do lead. `services/prospection_history.py` devolve só
+os envios de prospecção, uma linha por envio:
+
+| Estado | Linhas |
+|---|---|
+| Enviado | `manual_outbound`, ou `sent` com `message_id` |
+| Falhou | Último `failed` de um envio, com `message_id` (o Agente Local grava um por tentativa) |
+| Na fila | Último `queued` da mensagem, com job `pending`/`in_progress`, mesmo que uma tentativa já tenha falhado |
+
+`message_id` separa a prospecção das mensagens do bot (Fluxo de Venda, follow-up manual): usam o mesmo
+job `whatsapp.send.local`, sem linha em `messages`.
+
+`GET /api/prospeccao/history` aceita `limit`, `offset`, `channel` e `status` (`sent`/`failed`/`queued`).
+`manual_outbound` não guarda canal, por isso fica de fora quando se filtra por canal.
 
 ### Resumo agregado (sent/failed/queued)
 
 `GET /api/prospeccao/history/summary` (`channel` opcional) devolve contagens exactas
-`{"sent": N, "failed": N, "queued": N}` para o utilizador autenticado — ver
-`get_prospection_summary` em [`agents.md`](agents.md#dois-caminhos-de-report-de-job--agente-local-vs-backend-executors)
-para a razão de `queued` vir da tabela `jobs` (`status='pending'`) e não de
-`prospection_logs` (que mantém a linha `"queued"` mesmo depois do job resolver).
+`{"sent": N, "failed": N, "queued": N}` das mesmas linhas que a lista devolve.
 
 - **agent-local:** `crm_client.get_prospect_history_summary` busca o resumo junto com o
   histórico em `_build_historico`, só na branch assinante; renderiza o label
   `"✓ X enviados  ⚠ Y falhados  📥 Z enfileirados"` (partes omitidas quando o valor é 0) por
   baixo do total de registos. Contas em modo log local (não-assinante) não mostram este
   resumo — não há tabela `jobs` nem rota disponível nesse modo.
-- **frontend-crm:** `Pesquisa.tsx` busca `history` + `historySummary` em paralelo no mesmo
-  `load()`, com o mesmo `channelFilter`; renderiza 3 tiles (Enviados/Falhados/Enfileirados)
-  acima da tabela.
+- **frontend-crm:** os números do filtro da página Pesquisa.
+
+### Página Pesquisa do CRM
+
+`frontend-crm/src/pages/Pesquisa.tsx` mostra o mesmo histórico, agrupado por dia no fuso do negócio. Os blocos
+ficam em `src/components/prospection-history/` e as regras, em funções puras, em `src/lib/prospectionHistory.ts`.
+
+- **Os números são o filtro.** Estado e canal são filtrados no backend, em páginas de 50, para os números
+  baterem com a lista.
+- **Motivos de falha:** `failureReason` traduz os códigos de `agent-local/agent/whatsapp_runner.py` e o início
+  das mensagens de `backend-executors/app/runners/email.py`. Um motivo desconhecido aparece como foi gravado.
+- **Colunas só a partir de `lg`:** em `md`, com o menu lateral aberto, sobram 512 px.
+- **Extensões do app:** nenhum código as executa; `enabled_extensions` só muda o texto da linha. "Tenho
+  interesse" abre o WhatsApp de `VITE_WHATSAPP_UPGRADE_NUMBER` e não aparece sem ele.
 
 ---
 

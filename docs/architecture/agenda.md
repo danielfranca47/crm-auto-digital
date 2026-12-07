@@ -124,7 +124,7 @@ resolvido por `useBusinessTimezone()` (`src/hooks/useBusinessTimezone.ts`), que 
 configurado) e `browserTimezone`. Utilitários de conversão/formatação em
 `src/lib/timezone.ts` (`formatInBusinessTimezone`, `toBusinessTimezoneDate`,
 `fromBusinessTimezoneDate`, `getTimezoneCityLabel`, `getBusinessDayBounds`,
-`getBusinessRangeBounds`) — usados nas 3 vistas, no Dashboard ("Reuniões de Hoje"), no
+`getBusinessRangeBounds`) — usados nas 3 vistas, no Dashboard ("Agenda de hoje"), no
 card do lead e na Prospecção.
 
 **Quando o fuso do negócio difere do fuso do navegador:**

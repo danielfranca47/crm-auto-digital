@@ -124,6 +124,7 @@ export type AiProfile = AiProfilePayload & {
   updated_at?: string;
   payment_webhook_secret?: string | null;
   payment_webhook_url?: string | null;
+  enabled_extensions?: string[] | null;
 };
 
 // ── Playground ──────────────────────────────────────────────────────────────
@@ -297,37 +298,22 @@ export type ScheduledMessage = {
   saved_at?: string | null;
 };
 
-export type FollowUpEditData = {
-  lead_id: number;
-  companyName: string;
-  contactName: string | null;
-  phone: string | null;
-  agent_type: string | null;
-  followup_status: string | null;
-  next_followup_at: string | null;
-  scheduled_message: ScheduledMessage | Record<string, never>;
-  contract: FollowUpContract | null;
-};
-
 export type FollowUpLead = {
   id: number;
   companyName: string;
   contactName: string | null;
   phone: string | null;
   agent_type: string | null;
+  /** Coluna do Kanban: o carrinho abandonado sai em Apresentação ou Fechamento, o check-in na Lista de Clientes. */
+  category: string | null;
   followup_status: string | null;
   next_followup_at: string | null;
   followup_contract: FollowUpContract | null;
   lastMovement: string | null;
   createdAt: string | null;
   bot_disabled: number;
-};
-
-export type FollowUpStats = {
-  total_active: number;
-  hot_active: number;
-  urgent_count: number;
-  replied_today: number;
+  /** Última mensagem de quem parou por ter respondido. Falta num backend anterior a `followup_replies.py`. */
+  last_reply?: { body: string; createdAt: string } | null;
 };
 
 export type MediaLanguage = "all" | "pt" | "en" | "es";
@@ -554,6 +540,24 @@ export type ManifestResponse = {
 // ========= Tipos adicionais (Prospecção) =========
 export type Channel = "email" | "whatsapp" | "instagram" | "call";
 
+export type ProspectionStatus = "sent" | "failed" | "queued";
+
+export type ProspectionHistoryEntry = {
+  id: number;
+  lead_id: number;
+  lead_name: string;
+  phone: string;
+  email: string;
+  /** Vazio nos envios manuais, que não guardam o canal. */
+  channel: string;
+  action: "sent" | "manual_outbound" | "failed" | "queued";
+  notes: string;
+  /** UTC sem fuso. */
+  created_at: string;
+};
+
+export type ProspectionSummary = Record<ProspectionStatus, number>;
+
 export type ProspectionLogPayload = {
   lead_id: number;
   action:
@@ -752,7 +756,8 @@ export const api = {
     proposal_sent?: boolean | null;
     operator_note?: string | null;
   }) => {
-    return apiClient.post(`/leads/start-followup`, payload);
+    // `sends_messages` falta num backend anterior a "Apenas registrar" deixar de enviar.
+    return apiClient.post<{ sends_messages?: boolean }>(`/leads/start-followup`, payload);
   },
 
   appointments: {
@@ -1067,16 +1072,16 @@ export const api = {
       },
     },
 
-    history: async (limit = 100, offset = 0, channel?: string) => {
-      const channelParam = channel ? `&channel=${encodeURIComponent(channel)}` : "";
-      return apiClient.get(
-        `/prospeccao/history?limit=${limit}&offset=${offset}${channelParam}`
-      );
+    history: async (params: { limit: number; offset: number; channel?: string; status?: ProspectionStatus }) => {
+      const query = new URLSearchParams({ limit: String(params.limit), offset: String(params.offset) });
+      if (params.channel) query.set("channel", params.channel);
+      if (params.status) query.set("status", params.status);
+      return apiClient.get<ProspectionHistoryEntry[]>(`/prospeccao/history?${query}`);
     },
 
     historySummary: async (channel?: string) => {
       const channelParam = channel ? `?channel=${encodeURIComponent(channel)}` : "";
-      return apiClient.get(`/prospeccao/history/summary${channelParam}`);
+      return apiClient.get<ProspectionSummary>(`/prospeccao/history/summary${channelParam}`);
     },
   },
 
@@ -1838,32 +1843,19 @@ export const api = {
 
   followUps: {
     listActive: () => apiClient.get<FollowUpLead[]>("/leads/followups/active"),
-    getStats: () => apiClient.get<FollowUpStats>("/leads/followups/stats"),
     pause: (id: number) => apiClient.post(`/leads/${id}/followup/pause`),
-    resume: (id: number) => apiClient.post(`/leads/${id}/followup/resume`),
+    resume: (id: number) =>
+      apiClient.post<{ next_followup_at?: string | null }>(`/leads/${id}/followup/resume`),
     cancel: (id: number) => apiClient.post(`/leads/${id}/followup/cancel`),
-    getScheduledMessage: (id: number) =>
-      apiClient.get<FollowUpEditData>(`/leads/${id}/followup/scheduled-message`),
     saveScheduledMessage: (
       id: number,
       payload: { content: string; media_url?: string | null; media_type?: string | null }
     ) => apiClient.put(`/leads/${id}/followup/scheduled-message`, payload),
+    /** `generated` é falso quando a IA não escreveu e `content` é um texto padrão. */
     regenerate: (id: number) =>
       apiClient.post<{ content: string; generated: boolean; attempts: number; max_attempts: number }>(
         `/leads/${id}/followup/regenerate`
       ),
-    sendNow: (
-      id: number,
-      payload: { content: string; media_url?: string | null; media_type?: string | null }
-    ) => apiClient.post(`/leads/${id}/followup/send-now`, payload),
-    uploadMedia: async (id: number, file: File) => {
-      const fd = new FormData();
-      fd.append("file", file);
-      return apiClient.post<{ ok: boolean; filename: string; media_url: string; ext: string }>(
-        `/leads/${id}/followup/upload-media`,
-        fd
-      );
-    },
   },
 
   spyAgent: {

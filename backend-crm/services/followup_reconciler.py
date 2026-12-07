@@ -8,6 +8,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional, Tuple
 
 from database import get_connection
+from services.followup_state import CART_RECOVERY_CATEGORIES, CONTRACT_VARIANT_SQL
 
 logger = logging.getLogger(__name__)
 
@@ -92,6 +93,8 @@ def reconcile_due_followups(*, limit: int = 100, dry_run: bool = False) -> Dict[
       - bot_disabled = 0
       - category IN ('follow-up', 'client-list') — client-list cobre o check-in
         automático de cliente inactivo (Fase 4 do M2), que não move a categoria
+      - ou carrinho abandonado (`cart_recovery`) em CART_RECOVERY_CATEGORIES: o lead do
+        Agente 02 fica na coluna onde estava quando o link foi enviado
 
     Se o AI Profile do usuário definir followup_allowed_hours ('HH:MM-HH:MM'),
     o reconciliador adia next_followup_at para o início da próxima janela permitida
@@ -99,20 +102,24 @@ def reconcile_due_followups(*, limit: int = 100, dry_run: bool = False) -> Dict[
     """
 
     # ── 1. Leitura sem lock exclusivo ──────────────────────────────────────
+    cart_categories = ", ".join("?" for _ in CART_RECOVERY_CATEGORIES)
     with get_connection() as read_conn:
         rows = read_conn.execute(
-            """
+            f"""
             SELECT id, user_id, category, followup_status, next_followup_at, followup_contract
               FROM leads
              WHERE followup_status = 'active'
                AND COALESCE(bot_disabled, 0) = 0
-               AND category IN ('follow-up', 'client-list')
+               AND (
+                    category IN ('follow-up', 'client-list')
+                    OR (category IN ({cart_categories}) AND {CONTRACT_VARIANT_SQL} = 'cart_recovery')
+               )
                AND next_followup_at IS NOT NULL
                AND datetime(next_followup_at) <= CURRENT_TIMESTAMP
              ORDER BY datetime(next_followup_at) ASC, id ASC
              LIMIT ?
             """,
-            (limit,),
+            (*CART_RECOVERY_CATEGORIES, limit),
         ).fetchall()
 
     if not rows:
