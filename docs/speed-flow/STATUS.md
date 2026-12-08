@@ -11,11 +11,15 @@ orquestradora; `backup-crm-com-agente` também está público (sem áudios na ve
 automáticas). Por fazer pelo utilizador: tornar privados, trocar as chaves, ouvir os áudios. Não publicar os
 documentos de `04-dados/` enquanto estiver público.
 
+## Publicado a 07/12/2026
+
+Opt-out e avisos ao dono, e o destino do follow-up (`006b877`), com autorização do utilizador na sessão do ciclo 25. Confirmado pela orquestradora a 08/12: os 4 serviços do Railway com publicação bem sucedida. Falta o teste real (cenário C2). Os ciclos 4, 25 e 26 ficam publicados, o que substitui o estado escrito nas linhas deles. O utilizador pediu na sessão do ciclo 25 a correção dos lembretes (G35); a sessão parou no limite de uso. Planilha: v8.
+
 ## Fecho da semana (30/11/2026)
 
 Prazo terminado. Nada do produto foi publicado. Gaps de produto (52): 13 prontos em ramo, 5 parciais, 33 por
 fazer, 1 respondido; críticos (10): 5 prontos, 2 parciais, 3 por fazer (G18, G21, G35). Documentos contra o
-código: 9 de 86. Planilha: `02-gaps/gaps-crm-auto-digital-v7.xlsx`.
+código: 9 de 86. Planilha: `02-gaps/gaps-crm-auto-digital-v8.xlsx`.
 
 **Próxima missão** (pedida a 30/11, a começar quando houver limites): base de conhecimento em camadas com busca
 semântica. Parecer: [05-base-de-dados/parecer-inicial.md](05-base-de-dados/parecer-inicial.md). Não abrir os
