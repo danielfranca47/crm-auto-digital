@@ -26,6 +26,14 @@ personalizada e o comportamento deixa de ser o descrito na página.
 | Follow-up por inatividade | sim | não | sim |
 | Campos obrigatórios sugeridos ao criar | `service_interest`, `availability_window` | `service_interest`, `price_acceptance` | `service_interest`, `availability_window` |
 
+## Índice da página
+
+A partir de 1280px a página tem um índice fixo à direita (`PageIndex`) que destaca a secção a ser lida. As
+entradas vêm da lista `TOC`, na ordem da página: secção nova precisa de um `id` e de uma entrada em `TOC`.
+
+O índice usa `position: fixed` porque o `overflow-x: hidden` do `.orion-shell` (`styles/orion.css`) anula
+`position: sticky` nas páginas Orion.
+
 ## Manter atualizado
 
 Quando mudar a página Tipos de Agentes, `AGENT_PRESETS` ou o comportamento de um agente no código: atualizar
