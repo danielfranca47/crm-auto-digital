@@ -54,7 +54,7 @@ Design: só tokens Orion existentes (`--o-b1`, `--o-sub`, `--o-text`, `--o-activ
 
 | # | Commit | O que foi implementado |
 |---|---|---|
-| 1 | _(a registar)_ | feat: índice fixo com secção ativa na página Tipos de Agentes |
+| 1 | `ff2c9af1` | feat: índice fixo com secção ativa na página Tipos de Agentes |
 
 ---
 
