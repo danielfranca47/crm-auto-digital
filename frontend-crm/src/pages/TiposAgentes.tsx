@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef, useCallback, useLayoutEffect, type MouseEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { OrionShell } from '@/components/agente/OrionShell';
 
@@ -629,10 +629,128 @@ function PipelineLayout({ agent }: { agent: AgentData }) {
   );
 }
 
+// ─── Índice da página ─────────────────────────────────────────
+
+const AGENT_COLOR: Record<AgentId, string> = { a1: '#f0c060', a2: '#50d8c8', a3: '#b87fff' };
+
+interface TocItem { id: string; label: string; color?: string; parent?: string }
+
+// Na ordem em que as secções aparecem na página.
+const TOC: TocItem[] = [
+  { id: 's-topo',      label: 'Visão geral' },
+  { id: 's-intro',     label: 'O que é um agente' },
+  { id: 's-inout',     label: 'Inbound e outbound' },
+  { id: 's-quiz',      label: 'Qual agente é pra mim?' },
+  { id: 's-pipelines', label: 'Os 3 agentes em detalhe' },
+  ...AGENTS.map(a => ({ id: `agent-${a.id}`, label: a.title, color: AGENT_COLOR[a.id], parent: 's-pipelines' })),
+  { id: 's-gloss',     label: 'Glossário' },
+  { id: 's-faq',       label: 'Perguntas frequentes' },
+];
+
+// Uma secção conta como "a ser lida" quando o topo dela passa por baixo da
+// topbar fixa (56px) mais uma folga.
+const TOC_READ_LINE = 80;
+
+function findActiveTocId(): string {
+  const doc = document.documentElement;
+  // A última secção nunca chega ao topo: no fim da página, fica ela.
+  if (window.scrollY > 0 && window.scrollY + window.innerHeight >= doc.scrollHeight - 2) {
+    return TOC[TOC.length - 1].id;
+  }
+  let active = TOC[0].id;
+  for (const item of TOC) {
+    const el = document.getElementById(item.id);
+    if (el && el.getBoundingClientRect().top <= TOC_READ_LINE) active = item.id;
+  }
+  return active;
+}
+
+function prefersReducedMotion(): boolean {
+  return typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+}
+
+function PageIndex({ activeId }: { activeId: string }) {
+  const linkRefs = useRef<Record<string, HTMLAnchorElement | null>>({});
+  const [marker, setMarker] = useState<{ top: number; height: number } | null>(null);
+  const reduced = prefersReducedMotion();
+  const active = TOC.find(t => t.id === activeId);
+
+  const measure = useCallback(() => {
+    const el = linkRefs.current[activeId];
+    if (el && el.offsetHeight > 0) setMarker({ top: el.offsetTop, height: el.offsetHeight });
+  }, [activeId]);
+
+  useLayoutEffect(measure, [measure]);
+
+  // O índice só aparece em ecrã largo e as fontes chegam depois: medir de novo.
+  useEffect(() => {
+    window.addEventListener('resize', measure);
+    document.fonts?.ready.then(measure).catch(() => undefined);
+    return () => window.removeEventListener('resize', measure);
+  }, [measure]);
+
+  const go = (e: MouseEvent, id: string) => {
+    e.preventDefault();
+    document.getElementById(id)?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+  };
+
+  return (
+    // `fixed` e não `sticky`: o `.orion-shell` tem `overflow-x: hidden`, que anula o
+    // sticky. Sem `left`, o fixed fica na posição horizontal do <aside>.
+    <nav aria-label="Nesta página" style={{ position: 'fixed', top: 96, width: 200, maxHeight: 'calc(100vh - 120px)', overflowY: 'auto' }}>
+      <div style={{ fontSize: 12, color: 'var(--o-dim)', marginBottom: 12, paddingLeft: 16 }}>Nesta página</div>
+      <div style={{ position: 'relative' }}>
+        <span aria-hidden style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: 1, background: 'var(--o-b1)' }} />
+        {marker && (
+          <span
+            aria-hidden
+            style={{
+              position: 'absolute', left: 0, width: 2, borderRadius: 1,
+              top: marker.top, height: marker.height,
+              background: active?.color ?? 'var(--o-active)',
+              transition: reduced ? 'none' : 'top 0.2s ease, height 0.2s ease, background-color 0.2s ease',
+            }}
+          />
+        )}
+        <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
+        {TOC.map(item => {
+          const isActive = item.id === activeId;
+          const isActiveParent = item.id === active?.parent;
+          return (
+            <li key={item.id}>
+              <a
+                ref={el => { linkRefs.current[item.id] = el; }}
+                href={`#${item.id}`}
+                onClick={e => go(e, item.id)}
+                aria-current={isActive ? 'location' : undefined}
+                className={`block rounded-sm transition-colors hover:text-[color:var(--o-text)] focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--o-active)] ${isActive || isActiveParent ? 'text-[color:var(--o-text)]' : 'text-[color:var(--o-sub)]'}`}
+                style={{
+                  padding: item.parent ? '4px 0 4px 28px' : '5px 0 5px 16px',
+                  fontSize: item.parent ? 12 : 12.5,
+                  lineHeight: 1.45,
+                  fontWeight: isActive ? 500 : 400,
+                  textDecoration: 'none',
+                }}
+              >
+                {item.color && (
+                  <span aria-hidden style={{ display: 'inline-block', width: 6, height: 6, borderRadius: '50%', background: item.color, marginRight: 8, verticalAlign: 'middle', position: 'relative', top: -1 }} />
+                )}
+                {item.label}
+              </a>
+            </li>
+          );
+        })}
+        </ul>
+      </div>
+    </nav>
+  );
+}
+
 // ─── Página ───────────────────────────────────────────────────
 
 export default function TiposAgentes() {
   const [scrollPct, setScrollPct]     = useState(0);
+  const [activeId, setActiveId]       = useState(TOC[0].id);
   const [quizAnswers, setQuizAnswers] = useState<Record<number, AgentId | null>>({ 0: null, 1: null, 2: null });
   const [openFaqs, setOpenFaqs]       = useState<Set<number>>(new Set());
 
@@ -640,12 +758,14 @@ export default function TiposAgentes() {
     const handler = () => {
       const total = document.documentElement.scrollHeight - window.innerHeight;
       if (total > 0) setScrollPct((window.scrollY / total) * 100);
+      setActiveId(findActiveTocId());
     };
+    handler();
     window.addEventListener('scroll', handler, { passive: true });
     return () => window.removeEventListener('scroll', handler);
   }, []);
 
-  const agentColor: Record<AgentId, string> = { a1: '#f0c060', a2: '#50d8c8', a3: '#b87fff' };
+  const agentColor = AGENT_COLOR;
   const quizResults: Record<AgentId, { name: string; desc: string }> = {
     a1: { name: 'Agente 1 — Alto Ticket', desc: 'Processo de venda longo e personalizado. O agente qualifica com profundidade e você fecha pessoalmente.' },
     a2: { name: 'Agente 2 — Low Ticket',  desc: 'Produto de compra rápida. O agente vende sozinho, sem precisar de você.' },
@@ -681,10 +801,11 @@ export default function TiposAgentes() {
         </div>
       </header>
 
-      <div style={{ maxWidth: 960, margin: '0 auto', padding: '0 48px 80px' }}>
+      <div style={{ display: 'flex', justifyContent: 'center', gap: 40 }}>
+      <div style={{ flex: '1 1 auto', minWidth: 0, maxWidth: 960, padding: '0 48px 80px' }}>
 
         {/* ══ HERO ══ */}
-        <section style={{ ...sec, paddingTop: 64 }}>
+        <section id="s-topo" style={{ ...sec, paddingTop: 64 }}>
           <div style={{ ...eyebrow, marginBottom: 14 }}>Central de Ajuda · Orion CRM</div>
           <h1 style={{ fontFamily: "'Playfair Display', serif", fontSize: 40, fontWeight: 400, lineHeight: 1.1, marginBottom: 18, color: 'var(--o-text)' }}>
             Entenda os Agentes<br /><em style={{ fontStyle: 'italic', color: 'var(--o-sub)' }}>de Vendas com IA</em>
@@ -810,7 +931,7 @@ export default function TiposAgentes() {
         </section>
 
         {/* ══ PIPELINES ══ */}
-        <section style={{ ...sec, borderBottom: 'none' }}>
+        <section id="s-pipelines" style={{ ...sec, borderBottom: 'none' }}>
           <div style={eyebrow}>Os 3 agentes em detalhe</div>
           <h2 style={sTitle}>Pipeline completo por tipo de agente</h2>
           <p style={sIntro}>As etapas exclusivas de cada jornada aparecem lado a lado. Após o ponto de convergência, o pipeline é único — sem duplicação. Clique em qualquer etapa para expandir.</p>
@@ -888,6 +1009,12 @@ export default function TiposAgentes() {
           </Link>
         </div>
 
+      </div>
+
+      {/* ══ ÍNDICE (só em ecrã largo) ══ */}
+      <aside className="hidden xl:block" style={{ width: 200, flexShrink: 0 }}>
+        <PageIndex activeId={activeId} />
+      </aside>
       </div>
     </OrionShell>
   );
