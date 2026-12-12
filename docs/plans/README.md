@@ -45,6 +45,7 @@ implementação.
 | `docs-qualificacao-campos-obrigatorios-melhorias-futuras.md` | Itens deixados de fora da graduação da correção dos documentos sobre campos obrigatórios de qualificação: frases soltas que ainda falam em campos mínimos por tipo de agente — `playground-parity.md` (M1), guias dos três agentes e guia de campos do perfil de IA (M2), exemplo do guia de conflitos e mapa de prompts (M3) |
 | `plano-sprint-2026-06-11.md` | Sprint da API oficial da Meta (WhatsApp Cloud) para os planos Scale e Enterprise — nada implementado ainda; parado à espera de credenciais de teste da Meta |
 | `plano-sprint-2026-10-26-agenda-sensi-vitae.md` | Sobra da bateria PROD07 da agenda: item C (agendamento ler o Fluxo de Venda) + configuração c14 |
+| `admin-paginas-vazias.md` | As 3 páginas do painel admin que só têm título (Crescimento, Financeiro, Configurações): o que já há no backend para cada uma e o que falta; M2 (MÉDIA) — MRR/ARR e consumo excedente |
 | `social-proof-landing.md` | Depoimentos reais na landing — bloqueio de conteúdo, não de código; inclui o formato técnico do array `testimonials` |
 | `pesquisa-extensoes-agent-local.md` | Os 4 cartões de extensão de pesquisa vendem, mas nenhum módulo de coleta existe no `agent-local` |
 | `whatsapp-connection-melhorias-futuras.md` | Conexão WhatsApp: pareamento no Agente Espião, reconexão remota por palavra-chave, aviso de sessão dupla, `upsert_connection()` fora da lógica de emails, job de 6h, validações ao vivo puladas |

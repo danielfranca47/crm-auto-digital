@@ -218,7 +218,8 @@ Rotas e ordem da sidebar em `src/App.tsx` e `src/components/AdminLayout.tsx`.
 | `/configuracoes` | `AdminSettings.tsx` | **Placeholder "em breve"** — feature flags, rate limits e audit log |
 
 As três últimas são ficheiros de 8 linhas com um título e uma frase: a entrada existe na
-sidebar, o conteúdo não. Não as tratar como ecrãs a manter.
+sidebar, o conteúdo não. Não as tratar como ecrãs a manter — o que falta em cada uma está em
+[`docs/plans/admin-paginas-vazias.md`](docs/plans/admin-paginas-vazias.md).
 
 ### Estrutura
 - `src/lib/admin-token.ts` — persist/read/clear/validate JWT admin

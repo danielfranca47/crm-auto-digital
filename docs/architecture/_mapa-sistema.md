@@ -212,7 +212,7 @@ agentes e pedidos de correção
 | `src/pages/AdminPlans.tsx` | `/planos` — limites por plano, comerciais vs legados (só leitura) |
 | `src/pages/AdminAgents.tsx` | `/agentes` — agentes, playbooks e diff de AI Profile por utilizador |
 | `src/pages/AdminPedidos.tsx` | `/pedidos` — pedidos de correção: estado e prompt do pedido |
-| `src/pages/AdminGrowth.tsx`, `AdminFinancial.tsx`, `AdminSettings.tsx` | `/crescimento`, `/financeiro`, `/configuracoes` — placeholders "em breve" (8 linhas cada), só a entrada na sidebar existe |
+| `src/pages/AdminGrowth.tsx`, `AdminFinancial.tsx`, `AdminSettings.tsx` | `/crescimento`, `/financeiro`, `/configuracoes` — placeholders "em breve" (8 linhas cada), só a entrada na sidebar existe — ver `docs/plans/admin-paginas-vazias.md` |
 | `src/lib/admin-token.ts` | persist/read/clear/validate JWT admin |
 | `src/services/api.ts` | Cliente admin-only (core + crm) sem LeadsContext |
 | `src/components/AdminGuard.tsx` | Guard de autenticação via `<Navigate>` |
