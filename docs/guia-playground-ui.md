@@ -192,8 +192,7 @@ Leads sandbox têm `is_playground=1` → não aparecem no Kanban, não consomem 
 ## Referências
 
 - [instrucoes-playground.md](./instrucoes-playground.md) — setup detalhado dos serviços e da conta de teste
-- [test-playground/README.md](./test-playground/README.md) — convenções dos ficheiros e fluxo de análise
-- [test-playground/otimizacao.md](./test-playground/otimizacao.md) — histórico de fixes e validações
+- [ops/test-playground/README.md](./ops/test-playground/README.md) — convenções dos ficheiros e fluxo de análise
 
 ---
 

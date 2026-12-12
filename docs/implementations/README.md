@@ -18,6 +18,8 @@ relevante é migrado para `docs/architecture/` e o arquivo é deletado.
 | `_guia-documentar-implementacao.md` | Processo completo: como o Claude cria e mantém um arquivo de implementação (Plan Mode, estrutura, ciclo de vida) |
 | `_template-implementacao.md` | Exemplo concreto preenchido — como fica um arquivo bem estruturado na prática |
 | `_processo-graduacao-implementacao.md` | O que fazer quando um arquivo está completo: migrar para architecture, deletar, sugerir próximos passos |
+| `_guia-resolucao-conflitos.md` | Como resolver um conflito de `git merge` sozinho: mecânico vs. comportamento, heurística de decisão, relatório pós-merge |
+| `_validacoes-pendentes.md` | Lista única dos testes com dados reais que faltam em trabalho **já mergeado em `main`** — substitui as fichas dessas features, apagadas em 12/12/2026 |
 
 ### Ficheiros de dados de sessão (gitignored, não são guias)
 
@@ -28,8 +30,23 @@ relevante é migrado para `docs/architecture/` e o arquivo é deletado.
 
 ### Ficheiros regulares — implementações activas
 
-Arquivos em andamento ou recém-completados. Seguem o padrão do template. Nenhum no
-momento — todos os anteriores já foram graduados (ver `docs/architecture/`).
+Arquivos em andamento ou recém-completados. Seguem o padrão do template. Nenhum deles
+tem código em `main`: o que já foi entregue está descrito em `docs/architecture/` e o
+que falta confirmar com dados reais está em `_validacoes-pendentes.md`.
+
+Em 12/12/2026 (estado depois da limpeza de `docs/`):
+
+| Ficheiro | Estado |
+|---|---|
+| `feat-backup-volumes-producao.md` | Fase 1 feita na branch `feat/backup-volumes-producao` (worktree activa), por juntar |
+| `feat-fila-turno-do-dia-avaliador.md` | Fase 3 da fila automática — código em `main`, 9 confirmações operacionais em aberto (rotina nocturna, consumo, autor do push) |
+| `feat-fila-poder-de-merge.md` | Fase 4 da fila — aguarda Plan Mode |
+| `feat-fila-arranque-de-dia-e-painel.md` | Fase 5 da fila — aguarda Plan Mode |
+| `feat-tags-de-contato.md` | Aguarda Plan Mode; a noite deixou o diagnóstico na branch `claude/feat-tags-de-contato` |
+| `feat-workflows-por-gatilho.md` | Aguarda Plan Mode; diagnóstico na branch `claude/feat-workflows-por-gatilho` |
+| `feat-workflows-canvas-de-nos.md` | Aguarda Plan Mode; decisões em aberto na branch `claude/feat-workflows-canvas-de-nos` |
+| `fix-agendamento-le-fluxo-de-venda.md` | Aguarda Plan Mode; dependências todas em `main` (ver `docs/plans/plano-sprint-2026-10-26-agenda-sensi-vitae.md`) |
+| `otimizar-imagem-hero-lara-desktop.md` | Aguarda Plan Mode |
 
 > **Status `Aguardando Plan Mode`:** um arquivo pode aparecer aqui já criado mas sem
 > Plan Mode ter rodado ainda, com só a secção "Motivação" preenchida — normalmente

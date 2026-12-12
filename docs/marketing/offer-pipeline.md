@@ -45,7 +45,6 @@ O que foi construído:
 |---------|--------|----------|
 | [grand-slam-offer.md](grand-slam-offer.md) | hormozi-offers | Grand Slam Offer completo, Value Equation, Offer Stack, Garantia, Headlines A/B |
 | [pricing-strategy.md](pricing-strategy.md) | hormozi-pricing | ROI por agente, Pricing Architecture, Âncora corrigida, Testing Plan |
-| [landing-ajustes.md](landing-ajustes.md) | hormozi-chief (review) | 9 ajustes priorizados para CRMLanding.tsx |
 
 ---
 

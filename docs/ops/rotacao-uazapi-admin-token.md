@@ -24,8 +24,8 @@ conectado e enviando/recebendo mensagens é afetado.
 ## Passo a passo
 
 1. **Gerar o novo token no painel da UazAPI**
-   - Acessar o painel do servidor pago (`https://digitalpro.uazapi.com` — ver
-     `docs/diagnostico-uazapi.md`) e gerar/copiar o novo admin token.
+   - Acessar o painel do servidor pago (`https://digitalpro.uazapi.com`) e
+     gerar/copiar o novo admin token.
    - Não revogar o token antigo ainda — fazer isso só depois do passo 4.
 
 2. **Atualizar a env var em produção (Railway)**

@@ -334,7 +334,8 @@ detalhada em fase_1.md, seção "Sequência de Follow-Up").
           Alguma coisa que travou?"
 [ ] D+15 Check-in de resultado: "Já notou alguma falta que ela evitou,
           ou alguma confirmação que economizou seu tempo?"
-[ ] D+30 Pedido de depoimento (formato exigido em dev-brief-p2.md):
+[ ] D+30 Pedido de depoimento (formato exigido em
+          docs/plans/social-proof-landing.md):
 
 "[Professor], faz 30 dias que você está com a Lara. Queria muito um
 depoimento seu — qual foi o resultado mais concreto que você teve?
@@ -343,7 +344,8 @@ Topa gravar um áudio ou video curto, ou prefere eu escrever e você
 aprova?"
 
 [ ] Formato do depoimento: resultado em R$/%/tempo + prazo + nome + cidade
-    (ver template em dev-brief-p2.md)
+    (template e campos do array em docs/plans/social-proof-landing.md,
+     secção "Formato técnico do depoimento")
 [ ] Subir o depoimento na landing assim que aprovado (array `testimonials`)
 ```
 

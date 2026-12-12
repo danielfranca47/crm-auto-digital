@@ -14,7 +14,7 @@ implementação.
 | `_template-plano-semanal.md` | Exemplo preenchido de sprint plan — referência visual |
 | `_versionamento-agent-local.md` | Regra do ciclo de versões vN do agent-local (única feature do repo com numeração própria) — empacotamento sempre como última fase de cada versão |
 | `plano-sprint-YYYY-MM-DD.md` | Sprint plan gerado após análise (criado sob demanda) |
-| `kiwify-checkout-melhorias-*.md` | Melhorias identificadas após a etapa de checkout |
+| `pos-checkout-efi-melhorias-futuras.md` | Pós-checkout Efí: página de boas-vindas, forçar troca de senha no 1.º login, email de confirmação em upgrade |
 | `pipeline-configurable-fields.md` | Campos configuráveis do AI Profile ainda a implementar (Etapa J/J2: campos que o ecrã grava em `offer_pack` mas o motor lê da coluna de topo) |
 | `google-calendar-melhorias-pos-etapa-10-2.md` | Google Calendar: M2 seleção de calendário, M3 publicação OAuth, M5 (BAIXA — verificar contas antigas sem permissão do calendário), M6 (BAIXA — datas dos eventos do Google em UTC) |
 | `plans-subscriptions.md` | Modelo de planos e assinaturas — decisões pendentes |
@@ -43,6 +43,18 @@ implementação.
 | `fila-automatica-melhorias-futuras.md` | Itens deixados de fora da graduação do contrato da fila automática: pacotes novos passam a subir sempre (M1), reconhecer instruções da IA em ficheiros novos (M2), push só de documentação reinicia produção — configurar o Railway (M3); e do turno da noite: tranca do lado do GitHub contra escrita da cloud em `main` (M4), a noite não abrir pull requests (M5), recusa a mais em código com `git push` num comentário (M6) |
 | `knowledge-base-melhorias-futuras.md` | Base de Conhecimento: dedup narrativo por uso/conteúdo/reengajamento (M1–M3), fontes duplicadas lidas em simultâneo (M4) e conversão assistida dos itens "Para mover" em blocos do Fluxo de Venda (M5) |
 | `docs-qualificacao-campos-obrigatorios-melhorias-futuras.md` | Itens deixados de fora da graduação da correção dos documentos sobre campos obrigatórios de qualificação: frases soltas que ainda falam em campos mínimos por tipo de agente — `playground-parity.md` (M1), guias dos três agentes e guia de campos do perfil de IA (M2), exemplo do guia de conflitos e mapa de prompts (M3) |
+| `plano-sprint-2026-06-11.md` | Sprint da API oficial da Meta (WhatsApp Cloud) para os planos Scale e Enterprise — nada implementado ainda; parado à espera de credenciais de teste da Meta |
+| `plano-sprint-2026-10-26-agenda-sensi-vitae.md` | Sobra da bateria PROD07 da agenda: item C (agendamento ler o Fluxo de Venda) + configuração c14 |
+| `social-proof-landing.md` | Depoimentos reais na landing — bloqueio de conteúdo, não de código; inclui o formato técnico do array `testimonials` |
+| `pesquisa-extensoes-agent-local.md` | Os 4 cartões de extensão de pesquisa vendem, mas nenhum módulo de coleta existe no `agent-local` |
+| `whatsapp-connection-melhorias-futuras.md` | Conexão WhatsApp: pareamento no Agente Espião, reconexão remota por palavra-chave, aviso de sessão dupla, `upsert_connection()` fora da lógica de emails, job de 6h, validações ao vivo puladas |
+| `whatsapp-inbound-melhorias-futuras.md` | Bloqueio proativo de números pessoais no inbound |
+| `testes-backend-melhorias-futuras.md` | Testes de backend: teardown de SQLite no Windows, aviso de `ai_profile` sem campos de qualificação, correr no GitHub a cada envio, `pytest` fora do `requirements.txt` |
+| `qualificacao-guardrails-testes-falhando-melhorias-futuras.md` | 23 testes de qualificação/guardrails que já falhavam em `main` em 23/08/2026 — investigar se é regressão ou teste desatualizado |
+| `sales-flow-fire-once-repeticao-prosa-melhorias-futuras.md` | Ideia arquivada: nota de "ação já cumprida" quando um trigger `fire_once` é reavaliado |
+| `kanban-melhorias-futuras.md` | Overflow horizontal residual do Toaster no app-shell |
+| `indice-tipos-agentes-melhorias-futuras.md` | Barra do topo não fica fixa nas páginas Orion; índice não aparece abaixo de 1280px |
+| `discovery-melhorias-futuras.md` | Rotina semanal automática de discovery (aprofundar investigações e verificar gatilhos de stand-by) |
 
 Os arquivos sem prefixo `_` são os **planos concretos** — contêm melhorias identificadas
 que ainda não foram implementadas.

@@ -32,8 +32,8 @@ Arquivos temporários criados durante uma sessão de testes. Depois de os testes
 concluírem e os resultados serem registados nos `docs/implementations/`, estes
 arquivos são deletados.
 
-Exemplo: `guia-testes-whatsapp-real.md` (arquivo que usámos nesta sessão — fica
-como referência histórica, mas em sessões futuras seria deletado após conclusão).
+Exemplo: um `guia-testes-<tema>.md` criado para validar uma implementação, apagado
+depois de os resultados entrarem no ficheiro de implementação. Nenhum activo agora.
 
 ---
 

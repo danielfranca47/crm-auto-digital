@@ -250,8 +250,7 @@ mensagem sem texto
   com `transcribe_audio_from_url()` — mesmas funções já usadas pelo pipeline
   real de bot, zero duplicação. `messages.media_url` é atualizado com a URL
   resolvida (mais confiável para uso futuro, ex.: tocar o áudio numa tela
-  dedicada), mas **pode expirar com o tempo** — ver
-  [`monitoramento-colaborador-midia-url-expiracao.md`](../implementations/monitoramento-colaborador-midia-url-expiracao.md).
+  dedicada), mas **pode expirar com o tempo** — sem re-resolução sob demanda hoje.
 - **Imagem:** `services/image_description.py::describe_image_from_url()`
   (GPT-4o-mini visão) — extraído de `spy_agent/media_processor.py` (mesmo
   precedente de `audio_transcription.py`) para reuso entre Agente Espião e
@@ -361,8 +360,7 @@ dedicada para ler as conversas monitoradas, separada do Kanban:
   é permanente) — a base já existe (`messages.external_message_id`
   persistido, ver "Tratamento de mídia" acima), mas o endpoint de
   re-resolução sob demanda e o fallback de "mídia indisponível" ficam para
-  quando a tela de mídia bruta (item acima) for construída — ver
-  [`monitoramento-colaborador-midia-url-expiracao.md`](../implementations/monitoramento-colaborador-midia-url-expiracao.md).
+  quando a tela de mídia bruta (item acima) for construída.
 - Débito/custo da classificação de estágio (1 chamada LLM por mensagem
   inbound, sem debounce nem contabilização contra a franquia de "conversas
   IA" do plano) — ver nota em

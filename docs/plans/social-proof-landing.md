@@ -129,6 +129,29 @@ Se tiver número agregado, adicione acima dos cards como stat de destaque.
 
 ---
 
+## Formato técnico do depoimento (`CRMLandingV2.tsx`)
+
+> Vindo de `docs/marketing/dev-brief-p2.md` (P2-B, parte dev concluída em 17/06/2026; o brief
+> foi apagado em 12/12/2026). A `CRMLandingV2.tsx` já tem o array `testimonials` com grid
+> adaptativo — 1 depoimento fica centrado, 2 em duas colunas, 3+ em três. Acrescentar um
+> depoimento é só juntar um item ao array, sem tocar no JSX.
+
+Cada item do array precisa destes quatro campos:
+
+```
+quote:   "[Resultado em R$ ou %] [em X dias/semanas]. [Uma frase sobre o que mudou.]"
+name:    "Nome S."                      // sobrenome abreviado, ex.: "Carlos M."
+role:    "Setor — Cidade"               // ex.: "E-commerce — Belo Horizonte"
+initial: "C"                            // primeira letra do nome
+```
+
+**Se o cliente gravar vídeo** (30–60 s, opcional e recomendado): subir ao YouTube como
+**Não listado** (`unlisted` — só abre com o link, nunca aparece no feed), 1080p, MP4/H.264.
+16:9 horizontal encaixa no layout atual; 9:16 vertical funciona mas o cartão tem de ser
+adaptado.
+
+---
+
 ## Manutenção
 
 Este arquivo pode ser deletado quando:
