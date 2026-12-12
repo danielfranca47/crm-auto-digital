@@ -954,7 +954,7 @@ Blocos que só aparecem no prompt quando certas condições são atendidas:
 | `_media_intro_note` | `context["knowledge_media"]` não vazio | qualification, apresentation |
 | `media_suppressed (category)` | chave da categoria presente em `knowledge_media` | apresentation, followup |
 | `MODO PASSIVO` no mother | `ai_profile.response_style == "passive"` | mother |
-| `custom_instructions_block` | `ai_profile.custom_instructions` preenchido | qualification, apresentation |
+| `custom_instructions_block` | `ai_profile.custom_instructions` preenchido | qualification, apresentation, followup, closing, pre-agendamento, agendamento, meeting_management — todas as Filhas menos a Recepção; não entra na Mãe |
 | `training_examples_block` | `context["training_examples"]` não vazio | qualification, apresentation, followup |
 | `generated_prompt_parts` | `context["generated_prompt_parts"]` não vazio | qualification, apresentation, followup |
 | `tone_rules` (meta) | `generated_prompt_parts.tone_rules` preenchido | qualification, apresentation, followup |
