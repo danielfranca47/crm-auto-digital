@@ -202,11 +202,23 @@ A movimentação entre estágios tem guardrails e side-effects definidos em `ser
 Separado do frontend-crm para evitar colisões com o contexto de autenticação de usuário (o CRM redirecionava `/saas-admin` para `/login` por falta de token de usuário).
 
 ### Páginas (`src/pages/`)
-- `AdminLogin.tsx` — login admin independente
-- `AdminDashboard.tsx` — KPIs globais e instâncias offline
-- `AdminUsers.tsx` — listagem e gestão de extensões de usuários
-- `AdminInstances.tsx` — reconexão de instâncias WhatsApp
-- `AdminAgents.tsx` — agentes, playbooks e diff de AI profile por usuário
+Rotas e ordem da sidebar em `src/App.tsx` e `src/components/AdminLayout.tsx`.
+
+| Rota | Página | O que faz |
+|---|---|---|
+| `/login` | `AdminLogin.tsx` | Login admin independente (fora do `AdminLayout`) |
+| `/` | `AdminDashboard.tsx` | KPIs globais (`getStats`) e instâncias offline |
+| `/instancias` | `AdminInstances.tsx` | Listar, reconectar e apagar instâncias WhatsApp |
+| `/usuarios` | `AdminUsers.tsx` | Listar e criar usuários, atribuir plano, reembolsar, ligar extensões de pesquisa (`setExtensions` → `enabled_extensions`) |
+| `/planos` | `AdminPlans.tsx` | Só leitura: limites por plano, separando os comerciais (`crm_start`, `crm_growth`, `crm_internal`) dos legados |
+| `/agentes` | `AdminAgents.tsx` | Agentes, playbooks e diff de AI profile por usuário |
+| `/pedidos` | `AdminPedidos.tsx` | Pedidos de correção: filtrar por estado, mudar estado, copiar o prompt do pedido |
+| `/crescimento` | `AdminGrowth.tsx` | **Placeholder "em breve"** — churn, funil de conversão e feature adoption |
+| `/financeiro` | `AdminFinancial.tsx` | **Placeholder "em breve"** — MRR/ARR, inadimplência e consumo excedente |
+| `/configuracoes` | `AdminSettings.tsx` | **Placeholder "em breve"** — feature flags, rate limits e audit log |
+
+As três últimas são ficheiros de 8 linhas com um título e uma frase: a entrada existe na
+sidebar, o conteúdo não. Não as tratar como ecrãs a manter.
 
 ### Estrutura
 - `src/lib/admin-token.ts` — persist/read/clear/validate JWT admin

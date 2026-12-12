@@ -197,17 +197,22 @@ whatsapp_worker (polling)
 ## frontend-admin
 
 **Porta dev:** 5174
-**Responsabilidade:** painel SaaS admin isolado — gestão de utilizadores, instâncias, agentes
+**Responsabilidade:** painel SaaS admin isolado — gestão de utilizadores, planos, instâncias,
+agentes e pedidos de correção
 
 ### Arquivos críticos
 
 | Arquivo | Responsabilidade |
 |---|---|
-| `src/pages/AdminLogin.tsx` | Login admin independente |
-| `src/pages/AdminDashboard.tsx` | KPIs globais e instâncias offline |
-| `src/pages/AdminUsers.tsx` | Listagem e gestão de extensões de utilizadores |
-| `src/pages/AdminInstances.tsx` | Reconexão de instâncias WhatsApp |
-| `src/pages/AdminAgents.tsx` | Agentes, playbooks e diff de AI Profile por utilizador |
+| `src/App.tsx` | As 9 rotas do painel; `AdminLayout` define a ordem da sidebar |
+| `src/pages/AdminLogin.tsx` | Login admin independente (`/login`, fora do layout) |
+| `src/pages/AdminDashboard.tsx` | `/` — KPIs globais e instâncias offline |
+| `src/pages/AdminInstances.tsx` | `/instancias` — listar, reconectar e apagar instâncias |
+| `src/pages/AdminUsers.tsx` | `/usuarios` — utilizadores, plano, reembolso e extensões de pesquisa |
+| `src/pages/AdminPlans.tsx` | `/planos` — limites por plano, comerciais vs legados (só leitura) |
+| `src/pages/AdminAgents.tsx` | `/agentes` — agentes, playbooks e diff de AI Profile por utilizador |
+| `src/pages/AdminPedidos.tsx` | `/pedidos` — pedidos de correção: estado e prompt do pedido |
+| `src/pages/AdminGrowth.tsx`, `AdminFinancial.tsx`, `AdminSettings.tsx` | `/crescimento`, `/financeiro`, `/configuracoes` — placeholders "em breve" (8 linhas cada), só a entrada na sidebar existe |
 | `src/lib/admin-token.ts` | persist/read/clear/validate JWT admin |
 | `src/services/api.ts` | Cliente admin-only (core + crm) sem LeadsContext |
 | `src/components/AdminGuard.tsx` | Guard de autenticação via `<Navigate>` |
