@@ -74,7 +74,37 @@ esqueleto em vez de colunas vazias.
 
 | # | Commit | O que foi implementado |
 |---|---|---|
-| 1 | `(a preencher)` | loading de esqueleto no quadro Kanban |
+| 1 | `e4f4a605` | loading de esqueleto no quadro Kanban |
+
+**Detalhes do commit `e4f4a605`:**
+- `frontend-crm/src/contexts/LeadsContext.tsx` — `leadsLoading` começa `true`;
+  `reloadAllLeads()` ganhou um `finally` que só o desliga (nunca liga), e o effect
+  inicial desliga-o nos casos em que nada é carregado (rota pública, sem token,
+  sem plano ativo), para o esqueleto não ficar preso
+- `frontend-crm/src/components/KanbanColumnSkeleton.tsx` — novo; `aria-hidden`,
+  3 cartões em esqueleto, título e cor reais da coluna, `fullWidth` para o telemóvel
+- `frontend-crm/src/components/KanbanBoard.tsx` — consome `leadsLoading` e troca
+  as colunas reais pelas de esqueleto durante o primeiro carregamento
+
+**Verificações feitas:** `npx tsc --noEmit` sem erros e `npm run build` a passar.
+
+### Relatório da Fase 1 (linguagem simples)
+
+Antes, ao abrir o CRM, o quadro aparecia vazio durante o tempo de carregamento:
+todas as colunas com `0` e a frase "Nenhum lead". Parecia uma conta sem leads.
+
+Agora, nesse mesmo tempo, aparecem as colunas com os nomes e cores certos e, dentro
+delas, cartões cinzentos a pulsar — o sinal visual de "está a carregar". Quando os
+dados chegam, os cartões cinzentos dão lugar aos leads reais. O cabeçalho, a pesquisa
+e os botões continuam utilizáveis durante o carregamento.
+
+Dois cuidados que ficaram tratados: o esqueleto não volta a aparecer a cada
+atualização automática (de 30 em 30 segundos) nem ao arrastar um lead, e se o
+servidor falhar o esqueleto some e aparece o aviso de erro que já existia.
+
+⚠️ Isto deixa a espera *menos incómoda*, mas não torna o carregamento mais rápido.
+Se o tempo em si for o incómodo principal, isso é um trabalho à parte: medir o
+`GET /api/leads` no backend.
 
 ---
 
