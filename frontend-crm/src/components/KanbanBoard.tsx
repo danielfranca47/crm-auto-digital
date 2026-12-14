@@ -15,6 +15,7 @@ import {
 import { sortableKeyboardCoordinates } from "@dnd-kit/sortable";
 import { Lead, NewLeadForm, Appointment } from "../types/crm";
 import { KanbanColumn } from "./KanbanColumn";
+import { KanbanColumnSkeleton } from "./KanbanColumnSkeleton";
 import { CrmHeader } from "./CrmHeader";
 import { NewLeadModal } from "./NewLeadModal";
 import { LeadCardDialog } from "./LeadCardDialog";
@@ -40,6 +41,7 @@ import { formatLeadOriginLabel } from "@/lib/lead-origin";
 import { useIsMobile, useIsPortrait } from "@/hooks/use-mobile";
 import { useCollapsedColumns } from "@/hooks/useCollapsedColumns";
 import { useDragScroll } from "@/hooks/useDragScroll";
+import { KANBAN_COLUMNS } from "@/data/mockData";
 
 interface KanbanBoardProps {
   onDashboard: () => void;
@@ -55,6 +57,7 @@ export function KanbanBoard({ onDashboard }: KanbanBoardProps) {
     addLead,
     deleteLead,
     leadsError,
+    leadsLoading,
     reloadAllLeads,
     setLeadNextAction,
     botGlobalPaused,
@@ -575,6 +578,19 @@ export function KanbanBoard({ onDashboard }: KanbanBoardProps) {
             ref={boardRef}
             className={stackVertical ? "flex flex-col gap-4 pb-6" : "flex flex-1 min-h-0 gap-4 overflow-x-auto pb-4 select-none kanban-scrollbar"}
           >
+            {leadsLoading ? (
+              // Primeiro carregamento: colunas reais (título e cor) com cartões em esqueleto,
+              // em vez de colunas vazias com "Nenhum lead" — que parecem conta sem leads.
+              KANBAN_COLUMNS.map((column) => (
+                <KanbanColumnSkeleton
+                  key={column.id}
+                  title={column.title}
+                  color={column.color}
+                  fullWidth={stackVertical}
+                />
+              ))
+            ) : (
+              <>
             {filteredColumns.map((column) => (
               <KanbanColumn
                 key={column.id}
@@ -625,6 +641,8 @@ export function KanbanBoard({ onDashboard }: KanbanBoardProps) {
                   onToggleCollapse={() => toggleCollapsed(column.id)}
                 />
               ))}
+              </>
+            )}
           </div>
         </DndContext>
       </main>

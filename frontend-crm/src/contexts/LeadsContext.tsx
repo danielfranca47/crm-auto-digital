@@ -23,6 +23,9 @@ interface LeadsContextType {
   prospectionColumns: ProspectionColumn[];
   appointmentsByLead: Record<string, LeadAppointment[]>;
   leadsError: string | null;
+  /** true até o primeiro carregamento de leads terminar (sucesso ou erro). Os refreshes
+   *  seguintes (polling, mutações) não voltam a ligá-lo — ver reloadAllLeads. */
+  leadsLoading: boolean;
 
   updateLead: (leadId: string, updates: Partial<Lead>) => void;
   setLeadNextAction: (leadId: string, next?: Lead['nextScheduledAction']) => void;
@@ -190,6 +193,7 @@ export function LeadsProvider({ children }: LeadsProviderProps) {
   ]);
   const [appointmentsByLead, setAppointmentsByLead] = useState<Record<string, LeadAppointment[]>>({});
   const [leadsError, setLeadsError] = useState<string | null>(null);
+  const [leadsLoading, setLeadsLoading] = useState(true);
   const [botGlobalPaused, setBotGlobalPaused] = useState(false);
   const [botGlobalPausedAt, setBotGlobalPausedAt] = useState<string | null>(null);
 
@@ -284,6 +288,10 @@ export function LeadsProvider({ children }: LeadsProviderProps) {
         fallbackMessage: 'Não foi possível carregar os leads.',
       });
       setLeadsError(result.message);
+    } finally {
+      // Só desliga — nunca volta a ligar. Assim o esqueleto aparece no primeiro
+      // carregamento e nunca pisca nos refreshes (polling de 30 s, moveLead, addLead…).
+      setLeadsLoading(false);
     }
   };
 
@@ -322,9 +330,13 @@ export function LeadsProvider({ children }: LeadsProviderProps) {
   // sem precisar de F5 — o board não tinha nenhum mecanismo de auto-refresh antes.
   // Sem plano activo o backend-crm responde 403 a tudo — não vale a pena pedir.
   useEffect(() => {
-    if (onPublicRoute) return;
-    if (!readAuthToken()) return;
-    if (subscriptionLoading || !hasAccess) return;
+    // Nos casos em que nada é carregado, o esqueleto não pode ficar preso para sempre.
+    // Excepção: subscriptionLoading — aí ainda se vai carregar, mantém o esqueleto.
+    if (onPublicRoute || !readAuthToken() || (!subscriptionLoading && !hasAccess)) {
+      setLeadsLoading(false);
+      return;
+    }
+    if (subscriptionLoading) return;
     reloadAllLeads();
     loadBotPauseStatus();
     const intervalId = setInterval(() => {
@@ -664,6 +676,7 @@ export function LeadsProvider({ children }: LeadsProviderProps) {
     prospectionColumns,
     appointmentsByLead,
     leadsError,
+    leadsLoading,
     updateLead,
     setLeadNextAction,
     moveLead,
