@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { SuggestInput } from './SuggestField';
-import { EditCard, DrawerBase, ModalBase, OptCard, preview } from './ui';
+import { EditCard, DrawerBase, ModalBase, OptCard, SectionHeader, preview } from './ui';
 import { useToast } from '@/hooks/use-toast';
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
@@ -188,11 +188,7 @@ export function CamadaOferta({ config, onUpdate }: CamadaOfertaProps) {
       {/* Webhook de pagamento */}
       {config.payment_gateway && (
         <>
-          <div className="o-section-hdr">
-            <span className="font-mono-orion" style={{ fontSize: 9, letterSpacing: '2.5px', textTransform: 'uppercase', color: 'var(--o-sub)' }}>
-              Webhook de pagamento
-            </span>
-          </div>
+          <SectionHeader title="Webhook de pagamento" />
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginBottom: 24 }}>
             {/* URL do webhook */}
             <div>

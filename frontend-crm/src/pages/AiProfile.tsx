@@ -14,7 +14,7 @@ import { CamadaOferta } from '@/components/agente/CamadaOferta';
 import { ConexaoNumero } from '@/components/agente/ConexaoNumero';
 import { CamadaFluxoVenda } from '@/components/agente/CamadaFluxoVenda';
 import { AgentExportImportPanel } from '@/components/agente/AgentExportImportPanel';
-import { DraftBanner, EditCard, PanelFooter, PanelHeader } from '@/components/agente/ui';
+import { DraftBanner, EditCard, PanelFooter, PanelHeader, SectionHeader, SectionTag } from '@/components/agente/ui';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { useToast } from '@/hooks/use-toast';
 import { api } from '@/services/api';
@@ -101,14 +101,10 @@ function PainelResumo({
       <SpyAgentCTA />
 
       {/* Camada 1 */}
-      <div className="o-section-hdr">
-        <span className="font-mono-orion" style={{ fontSize: 9, letterSpacing: '2.5px', textTransform: 'uppercase', color: 'var(--o-sub)' }}>
-          Camada 1 — Identidade e estratégia
-        </span>
-        <span className="font-mono-orion" style={{ fontSize: 8, color: 'var(--o-dim)', border: '1px solid var(--o-b1)', padding: '1px 6px', borderRadius: 2 }}>
-          {layer1Complete ? 'Completa' : 'Incompleta'}
-        </span>
-      </div>
+      <SectionHeader
+        title="Camada 1 — Identidade e estratégia"
+        aside={<SectionTag>{layer1Complete ? 'Completa' : 'Incompleta'}</SectionTag>}
+      />
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 14, marginBottom: 24 }}>
         <EditCard label="Nome do agente"  value={config.name || '—'}                               onClick={() => onNavigate('c1')} />
         <EditCard label="Empresa"         value={config.brand_name || '—'}                         onClick={() => onNavigate('c1')} />
@@ -120,14 +116,10 @@ function PainelResumo({
       </div>
 
       {/* Camada 2 */}
-      <div className="o-section-hdr">
-        <span className="font-mono-orion" style={{ fontSize: 9, letterSpacing: '2.5px', textTransform: 'uppercase', color: 'var(--o-sub)' }}>
-          Camada 2 — Qualificação
-        </span>
-        <span className="font-mono-orion" style={{ fontSize: 8, color: 'var(--o-dim)', border: '1px solid var(--o-b1)', padding: '1px 6px', borderRadius: 2 }}>
-          {layer2Progress}%
-        </span>
-      </div>
+      <SectionHeader
+        title="Camada 2 — Qualificação"
+        aside={<SectionTag>{layer2Progress}% preenchida</SectionTag>}
+      />
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 14, marginBottom: 24 }}>
         <EditCard label="Produto / Serviço"  value={config.offer_description || '—'} onClick={() => onNavigate('c2')} />
         <EditCard label="Principal dor"       value={config.main_pain || '—'}          onClick={() => onNavigate('c2')} />
@@ -161,11 +153,7 @@ function PainelResumo({
       </div>
 
       {/* Camada 3 */}
-      <div className="o-section-hdr">
-        <span className="font-mono-orion" style={{ fontSize: 9, letterSpacing: '2.5px', textTransform: 'uppercase', color: 'var(--o-sub)' }}>
-          Camada 3 — Pipeline e comportamento
-        </span>
-      </div>
+      <SectionHeader title="Camada 3 — Pipeline e comportamento" />
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 14 }}>
         <EditCard label="Opt-out"        value="Automático" sub="Reconhecido e aplicado pelo CRM" onClick={() => onNavigate('c3')} />
         <EditCard label="Mídia inválida" value={MEDIA_FALLBACK_LABELS[config.media_fallback] || '—'} sub="Vídeo, figurinha e reação" onClick={() => onNavigate('c3')} />
@@ -174,24 +162,11 @@ function PainelResumo({
       {/* Camada 4 */}
       {knowledgeSummary !== null && (
         <>
-          <div className="o-section-hdr" style={{ marginTop: 24 }}>
-            <span className="font-mono-orion" style={{ fontSize: 9, letterSpacing: '2.5px', textTransform: 'uppercase', color: 'var(--o-sub)' }}>
-              Camada 4 — Base de conhecimento
-            </span>
-            <span className="font-mono-orion" style={{
-              fontSize: 8, padding: '1px 6px', borderRadius: 2,
-              border: `1px solid ${knowledgeSummary.criticalFilled < knowledgeSummary.criticalTotal ? 'var(--o-hot-b)' : 'var(--o-b1)'}`,
-              color: knowledgeSummary.criticalFilled < knowledgeSummary.criticalTotal ? 'var(--o-hot)' : 'var(--o-dim)',
-            }}>
-              {knowledgeSummary.criticalFilled} / {knowledgeSummary.criticalTotal} críticas preenchidas
-            </span>
-          </div>
+          <SectionHeader title="Camada 4 — Base de conhecimento" style={{ marginTop: 24 }} />
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 14, marginTop: 8 }}>
             <EditCard
-              label="Conhecimento crítico"
-              value={knowledgeSummary.criticalFilled === knowledgeSummary.criticalTotal
-                ? 'Completo'
-                : `${knowledgeSummary.criticalTotal - knowledgeSummary.criticalFilled} seção(ões) pendente(s)`}
+              label="Seções críticas"
+              value={`${knowledgeSummary.criticalFilled} de ${knowledgeSummary.criticalTotal} preenchidas`}
               status={knowledgeSummary.criticalFilled === knowledgeSummary.criticalTotal ? 'ok' : 'miss'}
               critical={knowledgeSummary.criticalFilled !== knowledgeSummary.criticalTotal}
               onClick={() => onNavigate('c4')}
@@ -201,14 +176,11 @@ function PainelResumo({
       )}
 
       {/* Fluxo de Venda */}
-      <div className="o-section-hdr" style={{ marginTop: 24 }}>
-        <span className="font-mono-orion" style={{ fontSize: 9, letterSpacing: '2.5px', textTransform: 'uppercase', color: 'var(--o-sub)' }}>
-          Fluxo de Venda
-        </span>
-        <span className="font-mono-orion" style={{ fontSize: 8, color: 'var(--o-dim)', border: '1px solid var(--o-b1)', padding: '1px 6px', borderRadius: 2 }}>
-          {config.sales_flow?.enabled ? 'Ativo' : 'Inativo'}
-        </span>
-      </div>
+      <SectionHeader
+        title="Camada 7 — Fluxo de venda"
+        style={{ marginTop: 24 }}
+        aside={<SectionTag>{config.sales_flow?.enabled ? 'Ativo' : 'Inativo'}</SectionTag>}
+      />
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 14, marginTop: 8 }}>
         <EditCard
           label="Regras configuradas"
@@ -221,14 +193,10 @@ function PainelResumo({
       </div>
 
       {/* Follow-up */}
-      <div className="o-section-hdr" style={{ marginTop: 24 }}>
-        <span className="font-mono-orion" style={{ fontSize: 9, letterSpacing: '2.5px', textTransform: 'uppercase', color: 'var(--o-sub)' }}>
-          Follow-up
-        </span>
-      </div>
+      <SectionHeader title="Camada 8 — Follow-up" style={{ marginTop: 24 }} />
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 14, marginTop: 8 }}>
         <EditCard
-          label="Follow-up"
+          label="Disparo e cadência"
           value={followupAutoOn ? 'Disparo automático ativo' : `Manual · máx. ${config.followup_max_attempts} tentativas`}
           status={followupAutoOn ? 'ok' : undefined}
           onClick={() => onNavigate('followup')}
