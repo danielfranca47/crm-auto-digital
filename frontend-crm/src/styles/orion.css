@@ -254,6 +254,21 @@
   align-items: center;
 }
 
+/* Cabeçalho de um painel de camada. */
+.o-panel-eyebrow {
+  font-size: 9px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--o-purple);
+  margin-bottom: 8px;
+}
+.o-panel-title {
+  font-size: 28px;
+  font-weight: 400;
+  color: var(--o-text);
+  margin-bottom: 6px;
+}
+
 /* Rótulo de um grupo de campos (o-section-hdr). */
 .o-eyebrow {
   font-size: 9px;
