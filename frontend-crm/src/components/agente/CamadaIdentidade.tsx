@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { FieldHelp } from './FieldHelp';
+import { EditCard, DrawerBase, ModalBase, OptCard } from './ui';
 import { SuggestInput, SuggestTextarea } from './SuggestField';
 import type { AgentConfig } from '@/types/agente';
 import {
@@ -789,93 +790,5 @@ export function CamadaIdentidade({ config, onUpdate, resumo }: CamadaIdentidadeP
         />
       )}
     </>
-  );
-}
-
-// ─── Componentes internos reutilizáveis ───────────────────────
-
-function EditCard({ label, value, sub, onClick, italic, help }: {
-  label: string; value: string; sub: string; onClick: () => void; italic?: boolean; help?: string;
-}) {
-  return (
-    <div className="o-edit-card" onClick={onClick}>
-      <div className="font-mono-orion" style={{ fontSize: 8, letterSpacing: 2, textTransform: 'uppercase', color: 'var(--o-dim)', marginBottom: 6, display: 'flex', alignItems: 'center' }}>
-        {label}{help && <FieldHelp text={help} />}
-      </div>
-      <div style={{ fontSize: 13, color: 'var(--o-text)', marginBottom: 4, fontStyle: italic ? 'italic' : 'normal' }}>
-        {value}
-      </div>
-      <div style={{ fontSize: 11, color: 'var(--o-sub)', fontWeight: 300 }}>{sub}</div>
-      <span className="o-edit-arrow">›</span>
-    </div>
-  );
-}
-
-function DrawerBase({ title, sub, onClose, onSave, saveDisabled, children }: {
-  title: string; sub: string; onClose: () => void; onSave: () => void; saveDisabled?: boolean; children: React.ReactNode;
-}) {
-  return (
-    <>
-      <div className="o-drawer-overlay open" onClick={onClose} />
-      <div className="o-drawer open">
-        <div className="o-drawer-header">
-          <div>
-            <div className="font-display" style={{ fontSize: 20, fontWeight: 400, color: 'var(--o-text)' }}>{title}</div>
-            <div style={{ fontSize: 11.5, color: 'var(--o-sub)', marginTop: 4, fontWeight: 300 }}>{sub}</div>
-          </div>
-          <button className="o-close-btn" onClick={onClose}>✕</button>
-        </div>
-        <div className="o-drawer-body">{children}</div>
-        <div className="o-drawer-footer">
-          <button className="o-btn o-btn-primary" onClick={onSave} disabled={saveDisabled} style={saveDisabled ? { opacity: 0.5, cursor: 'not-allowed' } : undefined}>Salvar</button>
-          <button className="o-btn" onClick={onClose}>Cancelar</button>
-        </div>
-      </div>
-    </>
-  );
-}
-
-function ModalBase({ title, sub, onClose, onSave, children }: {
-  title: string; sub: string; onClose: () => void; onSave: () => void; children: React.ReactNode;
-}) {
-  return (
-    <div className="o-modal-overlay open" onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className="o-modal">
-        <div className="o-modal-header">
-          <div>
-            <div className="font-display" style={{ fontSize: 22, fontWeight: 400, color: 'var(--o-text)' }}>{title}</div>
-            <div style={{ fontSize: 12, color: 'var(--o-sub)', fontWeight: 300, marginTop: 3 }}>{sub}</div>
-          </div>
-          <button className="o-close-btn" onClick={onClose}>✕</button>
-        </div>
-        <div className="o-modal-body">{children}</div>
-        <div className="o-modal-footer">
-          <button className="o-btn o-btn-primary" onClick={onSave}>Salvar alterações</button>
-          <button className="o-btn" onClick={onClose}>Cancelar</button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function OptCard({ selected, onClick, label, desc, sub }: {
-  selected: boolean; onClick: () => void; label: string; desc: string; sub?: string;
-}) {
-  return (
-    <div className={`o-opt-card ${selected ? 'selected' : ''}`} onClick={onClick}>
-      <div style={{
-        width: 16, height: 16, borderRadius: '50%', flexShrink: 0, marginTop: 2,
-        border: `2px solid ${selected ? 'var(--o-active)' : 'var(--o-b1)'}`,
-        background: selected ? 'var(--o-active)' : 'transparent',
-        display: 'flex', alignItems: 'center', justifyContent: 'center',
-      }}>
-        {selected && <div style={{ width: 5, height: 5, borderRadius: '50%', background: '#fff' }} />}
-      </div>
-      <div>
-        <div style={{ fontSize: 13.5, fontWeight: 500, marginBottom: 3, color: 'var(--o-text)' }}>{label}</div>
-        <div style={{ fontSize: 12, color: 'var(--o-sub)', fontWeight: 300, lineHeight: 1.55 }}>{desc}</div>
-        {sub && <div style={{ fontSize: 11, color: 'var(--o-dim)', marginTop: 4, fontStyle: 'italic' }}>{sub}</div>}
-      </div>
-    </div>
   );
 }

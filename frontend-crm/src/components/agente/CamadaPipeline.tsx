@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { FieldHelp } from './FieldHelp';
+import { EditCard, DrawerBase, OptCard, SliderField, ToggleRow } from './ui';
 import type { AgentConfig } from '@/types/agente';
 import { MEDIA_FALLBACK_LABELS } from '@/types/agente';
 import { buildVariableList } from '@/types/variables';
@@ -359,24 +360,6 @@ function OptOutCard() {
   );
 }
 
-function EditCard({ label, value, sub, onClick, status, help }: {
-  label: string; value: string; sub: string; onClick: () => void;
-  status: 'ok' | 'warn'; help?: string;
-}) {
-  const valueColor = status === 'warn' ? 'var(--o-warn)' : 'var(--o-text)';
-  return (
-    <div className="o-edit-card" style={{ borderColor: 'var(--o-b0)' }} onClick={onClick}>
-      <div className="font-mono-orion" style={{ fontSize: 8, letterSpacing: 2, textTransform: 'uppercase', color: 'var(--o-dim)', marginBottom: 6, display: 'flex', alignItems: 'center' }}>{label}{help && <FieldHelp text={help} />}</div>
-      <div style={{ fontSize: 13, color: valueColor, marginBottom: 4 }}>{value}</div>
-      <div style={{ fontSize: 11, color: 'var(--o-sub)', fontWeight: 300, marginBottom: 8 }}>{sub}</div>
-      <span className={`o-badge ${status === 'ok' ? 'o-badge-ok' : 'o-badge-warn'}`}>
-        {status === 'ok' ? 'Configurado' : 'Parcial'}
-      </span>
-      <span className="o-edit-arrow">›</span>
-    </div>
-  );
-}
-
 function InfoCard({ label, value, sub, status }: { label: string; value: string; sub: string; status: 'ok' | 'miss' }) {
   return (
     <div className="o-edit-card" style={{ borderColor: status === 'ok' ? 'var(--o-act-b)' : 'var(--o-b0)' }}>
@@ -387,81 +370,5 @@ function InfoCard({ label, value, sub, status }: { label: string; value: string;
         {status === 'ok' ? 'Conectado' : 'Desconectado'}
       </span>
     </div>
-  );
-}
-
-function SliderField({ label, value, min, max, step, format, onChange }: {
-  label: string; value: number; min: number; max: number; step: number;
-  format: (v: number) => string; onChange: (v: number) => void;
-}) {
-  return (
-    <div className="o-field">
-      {label && <label className="o-field-label">{label}</label>}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-        <input
-          type="range" className="o-slider"
-          min={min} max={max} step={step} value={value}
-          onChange={e => onChange(Number(e.target.value))}
-        />
-        <span className="font-mono-orion" style={{ fontSize: 11, color: 'var(--o-text)', minWidth: 36, textAlign: 'right' }}>
-          {format(value)}
-        </span>
-      </div>
-    </div>
-  );
-}
-
-function ToggleRow({ label, desc, value, onChange }: { label: string; desc: string; value: boolean; onChange: (v: boolean) => void }) {
-  return (
-    <div className="o-toggle-row">
-      <div>
-        <div style={{ fontSize: 13, fontWeight: 500, color: 'var(--o-text)' }}>{label}</div>
-        <div style={{ fontSize: 11, color: 'var(--o-sub)', fontWeight: 300, marginTop: 2 }}>{desc}</div>
-      </div>
-      <div className={`o-toggle ${value ? 'on' : ''}`} onClick={() => onChange(!value)} />
-    </div>
-  );
-}
-
-function OptCard({ selected, onClick, label, desc }: { selected: boolean; onClick: () => void; label: string; desc: string }) {
-  return (
-    <div className={`o-opt-card ${selected ? 'selected' : ''}`} onClick={onClick}>
-      <div style={{
-        width: 16, height: 16, borderRadius: '50%', flexShrink: 0, marginTop: 2,
-        border: `2px solid ${selected ? 'var(--o-active)' : 'var(--o-b1)'}`,
-        background: selected ? 'var(--o-active)' : 'transparent',
-        display: 'flex', alignItems: 'center', justifyContent: 'center',
-      }}>
-        {selected && <div style={{ width: 5, height: 5, borderRadius: '50%', background: '#fff' }} />}
-      </div>
-      <div>
-        <div style={{ fontSize: 13.5, fontWeight: 500, marginBottom: 3, color: 'var(--o-text)' }}>{label}</div>
-        <div style={{ fontSize: 12, color: 'var(--o-sub)', fontWeight: 300, lineHeight: 1.55 }}>{desc}</div>
-      </div>
-    </div>
-  );
-}
-
-function DrawerBase({ title, sub, onClose, onSave, children }: {
-  title: string; sub: string; onClose: () => void; onSave: () => void; children: React.ReactNode;
-}) {
-  return (
-    <>
-      <div className="o-drawer-overlay open" onClick={onClose} />
-      <div className="o-drawer open">
-        <div className="o-drawer-header">
-          <div>
-            <div className="font-display" style={{ fontSize: 20, fontWeight: 400, color: 'var(--o-text)' }}>{title}</div>
-            <div style={{ fontSize: 11.5, color: 'var(--o-sub)', marginTop: 4, fontWeight: 300 }}>{sub}</div>
-          </div>
-          <button className="o-close-btn" onClick={onClose}>✕</button>
-        </div>
-        <div className="o-drawer-body">{children}</div>
-        <div className="o-drawer-footer">
-          <button className="o-btn o-btn-primary" onClick={onSave}>Salvar</button>
-          <button className="o-btn" onClick={onClose}>Cancelar</button>
-        </div>
-      </div>
-    </>
   );
 }

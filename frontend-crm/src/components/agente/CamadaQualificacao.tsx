@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { FieldHelp } from './FieldHelp';
+import { EditCard, DrawerBase, ModalBase } from './ui';
 import { SuggestInput, SuggestTextarea } from './SuggestField';
 import type { AgentConfig, QualificationField } from '@/types/agente';
 import { api } from '@/services/api';
@@ -1411,19 +1412,6 @@ export function CamadaQualificacao({ config, onUpdate }: CamadaQualificacaoProps
   );
 }
 
-// ─── Componentes internos ─────────────────────────────────────
-
-function EditCard({ label, value, sub, onClick, help }: { label: string; value: string; sub: string; onClick: () => void; help?: string }) {
-  return (
-    <div className="o-edit-card" onClick={onClick}>
-      <div className="font-mono-orion" style={{ fontSize: 8, letterSpacing: 2, textTransform: 'uppercase', color: 'var(--o-dim)', marginBottom: 6, display: 'flex', alignItems: 'center' }}>{label}{help && <FieldHelp text={help} />}</div>
-      <div style={{ fontSize: 13, color: 'var(--o-text)', marginBottom: 4 }}>{value}</div>
-      <div style={{ fontSize: 11, color: 'var(--o-sub)', fontWeight: 300 }}>{sub}</div>
-      <span className="o-edit-arrow">›</span>
-    </div>
-  );
-}
-
 function FiltroCard({ label, count, sub, onClick, highlight, help }: {
   label: string; count: number; sub: string; onClick: () => void; highlight?: boolean; help?: string;
 }) {
@@ -1439,54 +1427,6 @@ function FiltroCard({ label, count, sub, onClick, highlight, help }: {
         {hasFields ? 'Editar campos' : 'Adicionar campos'}
       </span>
       <span className="o-edit-arrow">›</span>
-    </div>
-  );
-}
-
-function DrawerBase({ title, sub, onClose, onSave, children }: {
-  title: string; sub: string; onClose: () => void; onSave: () => void; children: React.ReactNode;
-}) {
-  return (
-    <>
-      <div className="o-drawer-overlay open" onClick={onClose} />
-      <div className="o-drawer open">
-        <div className="o-drawer-header">
-          <div>
-            <div className="font-display" style={{ fontSize: 20, fontWeight: 400, color: 'var(--o-text)' }}>{title}</div>
-            <div style={{ fontSize: 11.5, color: 'var(--o-sub)', marginTop: 4, fontWeight: 300 }}>{sub}</div>
-          </div>
-          <button className="o-close-btn" onClick={onClose}>✕</button>
-        </div>
-        <div className="o-drawer-body">{children}</div>
-        <div className="o-drawer-footer">
-          <button className="o-btn o-btn-primary" onClick={onSave}>Salvar</button>
-          <button className="o-btn" onClick={onClose}>Cancelar</button>
-        </div>
-      </div>
-    </>
-  );
-}
-
-function ModalBase({ title, sub, onClose, onSave, children, disableBackdropClose }: {
-  title: string; sub: string; onClose: () => void; onSave: () => void;
-  children: React.ReactNode; disableBackdropClose?: boolean;
-}) {
-  return (
-    <div className="o-modal-overlay open" onClick={e => { if (!disableBackdropClose && e.target === e.currentTarget) onClose(); }}>
-      <div className="o-modal">
-        <div className="o-modal-header">
-          <div>
-            <div className="font-display" style={{ fontSize: 22, fontWeight: 400, color: 'var(--o-text)' }}>{title}</div>
-            <div style={{ fontSize: 12, color: 'var(--o-sub)', fontWeight: 300, marginTop: 3 }}>{sub}</div>
-          </div>
-          <button className="o-close-btn" onClick={onClose}>✕</button>
-        </div>
-        <div className="o-modal-body">{children}</div>
-        <div className="o-modal-footer">
-          <button className="o-btn o-btn-primary" onClick={onSave}>Salvar alterações</button>
-          <button className="o-btn" onClick={onClose}>Cancelar</button>
-        </div>
-      </div>
     </div>
   );
 }

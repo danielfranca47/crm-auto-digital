@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { FieldHelp } from './FieldHelp';
+import { EditCard, DrawerBase, ToggleRow, SliderField } from './ui';
 import { SuggestInput } from './SuggestField';
 import type { AgentConfig } from '@/types/agente';
 
@@ -469,84 +470,6 @@ export function CamadaFollowup({ config, onUpdate }: CamadaFollowupProps) {
       {drawer === 'followup_goal_instrs'   && <DrawerFollowupGoalInstructions    config={config} onClose={() => setDrawer(null)} onSave={v => { onUpdate(v); setDrawer(null); }} />}
       {drawer === 'cart_recovery_attempts' && <DrawerCartRecoveryAttempts        config={config} onClose={() => setDrawer(null)} onSave={v => { onUpdate(v); setDrawer(null); }} />}
       {drawer === 'followup_outcome_instrs'&& <DrawerFollowupOutcomeInstructions config={config} onClose={() => setDrawer(null)} onSave={v => { onUpdate(v); setDrawer(null); }} />}
-    </>
-  );
-}
-
-// ─── Componentes internos ─────────────────────────────────────
-
-function EditCard({ label, value, sub, onClick, status, critical, help }: {
-  label: string; value: string; sub: string; onClick: () => void;
-  status: 'ok' | 'warn' | 'miss' | undefined; critical?: boolean; help?: string;
-}) {
-  const borderColor = critical ? 'var(--o-hot-b)' : 'var(--o-b0)';
-  const valueColor  = status === 'miss' ? 'var(--o-hot)' : status === 'warn' ? 'var(--o-warn)' : 'var(--o-text)';
-  return (
-    <div className="o-edit-card" style={{ borderColor }} onClick={onClick}>
-      <div className="font-mono-orion" style={{ fontSize: 8, letterSpacing: 2, textTransform: 'uppercase', color: 'var(--o-dim)', marginBottom: 6, display: 'flex', alignItems: 'center' }}>{label}{help && <FieldHelp text={help} />}</div>
-      <div style={{ fontSize: 13, color: valueColor, marginBottom: 4 }}>{value}</div>
-      <div style={{ fontSize: 11, color: 'var(--o-sub)', fontWeight: 300, marginBottom: 8 }}>{sub}</div>
-      <span className={`o-badge ${status === 'ok' ? 'o-badge-ok' : status === 'warn' ? 'o-badge-warn' : 'o-badge-miss'}`}>
-        {status === 'ok' ? 'Configurado' : status === 'warn' ? 'Parcial' : critical ? 'Crítico' : 'Pendente'}
-      </span>
-      <span className="o-edit-arrow">›</span>
-    </div>
-  );
-}
-
-function SliderField({ label, value, min, max, step, format, onChange }: {
-  label: string; value: number; min: number; max: number; step: number;
-  format: (v: number) => string; onChange: (v: number) => void;
-}) {
-  return (
-    <div className="o-field">
-      {label && <label className="o-field-label">{label}</label>}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-        <input
-          type="range" className="o-slider"
-          min={min} max={max} step={step} value={value}
-          onChange={e => onChange(Number(e.target.value))}
-        />
-        <span className="font-mono-orion" style={{ fontSize: 11, color: 'var(--o-text)', minWidth: 36, textAlign: 'right' }}>
-          {format(value)}
-        </span>
-      </div>
-    </div>
-  );
-}
-
-function ToggleRow({ label, desc, value, onChange }: { label: string; desc: string; value: boolean; onChange: (v: boolean) => void }) {
-  return (
-    <div className="o-toggle-row">
-      <div>
-        <div style={{ fontSize: 13, fontWeight: 500, color: 'var(--o-text)' }}>{label}</div>
-        <div style={{ fontSize: 11, color: 'var(--o-sub)', fontWeight: 300, marginTop: 2 }}>{desc}</div>
-      </div>
-      <div className={`o-toggle ${value ? 'on' : ''}`} onClick={() => onChange(!value)} />
-    </div>
-  );
-}
-
-function DrawerBase({ title, sub, onClose, onSave, children }: {
-  title: string; sub: string; onClose: () => void; onSave: () => void; children: React.ReactNode;
-}) {
-  return (
-    <>
-      <div className="o-drawer-overlay open" onClick={onClose} />
-      <div className="o-drawer open">
-        <div className="o-drawer-header">
-          <div>
-            <div className="font-display" style={{ fontSize: 20, fontWeight: 400, color: 'var(--o-text)' }}>{title}</div>
-            <div style={{ fontSize: 11.5, color: 'var(--o-sub)', marginTop: 4, fontWeight: 300 }}>{sub}</div>
-          </div>
-          <button className="o-close-btn" onClick={onClose}>✕</button>
-        </div>
-        <div className="o-drawer-body">{children}</div>
-        <div className="o-drawer-footer">
-          <button className="o-btn o-btn-primary" onClick={onSave}>Salvar</button>
-          <button className="o-btn" onClick={onClose}>Cancelar</button>
-        </div>
-      </div>
     </>
   );
 }

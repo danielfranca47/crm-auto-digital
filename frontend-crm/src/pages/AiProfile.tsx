@@ -13,6 +13,7 @@ import { CamadaOferta } from '@/components/agente/CamadaOferta';
 import { ConexaoNumero } from '@/components/agente/ConexaoNumero';
 import { CamadaFluxoVenda } from '@/components/agente/CamadaFluxoVenda';
 import { AgentExportImportPanel } from '@/components/agente/AgentExportImportPanel';
+import { EditCard } from '@/components/agente/ui';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { useToast } from '@/hooks/use-toast';
 import { api } from '@/services/api';
@@ -109,12 +110,12 @@ function PainelResumo({
         </span>
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 14, marginBottom: 24 }}>
-        <SummaryCard label="Nome do agente"  value={config.name || '—'}                               onClick={() => onNavigate('c1')} />
-        <SummaryCard label="Empresa"         value={config.brand_name || '—'}                         onClick={() => onNavigate('c1')} />
-        <SummaryCard label="Tipo de agente"  value={config.template_key || '—'}                       onClick={() => onNavigate('c1')} />
-        <SummaryCard label="Modo de identidade" value={IDENTITY_MODE_LABELS[config.identity_mode] || '—'} onClick={() => onNavigate('c1')} />
-        <SummaryCard label="Forma de vender" value={AGENT_MODE_LABELS[config.agent_mode] || '—'}     onClick={() => onNavigate('c1')} />
-        <SummaryCard label="Perfil gerado"   value={config.custom_instructions ? config.custom_instructions.slice(0, 50) + '…' : 'Não configurado'}
+        <EditCard label="Nome do agente"  value={config.name || '—'}                               onClick={() => onNavigate('c1')} />
+        <EditCard label="Empresa"         value={config.brand_name || '—'}                         onClick={() => onNavigate('c1')} />
+        <EditCard label="Tipo de agente"  value={config.template_key || '—'}                       onClick={() => onNavigate('c1')} />
+        <EditCard label="Modo de identidade" value={IDENTITY_MODE_LABELS[config.identity_mode] || '—'} onClick={() => onNavigate('c1')} />
+        <EditCard label="Forma de vender" value={AGENT_MODE_LABELS[config.agent_mode] || '—'}     onClick={() => onNavigate('c1')} />
+        <EditCard label="Perfil gerado"   value={config.custom_instructions ? config.custom_instructions.slice(0, 50) + '…' : 'Não configurado'}
           onClick={() => onNavigate('c1')} italic />
       </div>
 
@@ -128,29 +129,29 @@ function PainelResumo({
         </span>
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 14, marginBottom: 24 }}>
-        <SummaryCard label="Produto / Serviço"  value={config.offer_description || '—'} onClick={() => onNavigate('c2')} />
-        <SummaryCard label="Principal dor"       value={config.main_pain || '—'}          onClick={() => onNavigate('c2')} />
+        <EditCard label="Produto / Serviço"  value={config.offer_description || '—'} onClick={() => onNavigate('c2')} />
+        <EditCard label="Principal dor"       value={config.main_pain || '—'}          onClick={() => onNavigate('c2')} />
         {isSdrMode ? (
           <>
-            <SummaryCard label="Filtro 1 · F1" value={`${config.f1_questions.length} pergunta(s)`} onClick={() => onNavigate('c2')} />
-            <SummaryCard label="Filtro 2 · F2" value={`${config.f2_questions.length} pergunta(s)`} onClick={() => onNavigate('c2')} />
-            <SummaryCard label="Filtro 3 · F3" value={`${config.f3_questions.length} pergunta(s)`} onClick={() => onNavigate('c2')} />
+            <EditCard label="Filtro 1 · F1" value={`${config.f1_questions.length} pergunta(s)`} onClick={() => onNavigate('c2')} />
+            <EditCard label="Filtro 2 · F2" value={`${config.f2_questions.length} pergunta(s)`} onClick={() => onNavigate('c2')} />
+            <EditCard label="Filtro 3 · F3" value={`${config.f3_questions.length} pergunta(s)`} onClick={() => onNavigate('c2')} />
           </>
         ) : (
           <>
-            <SummaryCard
+            <EditCard
               label="Campos de qualificação"
               value={config.qualification_fields.length === 0
                 ? 'Não configurado'
                 : `${config.qualification_fields.filter(f => f.mode === 'required').length} obrig. · ${config.qualification_fields.filter(f => f.mode === 'optional').length} opcionais`}
               onClick={() => onNavigate('c2')}
             />
-            <SummaryCard
+            <EditCard
               label="Modo de coleta"
               value={config.response_style === 'passive' ? 'Passivo (persuasão)' : 'Ativo (pergunta)'}
               onClick={() => onNavigate('c2')}
             />
-            <SummaryCard
+            <EditCard
               label="Preço na qualificação"
               value={config.qualification_price_disclosure === 'on_request' ? 'Responde com a tabela' : 'Fica para a apresentação'}
               onClick={() => onNavigate('c2')}
@@ -169,8 +170,8 @@ function PainelResumo({
         </span>
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 14 }}>
-        <SummaryCard label="Opt-out"         value="Automático"                                                                 status="ok"                       onClick={() => onNavigate('c3')} />
-        <SummaryCard label="Mídia inválida"  value={MEDIA_FALLBACK_LABELS[config.media_fallback] || '—'}                         status="ok"                       onClick={() => onNavigate('c3')} />
+        <EditCard label="Opt-out"         value="Automático"                                                                 status="ok"                       onClick={() => onNavigate('c3')} />
+        <EditCard label="Mídia inválida"  value={MEDIA_FALLBACK_LABELS[config.media_fallback] || '—'}                         status="ok"                       onClick={() => onNavigate('c3')} />
       </div>
 
       {/* Camada 4 */}
@@ -189,12 +190,13 @@ function PainelResumo({
             </span>
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 14, marginTop: 8 }}>
-            <SummaryCard
+            <EditCard
               label="Conhecimento crítico"
               value={knowledgeSummary.criticalFilled === knowledgeSummary.criticalTotal
                 ? 'Completo'
                 : `${knowledgeSummary.criticalTotal - knowledgeSummary.criticalFilled} seção(ões) pendente(s)`}
               status={knowledgeSummary.criticalFilled === knowledgeSummary.criticalTotal ? 'ok' : 'miss'}
+              critical={knowledgeSummary.criticalFilled !== knowledgeSummary.criticalTotal}
               onClick={() => onNavigate('c4')}
             />
           </div>
@@ -211,7 +213,7 @@ function PainelResumo({
         </span>
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 14, marginTop: 8 }}>
-        <SummaryCard
+        <EditCard
           label="Regras configuradas"
           value={!config.sales_flow || config.sales_flow.nodes.length === 0
             ? 'Nenhuma regra'
@@ -228,7 +230,7 @@ function PainelResumo({
         </span>
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 14, marginTop: 8 }}>
-        <SummaryCard
+        <EditCard
           label="Follow-up"
           value={followupAutoOn ? 'Disparo automático ativo' : `Manual · máx. ${config.followup_max_attempts} tentativas`}
           status={followupAutoOn ? 'ok' : undefined}
@@ -765,30 +767,5 @@ export default function AiProfile() {
       </div>
     </TooltipProvider>
     </OrionShell>
-  );
-}
-
-// ─── Componentes internos do resumo ──────────────────────────
-
-function SummaryCard({ label, value, sub, status, onClick, italic }: {
-  label: string; value: string; sub?: string; status?: 'ok' | 'warn' | 'miss'; onClick: () => void; italic?: boolean;
-}) {
-  const valueColor = status === 'miss' ? 'var(--o-hot)' : status === 'warn' ? 'var(--o-warn)' : 'var(--o-text)';
-  return (
-    <div className="o-edit-card" onClick={onClick}>
-      <div className="font-mono-orion" style={{ fontSize: 8, letterSpacing: 2, textTransform: 'uppercase', color: 'var(--o-dim)', marginBottom: 6 }}>
-        {label}
-      </div>
-      <div style={{ fontSize: 13, color: valueColor, marginBottom: 4, fontStyle: italic ? 'italic' : 'normal' }}>
-        {value}
-      </div>
-      {sub && <div style={{ fontSize: 11, color: 'var(--o-sub)', fontWeight: 300 }}>{sub}</div>}
-      {status && (
-        <span className={`o-badge ${status === 'ok' ? 'o-badge-ok' : status === 'miss' ? 'o-badge-miss' : 'o-badge-warn'}`} style={{ marginTop: 8 }}>
-          {status === 'ok' ? 'Configurado' : status === 'miss' ? 'Crítico' : 'Parcial'}
-        </span>
-      )}
-      <span className="o-edit-arrow">›</span>
-    </div>
   );
 }

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { FieldHelp } from './FieldHelp';
 import { SuggestInput } from './SuggestField';
+import { EditCard, DrawerBase, ModalBase, OptCard } from './ui';
 import type { AgentConfig } from '@/types/agente';
 import { PAYMENT_GATEWAY_LABELS, OFFER_MEDIA_TYPE_LABELS } from '@/types/agente';
 import { api } from '@/services/api';
@@ -287,94 +288,5 @@ export function CamadaOferta({ config, onUpdate }: CamadaOfertaProps) {
         />
       )}
     </>
-  );
-}
-
-// ─── Componentes internos ─────────────────────────────────────
-
-function EditCard({ label, value, sub, onClick, status, italic, help }: {
-  label: string; value: string; sub: string; onClick: () => void;
-  status?: 'ok' | 'warn' | 'miss'; italic?: boolean; help?: string;
-}) {
-  const borderColor = status === 'miss' ? 'var(--o-hot-b)' : 'var(--o-b0)';
-  const valueColor  = status === 'miss' ? 'var(--o-hot)' : status === 'warn' ? 'var(--o-warn)' : 'var(--o-text)';
-  return (
-    <div className="o-edit-card" style={{ borderColor }} onClick={onClick}>
-      <div className="font-mono-orion" style={{ fontSize: 8, letterSpacing: 2, textTransform: 'uppercase', color: 'var(--o-dim)', marginBottom: 6, display: 'flex', alignItems: 'center' }}>{label}{help && <FieldHelp text={help} />}</div>
-      <div style={{ fontSize: 13, color: valueColor, marginBottom: 4, fontStyle: italic ? 'italic' : 'normal' }}>{value}</div>
-      <div style={{ fontSize: 11, color: 'var(--o-sub)', fontWeight: 300, marginBottom: status ? 8 : 0 }}>{sub}</div>
-      {status && (
-        <span className={`o-badge ${status === 'ok' ? 'o-badge-ok' : status === 'warn' ? 'o-badge-warn' : 'o-badge-miss'}`}>
-          {status === 'ok' ? 'Configurado' : status === 'warn' ? 'Parcial' : 'Pendente'}
-        </span>
-      )}
-      <span className="o-edit-arrow">›</span>
-    </div>
-  );
-}
-
-function DrawerBase({ title, sub, onClose, onSave, children }: {
-  title: string; sub: string; onClose: () => void; onSave: () => void; children: React.ReactNode;
-}) {
-  return (
-    <>
-      <div className="o-drawer-overlay open" onClick={onClose} />
-      <div className="o-drawer open">
-        <div className="o-drawer-header">
-          <div>
-            <div className="font-display" style={{ fontSize: 20, fontWeight: 400, color: 'var(--o-text)' }}>{title}</div>
-            <div style={{ fontSize: 11.5, color: 'var(--o-sub)', marginTop: 4, fontWeight: 300 }}>{sub}</div>
-          </div>
-          <button className="o-close-btn" onClick={onClose}>✕</button>
-        </div>
-        <div className="o-drawer-body">{children}</div>
-        <div className="o-drawer-footer">
-          <button className="o-btn o-btn-primary" onClick={onSave}>Salvar</button>
-          <button className="o-btn" onClick={onClose}>Cancelar</button>
-        </div>
-      </div>
-    </>
-  );
-}
-
-function ModalBase({ title, sub, onClose, onSave, children }: {
-  title: string; sub: string; onClose: () => void; onSave: () => void; children: React.ReactNode;
-}) {
-  return (
-    <div className="o-modal-overlay open" onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className="o-modal">
-        <div className="o-modal-header">
-          <div>
-            <div className="font-display" style={{ fontSize: 22, fontWeight: 400, color: 'var(--o-text)' }}>{title}</div>
-            <div style={{ fontSize: 12, color: 'var(--o-sub)', fontWeight: 300, marginTop: 3 }}>{sub}</div>
-          </div>
-          <button className="o-close-btn" onClick={onClose}>✕</button>
-        </div>
-        <div className="o-modal-body">{children}</div>
-        <div className="o-modal-footer">
-          <button className="o-btn o-btn-primary" onClick={onSave}>Salvar alterações</button>
-          <button className="o-btn" onClick={onClose}>Cancelar</button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function OptCard({ selected, onClick, label, desc }: { selected: boolean; onClick: () => void; label: string; desc: string }) {
-  return (
-    <div className={`o-opt-card ${selected ? 'selected' : ''}`} onClick={onClick}>
-      <div style={{
-        width: 16, height: 16, borderRadius: '50%', flexShrink: 0, marginTop: 2,
-        border: `2px solid ${selected ? 'var(--o-active)' : 'var(--o-b1)'}`,
-        background: selected ? 'var(--o-active)' : 'transparent',
-        display: 'flex', alignItems: 'center', justifyContent: 'center',
-      }}>
-        {selected && <div style={{ width: 5, height: 5, borderRadius: '50%', background: '#fff' }} />}
-      </div>
-      <div>
-        <div style={{ fontSize: 13.5, fontWeight: 500, marginBottom: 3, color: 'var(--o-text)' }}>{label}</div>
-        <div style={{ fontSize: 12, color: 'var(--o-sub)', fontWeight: 300, lineHeight: 1.55 }}>{desc}</div>
-      </div>
-    </div>
   );
 }

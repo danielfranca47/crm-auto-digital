@@ -13,6 +13,10 @@ import { CamadaConhecimentoWizard } from './CamadaConhecimentoWizard';
 import { KnowledgeIngestPanel } from './KnowledgeIngestPanel';
 import { BusinessInfo } from './BusinessInfo';
 import { GuidedMultiTableSection, ModalServiceTable } from './ServicePricingTables';
+import { ModalBase } from './ui';
+
+// Re-exportado porque ServicePricingTables.tsx já importava ModalBase daqui.
+export { ModalBase };
 
 // ─── Cores de fase do funil ───────────────────────────────────
 const PHASE_COLORS: Record<string, { bg: string; text: string }> = {
@@ -47,28 +51,6 @@ export function PhaseTag({ phase }: { phase: string }) {
 }
 
 // ─── Modal base (shared) ──────────────────────────────────────
-export function ModalBase({ title, sub, onClose, onSave, children, saveLabel = 'Salvar', wide = false }: {
-  title: string; sub: string; onClose: () => void; onSave?: () => void; children: React.ReactNode; saveLabel?: string; wide?: boolean;
-}) {
-  return (
-    <div className="o-modal-overlay open" onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className="o-modal" style={{ maxWidth: wide ? 720 : 620 }}>
-        <div className="o-modal-header">
-          <div>
-            <div className="font-display" style={{ fontSize: 22, fontWeight: 400, color: 'var(--o-text)' }}>{title}</div>
-            <div style={{ fontSize: 12, color: 'var(--o-sub)', fontWeight: 300, marginTop: 3 }}>{sub}</div>
-          </div>
-          <button className="o-close-btn" onClick={onClose}>✕</button>
-        </div>
-        <div className="o-modal-body">{children}</div>
-        <div className="o-modal-footer">
-          {onSave && <button className="o-btn o-btn-primary" onClick={onSave}>{saveLabel}</button>}
-          <button className="o-btn" onClick={onClose}>{onSave ? 'Cancelar' : 'Fechar'}</button>
-        </div>
-      </div>
-    </div>
-  );
-}
 
 // ─── Helpers de mídia ────────────────────────────────────────
 const LANG_LABELS: Record<MediaLanguage, string> = { all: 'TODOS', pt: 'PT', en: 'EN', es: 'ES' };
@@ -469,6 +451,7 @@ function ModalAddExtra({ onClose, onAdded }: { onClose: () => void; onAdded: () 
       onClose={onClose}
       onSave={handleSave}
       saveLabel={saving ? 'Salvando…' : 'Adicionar'}
+      maxWidth={620}
     >
       <div style={{ display: 'flex', gap: 0, marginBottom: 16, borderBottom: '1px solid var(--o-b1)' }}>
         {TABS.map(t => (
