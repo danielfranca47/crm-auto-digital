@@ -1,7 +1,11 @@
 import { useState } from 'react';
-import { FieldHelp } from './FieldHelp';
 import { SuggestInput } from './SuggestField';
-import { EditCard, DrawerBase, ModalBase, OptCard } from './ui';
+import { EditCard, DrawerBase, ModalBase, OptCard, preview } from './ui';
+import { useToast } from '@/hooks/use-toast';
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import type { AgentConfig } from '@/types/agente';
 import { PAYMENT_GATEWAY_LABELS, OFFER_MEDIA_TYPE_LABELS } from '@/types/agente';
 import { api } from '@/services/api';
@@ -111,6 +115,8 @@ export function CamadaOferta({ config, onUpdate }: CamadaOfertaProps) {
   const [modal, setModal]               = useState<ModalKey>(null);
   const [secretRevealed, setSecretRevealed] = useState(false);
   const [regenerating, setRegenerating] = useState(false);
+  const [confirmRegenerate, setConfirmRegenerate] = useState(false);
+  const { toast } = useToast();
 
   const mediaLabel = config.offer_media_url
     ? `${OFFER_MEDIA_TYPE_LABELS[config.offer_media_type] || config.offer_media_type} configurado`
@@ -118,14 +124,29 @@ export function CamadaOferta({ config, onUpdate }: CamadaOfertaProps) {
 
   const gatewayLabel = PAYMENT_GATEWAY_LABELS[config.payment_gateway] || 'Não configurado';
 
+  const detalhes = [
+    config.offer_anchor_price && 'preço',
+    config.offer_guarantee_text && 'garantia',
+    config.offer_upsell_message && 'upsell',
+  ].filter(Boolean) as string[];
+  const detalhesPreenchidos = detalhes.length;
+  const detalhesLabel = detalhesPreenchidos === 0
+    ? 'Nada preenchido'
+    : detalhes.join(' · ');
+
   async function handleRegenerateSecret() {
-    if (!window.confirm('Regenerar o token do webhook? O token anterior será invalidado.')) return;
+    setConfirmRegenerate(false);
     setRegenerating(true);
     try {
       const result = await api.core.regenerateWebhookSecret();
-      onUpdate({ payment_webhook_secret: (result as any)?.payment_webhook_secret ?? '' });
+      onUpdate({ payment_webhook_secret: result.payment_webhook_secret ?? '' });
+      toast({ title: 'Token regenerado' });
     } catch {
-      alert('Erro ao regenerar o token. Tente novamente.');
+      toast({
+        title: 'Não foi possível regenerar o token',
+        description: 'Tente novamente em alguns instantes.',
+        variant: 'destructive',
+      });
     } finally {
       setRegenerating(false);
     }
@@ -137,72 +158,30 @@ export function CamadaOferta({ config, onUpdate }: CamadaOfertaProps) {
 
   return (
     <>
-      {/* Seção: Mídia do pitch */}
-      <div className="o-section-hdr">
-        <span className="font-mono-orion" style={{ fontSize: 9, letterSpacing: '2.5px', textTransform: 'uppercase', color: 'var(--o-sub)' }}>
-          Mídia do pitch
-        </span>
-      </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 14, marginBottom: 24 }}>
         <EditCard
           label="Mídia do pitch"
           value={mediaLabel}
           sub="Imagem, vídeo ou áudio enviado com a oferta"
           onClick={() => setDrawer('midia')}
-          status={config.offer_media_url ? 'ok' : 'warn'}
-          help="Mídia enviada ao lead junto com a oferta (imagem de produto, vídeo de vendas, áudio de apresentação). Use um link público direto — o WhatsApp precisa acessar a URL para baixar."
+          status={config.offer_media_url ? 'ok' : undefined}
+          help="Use um link público direto — o WhatsApp precisa de aceder ao URL para descarregar o ficheiro."
         />
-      </div>
-
-      {/* Seção: Detalhes da oferta */}
-      <div className="o-section-hdr">
-        <span className="font-mono-orion" style={{ fontSize: 9, letterSpacing: '2.5px', textTransform: 'uppercase', color: 'var(--o-sub)' }}>
-          Detalhes da oferta
-        </span>
-      </div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 14, marginBottom: 24 }}>
         <EditCard
-          label="Preço âncora"
-          value={config.offer_anchor_price || 'Não configurado'}
-          sub="Preço apresentado ao lead"
+          label="Detalhes da oferta"
+          value={detalhesLabel}
+          sub={preview(config.offer_anchor_price, 'Preço, garantia e upsell pós-compra', 40)}
           onClick={() => setDrawer('detalhes')}
-          status={config.offer_anchor_price ? 'ok' : 'warn'}
-          help="Preço âncora para criar percepção de valor. Ex: 'de R$997 por R$497'. Mostrar o preço original antes do desconto aumenta a conversão da oferta."
+          status={detalhesPreenchidos === 3 ? 'ok' : detalhesPreenchidos > 0 ? 'warn' : undefined}
+          help="Preço âncora, texto da garantia e a mensagem enviada depois de o cliente confirmar a compra."
         />
         <EditCard
-          label="Garantia"
-          value={config.offer_guarantee_text ? config.offer_guarantee_text.slice(0, 50) + '…' : 'Não configurado'}
-          sub="Texto da garantia ao lead"
-          onClick={() => setDrawer('detalhes')}
-          status={config.offer_guarantee_text ? 'ok' : 'warn'}
-          italic
-          help="Texto da garantia apresentada ao lead. Ex: '7 dias de reembolso total'. Reduz a objeção de risco — o lead se sente mais seguro para decidir na hora."
-        />
-        <EditCard
-          label="Upsell pós-compra"
-          value={config.offer_upsell_message ? config.offer_upsell_message.slice(0, 50) + '…' : 'Não configurado'}
-          sub="Mensagem enviada após confirmação"
-          onClick={() => setDrawer('detalhes')}
-          status={config.offer_upsell_message ? 'ok' : 'warn'}
-          italic
-          help="Mensagem enviada automaticamente após o cliente confirmar a compra. Use para oferecer um upgrade, produto complementar ou bônus exclusivo enquanto o cliente ainda está aquecido."
-        />
-      </div>
-
-      {/* Seção: Gateway de pagamento */}
-      <div className="o-section-hdr">
-        <span className="font-mono-orion" style={{ fontSize: 9, letterSpacing: '2.5px', textTransform: 'uppercase', color: 'var(--o-sub)' }}>
-          Gateway de pagamento
-        </span>
-      </div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 14, marginBottom: 24 }}>
-        <EditCard
-          label="Plataforma"
+          label="Plataforma de pagamento"
           value={gatewayLabel}
           sub="Onde o lead finaliza a compra"
           onClick={() => setModal('gateway')}
-          status={config.payment_gateway ? 'ok' : 'warn'}
-          help="Plataforma de pagamento integrada (Hotmart, Kiwify, Stripe ou link genérico). O agente envia o link de checkout automaticamente após fechar a venda. Habilita o webhook de compra confirmada."
+          status={config.payment_gateway ? 'ok' : undefined}
+          help="O agente envia o link de checkout depois de fechar a venda, e passa a receber o aviso de compra confirmada."
         />
       </div>
 
@@ -218,7 +197,7 @@ export function CamadaOferta({ config, onUpdate }: CamadaOfertaProps) {
             {/* URL do webhook */}
             <div>
               <div className="font-mono-orion o-card-label">
-                URL do webhook <FieldHelp text="URL gerada automaticamente. Configure este endereço no painel da plataforma de pagamento para que ela notifique o CRM quando uma compra for confirmada." />
+                URL do webhook
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <input
@@ -241,7 +220,7 @@ export function CamadaOferta({ config, onUpdate }: CamadaOfertaProps) {
             {/* Token do webhook */}
             <div>
               <div className="font-mono-orion o-card-label">
-                Token de validação (secret) <FieldHelp text="Token de segurança para validar que as notificações vêm realmente da plataforma de pagamento. Nunca compartilhe publicamente — configure-o no painel da plataforma." />
+                Token de validação (secret)
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <input
@@ -254,12 +233,12 @@ export function CamadaOferta({ config, onUpdate }: CamadaOfertaProps) {
                 <button className="o-btn" style={{ whiteSpace: 'nowrap' }} onClick={() => setSecretRevealed(v => !v)}>
                   {secretRevealed ? 'Ocultar' : 'Revelar'}
                 </button>
-                <button className="o-btn" style={{ whiteSpace: 'nowrap', color: 'var(--o-warn)' }} onClick={handleRegenerateSecret} disabled={regenerating}>
+                <button className="o-btn" style={{ whiteSpace: 'nowrap', color: 'var(--o-warn)' }} onClick={() => setConfirmRegenerate(true)} disabled={regenerating}>
                   {regenerating ? '…' : 'Regenerar'}
                 </button>
               </div>
               <div style={{ fontSize: 11, color: 'var(--o-sub)', marginTop: 4, fontWeight: 300 }}>
-                Use este token para validar que as notificações vêm realmente do {gatewayLabel}.
+                Configure-o também no painel do {gatewayLabel}: é ele que prova que o aviso de compra veio mesmo de lá. Nunca o partilhe.
               </div>
             </div>
           </div>
@@ -278,6 +257,23 @@ export function CamadaOferta({ config, onUpdate }: CamadaOfertaProps) {
       {drawer === 'detalhes' && (
         <DrawerDetalhes config={config} onClose={() => setDrawer(null)} onSave={v => { onUpdate(v); setDrawer(null); }} />
       )}
+
+      <AlertDialog open={confirmRegenerate} onOpenChange={setConfirmRegenerate}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Regenerar o token do webhook?</AlertDialogTitle>
+            <AlertDialogDescription>
+              O token atual deixa de ser aceite assim que o novo for gerado. Enquanto não
+              puser o novo token no painel do {gatewayLabel}, os avisos de compra confirmada
+              dessa plataforma serão recusados.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction onClick={handleRegenerateSecret}>Regenerar token</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* Modais */}
       {modal === 'gateway' && (
