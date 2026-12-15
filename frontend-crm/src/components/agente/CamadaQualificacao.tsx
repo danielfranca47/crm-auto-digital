@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { FieldHelp } from './FieldHelp';
-import { EditCard, DrawerBase, ModalBase, SectionHeader, SectionTag } from './ui';
+import { EditCard, DrawerBase, ModalBase, TagField, SectionHeader, SectionTag } from './ui';
 import { SuggestInput, SuggestTextarea } from './SuggestField';
 import type { AgentConfig, QualificationField } from '@/types/agente';
 import { api } from '@/services/api';
@@ -982,40 +982,13 @@ function ModalBuyingSignals({ keywords, onSave, onClose }: {
   keywords: string[]; onSave: (v: string[]) => void; onClose: () => void;
 }) {
   const [local, setLocal] = useState<string[]>([...keywords]);
-  const [input, setInput] = useState('');
-
-  function addKw() {
-    const v = input.trim();
-    if (v && !local.includes(v)) setLocal(prev => [...prev, v]);
-    setInput('');
-  }
-  function rmKw(kw: string) { setLocal(prev => prev.filter(k => k !== kw)); }
-  function handleKeyDown(e: React.KeyboardEvent) {
-    if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); addKw(); }
-  }
 
   return (
     <ModalBase title="Sinais de compra" sub="Palavras-chave que indicam intenção de compra do lead" onClose={onClose} onSave={() => onSave(local)}>
       <div className="o-field">
         <label className="o-field-label">Palavras ou frases de interesse</label>
         <div className="o-field-hint">Ex: "quero comprar", "quanto custa", "quero agendar". Pressione Enter para adicionar.</div>
-        <div className="o-tag-wrap" onClick={() => document.getElementById('bs-input')?.focus()}>
-          {local.map(kw => (
-            <span key={kw} className="o-kw-tag">
-              {kw}
-              <button onClick={() => rmKw(kw)}>×</button>
-            </span>
-          ))}
-          <input
-            id="bs-input"
-            className="o-tag-input"
-            placeholder="Adicionar sinal…"
-            value={input}
-            onChange={e => setInput(e.target.value)}
-            onKeyDown={handleKeyDown}
-            onBlur={addKw}
-          />
-        </div>
+        <TagField value={local} onChange={setLocal} placeholder="Adicionar sinal…" />
       </div>
     </ModalBase>
   );
