@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { FieldHelp } from './FieldHelp';
-import { EditCard, DrawerBase, ModalBase } from './ui';
+import { EditCard, DrawerBase, ModalBase, SectionHeader, SectionTag } from './ui';
 import { SuggestInput, SuggestTextarea } from './SuggestField';
 import type { AgentConfig, QualificationField } from '@/types/agente';
 import { api } from '@/services/api';
@@ -798,14 +798,10 @@ function SecaoCamposPlana({ fields, responseStyle, agentMode, onUpdate }: {
 
   return (
     <>
-      <div className="o-section-hdr">
-        <span className="font-mono-orion" style={{ fontSize: 9, letterSpacing: '2.5px', textTransform: 'uppercase', color: 'var(--o-sub)' }}>
-          {headerLabel}
-        </span>
-        <span className="font-mono-orion" style={{ fontSize: 8, color: 'var(--o-dim)', border: '1px solid var(--o-b1)', padding: '1px 6px', borderRadius: 2 }}>
-          {fields.filter(f => f.mode !== 'off').length} campo(s) ativo(s)
-        </span>
-      </div>
+      <SectionHeader
+        title={headerLabel}
+        aside={<SectionTag>{fields.filter(f => f.mode !== 'off').length} campo(s) ativo(s)</SectionTag>}
+      />
 
       {headerSub && (
         <div style={{ fontSize: 11.5, color: 'var(--o-sub)', marginBottom: 12, paddingLeft: 2 }}>{headerSub}</div>
@@ -896,6 +892,7 @@ function DrawerTexto({ title, sub, value, placeholder, maxLen, onSave, onClose }
   return (
     <DrawerBase title={title} sub={sub} onClose={onClose} onSave={() => onSave(local)}>
       <div className="o-field">
+        <label className="o-field-label">{title}</label>
         <SuggestTextarea className="o-textarea" value={local} maxLength={max} placeholder={placeholder} onChange={e => setLocal(e.target.value)} />
         <div className="o-char-count">{local.length}/{max}</div>
       </div>
@@ -911,6 +908,7 @@ function DrawerTicket({ value, onSave, onClose }: { value: string; onSave: (v: s
       <div className="o-field">
         <label className="o-field-label">Faixa de valor</label>
         <select className="o-select" value={local} onChange={e => setLocal(e.target.value)}>
+          {!opts.includes(local) && <option value={local}>{local || '— selecionar —'}</option>}
           {opts.map(o => <option key={o} value={o}>{o}</option>)}
         </select>
       </div>
@@ -1193,6 +1191,17 @@ export function CamadaQualificacao({ config, onUpdate }: CamadaQualificacaoProps
   const f3Count = config.qualification_fields.filter(f => f.group === 'f3' && f.mode !== 'off').length;
   const isPassive = config.response_style === 'passive';
 
+  const botaoGerar = (
+    <button
+      className="o-btn o-btn-sm"
+      onClick={handleGenerate}
+      disabled={isGenerating}
+      style={{ fontSize: 10, padding: '2px 8px', opacity: isGenerating ? 0.6 : 1 }}
+    >
+      {isGenerating ? '...' : '✦ Gerar com IA'}
+    </button>
+  );
+
   return (
     <>
       {/* 4.1 — Toggle response_style */}
@@ -1207,11 +1216,7 @@ export function CamadaQualificacao({ config, onUpdate }: CamadaQualificacaoProps
       />
 
       {/* Contexto do negócio */}
-      <div className="o-section-hdr">
-        <span className="font-mono-orion" style={{ fontSize: 9, letterSpacing: '2.5px', textTransform: 'uppercase', color: 'var(--o-sub)' }}>
-          Contexto do negócio
-        </span>
-      </div>
+      <SectionHeader title="Contexto do negócio" />
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 14, marginBottom: 24 }}>
         <EditCard label="Produto ou serviço" value={config.offer_description || '—'} sub="O que você vende em uma frase" onClick={() => setDrawer('produto')} help="Descreva o produto ou serviço em 1–2 frases. Quanto mais detalhado, melhor o agente contextualiza a oferta nas conversas." />
         <EditCard label="Ticket médio"       value={config.ticket_range || '—'}      sub="Valor por venda ou contrato"     onClick={() => setDrawer('ticket')} help="Faixa de preço do produto. Ajuda o agente a calibrar o tom — produtos de alto ticket exigem mais confiança e qualificação antes da oferta." />
@@ -1229,32 +1234,23 @@ export function CamadaQualificacao({ config, onUpdate }: CamadaQualificacaoProps
         />
       )}
 
-      {/* 4.2 — Filtros SDR  |  4.3 — Lista plana outros agentes */}
+      {generateError && (
+        <div style={{ fontSize: 11, color: 'var(--o-error, #f87171)', marginBottom: 8, paddingLeft: 2 }}>
+          {generateError}
+        </div>
+      )}
+
       {isSdr ? (
         <>
-          <div className="o-section-hdr">
-            <span className="font-mono-orion" style={{ fontSize: 9, letterSpacing: '2.5px', textTransform: 'uppercase', color: 'var(--o-sub)' }}>
-              Filtros de qualificação
-            </span>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <span className="font-mono-orion" style={{ fontSize: 8, color: 'var(--o-dim)', border: '1px solid var(--o-b1)', padding: '1px 6px', borderRadius: 2 }}>
-                {f1Count + f2Count + f3Count} campos ativos
-              </span>
-              <button
-                className="o-btn o-btn-sm"
-                onClick={handleGenerate}
-                disabled={isGenerating}
-                style={{ fontSize: 10, padding: '2px 8px', opacity: isGenerating ? 0.6 : 1 }}
-              >
-                {isGenerating ? '...' : '✦ Gerar com IA'}
-              </button>
-            </div>
-          </div>
-          {generateError && (
-            <div style={{ fontSize: 11, color: 'var(--o-error, #f87171)', marginBottom: 8, paddingLeft: 2 }}>
-              {generateError}
-            </div>
-          )}
+          <SectionHeader
+            title="Filtros de qualificação"
+            aside={
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <SectionTag>{f1Count + f2Count + f3Count} campos ativos</SectionTag>
+                {botaoGerar}
+              </div>
+            }
+          />
           {isPassive && (
             <div style={{ fontSize: 11.5, color: 'var(--o-sub)', marginBottom: 12, paddingLeft: 2 }}>
               Modo passivo · O agente capta naturalmente; apenas perguntas de fechamento (F3) são permitidas.
@@ -1264,44 +1260,32 @@ export function CamadaQualificacao({ config, onUpdate }: CamadaQualificacaoProps
             <FiltroCard
               label={isPassive ? 'F1 · Fit e Perfil' : 'Filtro 1 · Perfil e fit'}
               count={f1Count}
-              sub={isPassive ? 'indícios de fit captados passivamente' : 'Localização · uso pessoal · decisor'}
+              sub={isPassive ? 'Indícios de fit captados sem perguntar' : 'Localização · uso pessoal · decisor'}
               onClick={() => setModal('f1')}
-              help="Perguntas binárias que validam se o lead está dentro do público-alvo (localização, decisor, uso). Fase inicial de triagem — elimina leads sem fit antes de gastar mais tempo."
+              help={isPassive ? undefined : 'Perguntas binárias de triagem: elimina leads sem fit antes de gastar mais tempo com eles.'}
             />
             <FiltroCard
               label={isPassive ? 'F2 · Intenção e Dor' : 'Filtro 2 · Intenção e dor'}
               count={f2Count}
-              sub={isPassive ? 'sinais de dor captados sem perguntar' : 'Abertas · exploratórias · contexto'}
+              sub={isPassive ? 'Sinais de dor captados sem perguntar' : 'Abertas · exploratórias · contexto'}
               onClick={() => setModal('f2')}
-              help="Perguntas abertas para revelar contexto, urgência e a dor do lead. Avança leads com intenção clara e dor identificada para a fase de fechamento."
+              help={isPassive ? undefined : 'Perguntas abertas que revelam contexto, urgência e a dor, para decidir quem avança para o fechamento.'}
             />
             <FiltroCard
               label={isPassive ? 'F3 · 4Ps · Fechamento' : 'Filtro 3 · 4Ps'}
               count={f3Count}
-              sub={isPassive ? '⚡ confirmações e perguntas de fechamento' : 'Poder · prioridade · preço · timing'}
+              sub={isPassive ? 'Confirmações e perguntas de fechamento' : 'Poder · prioridade · preço · timing'}
               onClick={() => setModal('f3')}
               highlight={isPassive}
-              help="Qualificação profunda via os 4Ps: Problema, Prioridade, Poder de compra e Prazo. No modo passivo, apenas perguntas estratégicas de fechamento (alternativas binárias) são permitidas aqui."
+              help={isPassive ? undefined : 'Os 4Ps: Problema, Prioridade, Poder de compra e Prazo.'}
             />
           </div>
         </>
       ) : (
         <>
           <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 8 }}>
-            <button
-              className="o-btn o-btn-sm"
-              onClick={handleGenerate}
-              disabled={isGenerating}
-              style={{ fontSize: 10, padding: '2px 8px', opacity: isGenerating ? 0.6 : 1 }}
-            >
-              {isGenerating ? '...' : '✦ Gerar com IA'}
-            </button>
+            {botaoGerar}
           </div>
-          {generateError && (
-            <div style={{ fontSize: 11, color: 'var(--o-error, #f87171)', marginBottom: 8, paddingLeft: 2 }}>
-              {generateError}
-            </div>
-          )}
           <SecaoCamposPlana
             fields={config.qualification_fields}
             responseStyle={config.response_style}
@@ -1312,18 +1296,14 @@ export function CamadaQualificacao({ config, onUpdate }: CamadaQualificacaoProps
       )}
 
       {/* Parâmetros avançados */}
-      <div className="o-section-hdr">
-        <span className="font-mono-orion" style={{ fontSize: 9, letterSpacing: '2.5px', textTransform: 'uppercase', color: 'var(--o-sub)' }}>
-          Parâmetros avançados
-        </span>
-      </div>
+      <SectionHeader title="Parâmetros avançados" />
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 14, marginBottom: 24 }}>
         <EditCard
           label="Score mínimo"
-          value={`${config.qualification_score_threshold} / 12`}
-          sub="Pontuação para avançar no pipeline"
+          value={`${config.qualification_score_threshold} de 12 pontos`}
+          sub="Cada campo respondido vale 1 ponto"
           onClick={() => setDrawer('score')}
-          help="Pontuação mínima para o lead avançar no pipeline. Cada campo de qualificação respondido vale 1 ponto. Leads abaixo são descartados ou enviados para nurture."
+          help="Leads que não chegam a esta pontuação não avançam no pipeline: vão para nurture ou são descartados, conforme a regra em Follow-up."
         />
         <EditCard
           label="Tolerância de extração"
