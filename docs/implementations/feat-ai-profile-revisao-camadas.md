@@ -136,6 +136,29 @@ Apresentação/Oferta), `DrawerBase` leva `saveDisabled` (de Identidade), `Modal
 
 **Critério de aceitação:** paridade visual total com `main`.
 
+### Commits Fase 1
+
+| # | Commit | O que foi implementado |
+|---|---|---|
+| 1 | `b4c99f04` | ui/ com as 7 primitivas; as 6 camadas, a página e o Conhecimento passam a importá-las |
+
+### Relatório da Fase 1 — o que mudou na prática
+
+**Antes:** cada uma das nove camadas trazia a sua própria cópia dos mesmos
+componentes — o card de campo estava escrito sete vezes, o painel lateral seis,
+a caixa de opções cinco. Corrigir um detalhe obrigava a repetir a correção
+ficheiro a ficheiro, e as cópias já tinham divergido entre si.
+
+**Agora:** cada um desses componentes existe uma só vez, em
+`frontend-crm/src/components/agente/ui/`. A página continua exatamente igual,
+com duas melhorias que vêm de graça: os cards e os interruptores passaram a
+funcionar com o teclado (Tab para percorrer, Enter ou Espaço para abrir), e o
+realce ao passar o rato, que estava desligado nas camadas Pipeline, Follow-up,
+Apresentação e Oferta, voltou a funcionar em todas.
+
+**Para validar:** Cenário P1 (paridade visual), P5 (teclado) e P6 (tipos e build).
+Tipos: 0 erros. Lint: 6 avisos/erros, exatamente os mesmos que em `main`. Build: passa.
+
 ### Fase 2 — Casca da página (`pages/AiProfile.tsx`)
 
 | Arquivo | O que muda |
@@ -147,6 +170,33 @@ Sai a sobrancelha que repete o título ("Camada 1 · Identidade e estratégia" p
 Camada 3, saem os 2 `status="ok"` fixos e o card "Opt-out" do Resumo (o texto completo já está
 em Camada 3). Sai a prop morta `onUpdate` de `PainelResumo` e o `const phoneNumber = null`.
 
+### Commits Fase 2
+
+| # | Commit | O que foi implementado |
+|---|---|---|
+| 1 | `c6c70afc` | `LayerPanel` como casca única dos 10 painéis; correção dos selos falsos do Resumo |
+
+### Relatório da Fase 2 — o que mudou na prática
+
+**Antes:** cada um dos dez painéis repetia a mesma moldura — aviso de rascunho,
+título, descrição e rodapé com "Salvar" e "Voltar". O rodapé oferecia os mesmos
+dois botões que o aviso de rascunho logo acima, e o título vinha duas vezes:
+"Camada 1 · Identidade e estratégia" por cima de "Identidade e estratégia".
+
+**Agora:** a moldura é escrita uma vez. A numeração das camadas fica só na
+navegação lateral, onde serve para orientar; dentro do painel fica o nome. O
+rodapé duplicado saiu — as ações continuam no aviso de rascunho, no topo, onde
+são visíveis desde o início.
+
+No Resumo, três indicadores deixaram de mentir: a Camada 3 mostrava sempre
+"Completa" (o selo olhava para um campo que nunca está vazio), e os cards
+"Opt-out" e "Mídia inválida" mostravam sempre "Configurado" porque o selo estava
+escrito à mão em vez de vir do valor. Os dois últimos passam a mostrar o que
+está configurado, sem selo.
+
+**Para validar:** Cenário P2 (nenhum selo mente) e P6 (tipos e build).
+Tipos: 0 erros. Lint: igual a `main`. Build: passa.
+
 ### Fase 3 — Camada 1 · Identidade
 
 Hints que repetem o tooltip em `DrawerNome`, `DrawerGoals` e `DrawerHandoff`; `sub` repetido
@@ -155,16 +205,84 @@ irmãos usam `SuggestInput`; `DrawerTimezone` sem opção vazia; `response_style
 em Camada 2 (fica em Camada 2, aqui vira linha de leitura); `slice(0,50)+'…'` repetido 9× vira
 utilitário.
 
+### Commits Fase 3
+
+| # | Commit | O que foi implementado |
+|---|---|---|
+| 1 | `997e1b48` | Camada 1 com uma explicação por campo e um único editor do modo de resposta |
+
+### Relatório da Fase 3 — o que mudou na prática
+
+**Antes:** três campos (nome do agente, objetivos, transferência para humano)
+explicavam-se duas vezes com o mesmo texto — uma no balão de ajuda, outra na
+frase por baixo do campo. Os cards "Nome do agente" e "Modo de identidade"
+tinham a mesma legenda. E o "Modo de resposta" podia ser editado aqui **e** na
+Camada 2, o único campo da página com dois editores.
+
+**Agora:** cada campo explica-se uma vez. O "Modo de resposta" edita-se só na
+Camada 2, onde é o primeiro controlo e onde muda o comportamento dos filtros;
+na Camada 1 fica visível como leitura, para contexto. O campo do fuso horário
+deixou de trocar o fuso só por abrir e gravar o painel: quando o fuso guardado
+não está na lista, ele próprio aparece como opção em vez de desaparecer.
+
+**Para validar:** Cenário P3 (cada campo abre e grava pelo controlo certo) e P6 (tipos e build).
+Tipos: 0 erros. Lint: igual a `main`. Build: passa.
+
 ### Fase 4 — Camada 2 · Qualificação
 
 "Gerar com IA" e o bloco de erro escritos nos dois ramos do ternário; `DrawerTicket` sem opção
 vazia; `DrawerTexto` sem `<label>`; "Score mínimo · x/12" sem dizer de onde vem o 12; `help` dos
 `FiltroCard` a repetir o `sub` em modo passivo.
 
+### Commits Fase 4
+
+| # | Commit | O que foi implementado |
+|---|---|---|
+| 1 | `4a387721` | Botão "Gerar com IA" escrito uma vez; ticket médio com opção vazia; rótulos nos campos de texto |
+
+### Relatório da Fase 4 — o que mudou na prática
+
+**Antes:** o botão "Gerar com IA" e a mensagem de erro dele estavam escritos
+duas vezes, uma em cada metade de uma condição — dois sítios a manter para um
+só botão. O campo "Ticket médio" abria numa lista sem opção vazia, pelo que
+abrir e gravar escolhia "Até R$ 500" sem o utilizador ter escolhido nada. E os
+quatro painéis de texto (produto, cliente ideal, dor, objeção) não tinham
+rótulo nenhum, só a caixa de escrita.
+
+**Agora:** o botão existe uma vez. O ticket médio começa em "— selecionar —" e
+só grava o que for escolhido. Cada painel de texto tem o seu rótulo. O "Score
+mínimo" passou de "6 / 12" para "6 de 12 pontos", que diz o que o número é.
+
+**Para validar:** Cenário P3 (cada campo abre e grava pelo controlo certo) e P6 (tipos e build).
+Tipos: 0 erros. Lint: igual a `main`. Build: passa.
+
 ### Fase 5 — Camada 3 · Pipeline
 
 Sai a "Seção 0 · Conexão do número" (card falso); "Seção 1" perde o número; o card "Receber
 áudio" diz a mesma coisa três vezes (valor, `sub` e rótulo do interruptor); saem 3 `status="ok"`.
+
+### Commits Fase 5
+
+| # | Commit | O que foi implementado |
+|---|---|---|
+| 1 | `537eabfd` | Sai o card do número conectado (sempre vazio com selo verde); secções sem numeração falsa; card de áudio refeito |
+
+### Relatório da Fase 5 — o que mudou na prática
+
+**Antes:** a camada abria com um card "Número conectado" que mostrava "—" com um
+selo verde a dizer "Conectado" — o número nunca chegava ao card, e a conexão
+real tem o seu próprio painel. As secções chamavam-se "Seção 0" e "Seção 1" sem
+haver uma sequência (não existia "Seção 2"). O card "Receber áudio" dizia a
+mesma coisa três vezes: no valor, na legenda e no rótulo do interruptor.
+
+**Agora:** o card falso saiu, e os dois campos úteis que viviam nessa secção
+(atraso de resposta e janela de horário) passaram para "Ritmo e
+disponibilidade". As secções têm nome em vez de número. O card do áudio tem uma
+frase e um interruptor. Saíram três selos "Configurado" que estavam escritos à
+mão.
+
+**Para validar:** Cenário P2 (nenhum selo mente) e P6 (tipos e build).
+Tipos: 0 erros. Lint: igual a `main`. Build: passa.
 
 ### Fase 6 — Camada 5 · Apresentação
 
@@ -172,10 +290,57 @@ Sai a "Seção 0 · Conexão do número" (card falso); "Seção 1" perde o núme
 `ModalSessionDuration` + `ModalSessionBuffer` → 1 modal; `DrawerBriefing` com rótulo triplo no
 interruptor; "Horários de atendimento" explicado 3×; textarea com classe errada; 4 `status="ok"`.
 
+### Commits Fase 6
+
+| # | Commit | O que foi implementado |
+|---|---|---|
+| 1 | `9097d452` | 5 secções → 2; dossiê e número do operador num só card; duração e intervalo num só modal |
+
+### Relatório da Fase 6 — o que mudou na prática
+
+**Antes:** sete campos estavam espalhados por cinco cabeçalhos de secção, quatro
+deles com um único card numa grelha de três colunas — dois terços de espaço
+vazio por baixo de cada título. Dois cards diferentes, "Envio de dossiê" e
+"Número do operador", abriam o mesmo painel. A duração da sessão e o intervalo
+entre sessões, que são a mesma decisão, abriam em dois modais separados.
+
+**Agora:** duas secções com nome — "Agendamento" e "Preparação da reunião".
+Dossiê e número do operador são um card só, que mostra o estado dos dois ("2h
+antes · nº em falta"). Duração e intervalo abrem juntos. Saíram quatro selos
+"Configurado" fixos, e a caixa de horários do profissional passou a ser uma
+caixa de texto redimensionável, como as outras.
+
+**Para validar:** Cenário P3 (cada campo abre e grava pelo controlo certo) e P6 (tipos e build).
+Tipos: 0 erros. Lint: igual a `main`. Build: passa.
+
 ### Fase 7 — Camada 6 · Oferta
 
 Cabeçalhos iguais ao card único; 3 cards para o mesmo drawer → 1; tooltip + frase a dizer o
 mesmo no bloco do webhook; `alert()`/`window.confirm()` → `useToast` + `AlertDialog`.
+
+### Commits Fase 7
+
+| # | Commit | O que foi implementado |
+|---|---|---|
+| 1 | `998c91b7` | 3 cards para o mesmo painel → 1; aviso de regenerar token com AlertDialog e toast do CRM |
+
+### Relatório da Fase 7 — o que mudou na prática
+
+**Antes:** "Preço âncora", "Garantia" e "Upsell pós-compra" eram três cards
+distintos que abriam exatamente o mesmo painel. Dois cabeçalhos de secção
+repetiam o nome do único card por baixo deles. E o botão de regenerar o token do
+webhook usava as caixas de aviso do browser, que destoam do resto do CRM e não
+diziam a consequência real.
+
+**Agora:** um card "Detalhes da oferta" resume as três linhas. O aviso de
+regenerar o token usa a caixa de confirmação do CRM e diz o que acontece:
+enquanto o token novo não estiver colado no painel da plataforma de pagamento,
+os avisos de compra são recusados. Campos opcionais por preencher deixaram de
+mostrar o selo laranja "Parcial", que dava ar de erro ao que é uma escolha.
+
+**Para validar:** Cenário P3 (cada campo abre e grava pelo controlo certo) e P6 (tipos e build).
+Tipos: 0 erros. Lint: passou de 6 para 5 problemas (um `as any` a menos).
+Build: passa.
 
 ### Fase 8 — Camada 8 · Follow-up
 
@@ -184,17 +349,107 @@ permitido → dois `type="time"` (mesma string gravada); cadência CSV com pré-
 `value`/`sub` invertidos no card "Follow-up avançado"; 4 textareas com classe errada; pt-PT →
 pt-BR; variáveis com prefixo `_` que afinal são usadas.
 
+### Commits Fase 8
+
+| # | Commit | O que foi implementado |
+|---|---|---|
+| 1 | `15e02cd8` | Duas secções com nome; horário de envio por relógio; nutrir/arquivar como interruptor |
+
+### Relatório da Fase 8 — o que mudou na prática
+
+**Antes:** as secções chamavam-se "Seção 0" a "Seção 4" sem haver sequência — e
+nos agentes de recuperação de carrinho a "Seção 1" ficava com o título e nenhum
+card por baixo. O horário em que o agente pode enviar era um campo de texto
+livre com o rótulo "(UTC)" e, logo abaixo, uma dica a dizer o contrário ("fuso
+configurado na Camada 1"). E o card que escolhe entre continuar a nutrir um lead
+fraco ou arquivá-lo tinha uma seta de navegação, mas clicar nele trocava o valor
+em vez de abrir alguma coisa.
+
+**Agora:** duas secções com nome — "Quando o agente envia" e "O que o agente
+diz" — e nenhuma fica vazia. O horário usa dois campos de relógio e a dica
+nomeia o fuso real da conta; se o valor gravado não for um horário legível, os
+campos ficam vazios e o Salvar fica bloqueado, para o painel nunca reescrever
+nada sozinho. O card de nutrir/arquivar passou a ter um interruptor com os dois
+estados escritos.
+
+A cadência continua a ser gravada em minutos separados por vírgula, como o
+servidor espera, mas agora aparece em português por baixo do campo e no card
+("1h · 1 dia · 3 dias depois"). Cinco caixas de texto passaram a poder esticar,
+saíram dois selos "Configurado" que estavam escritos à mão, e os textos passaram
+a português do Brasil.
+
+**Para validar:** Cenário P2 (nenhum selo mente), P3 (cada campo abre e grava pelo controlo certo) e P6 (tipos e build).
+Tipos: 0 erros. Lint: 5 problemas, os mesmos da fase anterior. Build: passa.
+
 ### Fase 9 — Camada 7 · Fluxo de Venda
 
 Dentro de `BlockForm` (linhas 218–744): 10 selects e 3 textareas com classe errada; 8 checkboxes
 e 2 radios → primitivas partilhadas; palavras-chave → campo de etiquetas (mesma string gravada);
 URL sem `type="url"`; campos de espera sem limite nem unidade.
 
+### Commits Fase 9
+
+| # | Commit | O que foi implementado |
+|---|---|---|
+| 1 | `9cbe144a` | Campo de etiquetas partilhado; 10 listas, 3 caixas de texto, 8 interruptores e 2 escolhas no controlo certo |
+
+### Relatório da Fase 9 — o que mudou na prática
+
+**Antes:** o formulário de bloco do fluxo de venda era a parte da página com
+mais campos no controlo errado. Dez listas e três caixas de texto usavam a
+classe de um campo de uma linha: as listas ficavam sem a seta e sem espaço à
+direita, e as caixas de texto não podiam ser esticadas. Oito interruptores eram
+caixas de seleção pequenas com o texto ao lado, e duas escolhas eram botões de
+rádio — tudo diferente do resto da página. As palavras-chave do gatilho eram
+texto separado por vírgulas, quando a Camada 2 já tinha um campo de etiquetas
+para exatamente a mesma coisa.
+
+**Agora:** esse campo de etiquetas é partilhado pelas duas camadas. Escreve-se
+uma palavra, Enter adiciona, o × remove — e continua a ser gravada a mesma
+string separada por vírgulas. As listas, as caixas de texto, os interruptores e
+as escolhas passaram aos mesmos controlos do resto da página.
+
+Dois detalhes que apareceram pelo caminho: o resumo do bloco mostrava a unidade
+de tempo em inglês ("24 hours"), porque usava a chave gravada como se fosse o
+rótulo — agora diz "24 horas"; e o tempo de espera não tinha limite nenhum, pelo
+que aceitava valores sem sentido — agora tem um por unidade.
+
+**Para validar:** Cenário P3 (cada campo abre e grava pelo controlo certo), P4 (o payload gravado não mudou), P5 (teclado e foco) e P6 (tipos e build).
+Tipos: 0 erros. Lint: 5 problemas, os mesmos. Build: passa.
+
 ### Fase 10 — Camada 4 · Conhecimento
 
 Só apresentação (é a camada que fala com o servidor): `ModalBase` vem das primitivas, classes
 certas nos selects/textareas das linhas 221–525, e revisão da repetição entre `FunnelProgressBar`,
 `GuidedSectionCard` e o selo de "críticas preenchidas" que também aparece no Resumo.
+
+### Commits Fase 10
+
+| # | Commit | O que foi implementado |
+|---|---|---|
+| 1 | `0f2ae7bd` | Resumo sem o selo que repetia o card; Camada 4 com um sinal por estado e filtros por teclado |
+
+### Relatório da Fase 10 — o que mudou na prática
+
+**Antes:** no Resumo, o selo da Camada 4 dizia "3 / 5 críticas preenchidas" e o
+card logo abaixo dizia "2 seção(ões) pendente(s)" — a mesma contagem, duas
+vezes, lado a lado. O cabeçalho "Follow-up" ficava por cima de um card também
+chamado "Follow-up". E na Camada 4, o estado de cada seção era dado três vezes
+ao mesmo tempo: pelo ponto colorido, pela moldura do card e pela cor do selo de
+importância.
+
+**Agora:** o selo saiu e o card diz a contagem uma só vez ("3 de 5
+preenchidas"). O card do follow-up passou a "Disparo e cadência". O selo de
+importância diz só a importância, que não muda quando a seção é preenchida — o
+ponto e a moldura continuam a dar o estado.
+
+Os filtros por fase da Camada 4 eram caixas que só respondiam ao rato; passaram
+a botões e funcionam com o teclado, como os cards das outras camadas. Os seis
+cabeçalhos de secção do Resumo e os últimos escritos à mão nas Camadas 4 e 6
+passaram ao cabeçalho partilhado.
+
+**Para validar:** Cenário P2 (nenhum selo mente), P5 (teclado e foco) e P6 (tipos e build).
+Tipos: 0 erros. Lint: 5 problemas (`main` tinha 6). Build: passa.
 
 ---
 
@@ -230,10 +485,10 @@ certas nos selects/textareas das linhas 221–525, e revisão da repetição ent
 - **Pendente**
 
 ### Cenário P6 — Tipos e build
-- [ ] `npx tsc --noEmit` igual ou melhor que em `main` (há avisos pré-existentes)
-- [ ] `npm run lint` igual ou melhor que em `main`
-- [ ] `npm run build` passa
-- **Pendente**
+- [x] `npx tsc --noEmit` igual ou melhor que em `main` (há avisos pré-existentes) — 0 erros em todas as 10 fases (2025-12-15)
+- [x] `npm run lint` igual ou melhor que em `main` — `main` tinha 6 problemas (3 erros, 3 avisos); a branch tem 5 (2 erros, 3 avisos) (2025-12-15)
+- [x] `npm run build` passa — verificado ao fim de cada fase (2025-12-15)
+- **Validado 2025-12-15** — corrido no fim de cada uma das 10 fases
 
 ---
 
