@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/services/api';
 import { FieldHelp } from './FieldHelp';
-import { EditCard, DrawerBase, ModalBase, OptCard, SliderField } from './ui';
+import { EditCard, DrawerBase, ModalBase, OptCard, SectionHeader, SliderField, ToggleRow } from './ui';
 import { SuggestInput } from './SuggestField';
 import type { AgentConfig } from '@/types/agente';
 import { CALENDAR_INTEGRATION_LABELS, BRIEFING_CHANNEL_LABELS, SCHEDULING_OFFER_STYLE_LABELS } from '@/types/agente';
@@ -25,16 +25,12 @@ function DrawerBriefing({ config, onSave, onClose }: {
   return (
     <DrawerBase title="Dossiê pré-reunião" sub="Resumo do lead enviado automaticamente ao operador antes da reunião" onClose={onClose}
       onSave={() => onSave({ briefing_enabled: enabled, briefing_channel: channel, briefing_lead_time: leadTime, operator_whatsapp: whatsapp })}>
-      <div className="o-field">
-        <label className="o-field-label">Ativar envio automático de dossiê</label>
-        <div className="o-toggle-row">
-          <div>
-            <div style={{ fontSize: 13, fontWeight: 500, color: 'var(--o-text)' }}>Envio automático</div>
-            <div style={{ fontSize: 11, color: 'var(--o-sub)', fontWeight: 300, marginTop: 2 }}>O agente prepara um resumo do lead antes da reunião</div>
-          </div>
-          <div className={`o-toggle ${enabled ? 'on' : ''}`} onClick={() => setEnabled(!enabled)} />
-        </div>
-      </div>
+      <ToggleRow
+        label={enabled ? 'Envio automático ativo' : 'Envio automático desligado'}
+        desc="O agente prepara um resumo do lead e envia-o ao operador antes da reunião"
+        value={enabled}
+        onChange={setEnabled}
+      />
 
       {enabled && (
         <>
@@ -163,21 +159,34 @@ function ModalSchedulingOfferStyle({ value, onSave, onClose }: { value: string; 
 }
 
 // ─── Modal: Duração da sessão ─────────────────────────────────
-function ModalSessionDuration({ value, onSave, onClose }: { value: number; onSave: (v: number) => void; onClose: () => void }) {
-  const [local, setLocal] = useState(value || 30);
+function ModalDuracaoIntervalo({ duration, buffer, onSave, onClose }: {
+  duration: number; buffer: number;
+  onSave: (duration: number, buffer: number) => void; onClose: () => void;
+}) {
+  const [localDuration, setLocalDuration] = useState(duration || 30);
+  const [localBuffer, setLocalBuffer] = useState(buffer || 0);
   return (
-    <ModalBase title="Duração da sessão" sub="Tempo bloqueado na agenda quando a IA confirma um agendamento" onClose={onClose} onSave={() => onSave(local)}>
-      <SliderField label="Duração padrão" value={local} min={15} max={180} step={15} format={v => `${v} min`} onChange={setLocal} valueWidth={56} />
-    </ModalBase>
-  );
-}
-
-// ─── Modal: Intervalo entre sessões ───────────────────────────
-function ModalSessionBuffer({ value, onSave, onClose }: { value: number; onSave: (v: number) => void; onClose: () => void }) {
-  const [local, setLocal] = useState(value || 0);
-  return (
-    <ModalBase title="Intervalo entre sessões" sub="Minutos livres que o agente deixa entre duas marcações" onClose={onClose} onSave={() => onSave(local)}>
-      <SliderField label="Intervalo mínimo" value={local} min={0} max={60} step={5} format={v => (v ? `${v} min` : 'Sem intervalo')} onChange={setLocal} valueWidth={56} />
+    <ModalBase
+      title="Duração e intervalo"
+      sub="Quanto tempo cada sessão ocupa na agenda e quanto fica livre entre duas marcações"
+      onClose={onClose}
+      onSave={() => onSave(localDuration, localBuffer)}
+    >
+      <SliderField
+        label="Duração da sessão"
+        value={localDuration} min={15} max={180} step={15}
+        format={v => `${v} min`} onChange={setLocalDuration} valueWidth={56}
+      />
+      <SliderField
+        label="Intervalo entre sessões"
+        value={localBuffer} min={0} max={60} step={5}
+        format={v => (v ? `${v} min` : 'Sem intervalo')} onChange={setLocalBuffer} valueWidth={56}
+      />
+      <div className="o-field-hint" style={{ marginTop: 4 }}>
+        Com 60 min de duração e 15 de intervalo, uma sessão das 15h às 16h faz o agente
+        só propor a seguinte a partir das 16h15. Vale também para os eventos do Google
+        Calendar; marcações feitas à mão na Agenda não bloqueiam horário.
+      </div>
     </ModalBase>
   );
 }
@@ -211,7 +220,7 @@ function ModalMeetingManagement({ value, onSave, onClose }: { value: boolean; on
 // ─────────────────────────────────────────────────────────────
 
 type DrawerKey = 'briefing' | null;
-type ModalKey  = 'calendario' | 'modoOperacao' | 'ofertaHorario' | 'duracaoSessao' | 'intervaloSessoes' | 'gestaoPosConfirmacao' | null;
+type ModalKey  = 'calendario' | 'modoOperacao' | 'ofertaHorario' | 'duracaoIntervalo' | 'gestaoPosConfirmacao' | null;
 
 const APPOINTMENT_MODE_LABELS: Record<string, string> = {
   exploratory: 'Agendamento Exploratório',
@@ -228,142 +237,88 @@ export function CamadaApresentacao({ config, onUpdate }: CamadaApresentacaoProps
     : 'Desativado';
   const calLabel = CALENDAR_INTEGRATION_LABELS[config.calendar_integration] || 'Sem integração';
   const offerStyleLabel = SCHEDULING_OFFER_STYLE_LABELS[config.scheduling_offer_style] || 'Sempre oferecer alternativas';
-  const sessionDurationLabel = `${config.default_session_duration_minutes || 30} min`;
-  const sessionBufferLabel = config.session_buffer_minutes ? `${config.session_buffer_minutes} min` : 'Sem intervalo';
   const meetingManagementLabel = config.meeting_management_enabled !== false
     ? 'Bot continua disponível'
     : 'Desativado (handoff manual)';
 
+  const sessionLabel = `${config.default_session_duration_minutes || 30} min`
+    + (config.session_buffer_minutes ? ` · ${config.session_buffer_minutes} min livres` : ' · sem intervalo');
+  const briefingNeedsNumber = !!config.briefing_enabled
+    && config.briefing_channel === 'whatsapp'
+    && !config.operator_whatsapp;
+  const hasCalendar = !!config.calendar_integration && config.calendar_integration !== 'none';
+
   return (
     <>
-      {/* Seção: Modo de operação */}
-      <div className="o-section-hdr">
-        <span className="font-mono-orion" style={{ fontSize: 9, letterSpacing: '2.5px', textTransform: 'uppercase', color: 'var(--o-sub)' }}>
-          Modo de operação
-        </span>
-      </div>
+      <SectionHeader title="Agendamento" />
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 14, marginBottom: 24 }}>
         <EditCard
           label="Objetivo do agendamento"
           value={apptModeLabel}
           sub="Como o agente conduz o lead após qualificar"
           onClick={() => setModal('modoOperacao')}
-          status="ok"
           help="Exploratório: o lead agenda uma sessão de diagnóstico sem compromisso. Comercial: o agente apresenta preços e trata objeções antes de agendar — maior conversão, maior resistência inicial."
         />
-      </div>
-
-      {/* Seção: Dossiê pré-reunião */}
-      <div className="o-section-hdr">
-        <span className="font-mono-orion" style={{ fontSize: 9, letterSpacing: '2.5px', textTransform: 'uppercase', color: 'var(--o-sub)' }}>
-          Dossiê pré-reunião
-        </span>
-      </div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 14, marginBottom: 24 }}>
-        <EditCard
-          label="Envio de dossiê"
-          value={briefingLabel}
-          sub="Resumo do lead para o operador"
-          onClick={() => setDrawer('briefing')}
-          status={config.briefing_enabled ? 'ok' : 'warn'}
-          help="Ativa o envio automático de um resumo do lead ao operador antes da reunião. O operador chega preparado para a conversa com contexto, histórico e qualificação do lead."
-        />
-        {config.briefing_enabled && config.briefing_channel === 'whatsapp' && (
-          <EditCard
-            label="Número do operador"
-            value={config.operator_whatsapp || 'Não configurado'}
-            sub="WhatsApp de destino do dossiê"
-            onClick={() => setDrawer('briefing')}
-            status={config.operator_whatsapp ? 'ok' : 'miss'}
-            help="Número de WhatsApp que receberá o dossiê pré-reunião. Formato internacional com DDI: +5511999999999."
-          />
-        )}
-      </div>
-
-      {/* Seção: Horários de atendimento do profissional */}
-      <div className="o-section-hdr">
-        <span className="font-mono-orion" style={{ fontSize: 9, letterSpacing: '2.5px', textTransform: 'uppercase', color: 'var(--o-sub)' }}>
-          Horários de atendimento do profissional
-        </span>
-      </div>
-      <div style={{ marginBottom: 24 }}>
-        <div style={{ fontSize: 12, color: 'var(--o-sub)', fontWeight: 300, marginBottom: 10 }}>
-          Informe os dias e horários em que o profissional atende. O bot usará estas informações para propor horários ao lead na fase de Agendamento. Não é o horário em que o agente responde mensagens — esse fica em Pipeline → Janela de horário.
-        </div>
-        {!config.professional_availability?.trim() && (
-          <div style={{ marginBottom: 8 }}>
-            <span className="o-badge o-badge-warn">Não configurado — o bot pergunta ao lead que horário prefere</span>
-          </div>
-        )}
-        <div className="o-field-hint" style={{ marginBottom: 8, fontSize: 11 }}>
-          Exemplo: Seg-Sex: 14h, 16h, 18h · Sáb: 10h, 12h
-        </div>
-        <textarea
-          className="o-input"
-          style={{ width: '100%', minHeight: 80, resize: 'vertical', fontFamily: 'inherit', fontSize: 13 }}
-          placeholder={'Seg-Sex: 14h, 16h, 18h\nSábado: 10h, 12h'}
-          value={config.professional_availability || ''}
-          onChange={e => onUpdate({ professional_availability: e.target.value })}
-        />
-      </div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 14, marginBottom: 24 }}>
         <EditCard
           label="Estilo de oferta de horário"
           value={offerStyleLabel}
-          sub="Como o agente responde a um horário específico pedido"
+          sub="Resposta a um horário específico pedido pelo lead"
           onClick={() => setModal('ofertaHorario')}
-          status="ok"
-          help="Sempre oferecer alternativas: o agente propõe 2-3 opções mesmo quando o horário pedido está livre (tática de escassez). Confirmar horário exato: o agente confirma direto quando o horário pedido está disponível."
+          help="Sempre oferecer alternativas: o agente propõe 2–3 opções mesmo quando o horário pedido está livre. Confirmar horário exato: aceita direto o que o lead pediu, se estiver livre."
         />
         <EditCard
-          label="Duração da sessão"
-          value={sessionDurationLabel}
-          sub="Tempo bloqueado na agenda por agendamento"
-          onClick={() => setModal('duracaoSessao')}
-          status="ok"
-          help="Tempo padrão reservado na agenda quando a IA confirma um agendamento com o lead. Se o profissional tiver sessões de durações diferentes (ex.: 30/60/90 min), use o valor mais comum aqui — suporte a múltiplas durações por tipo de serviço está planejado."
+          label="Duração e intervalo"
+          value={sessionLabel}
+          sub="Tempo que cada sessão ocupa na agenda"
+          onClick={() => setModal('duracaoIntervalo')}
+          help="Se o profissional tiver sessões de durações diferentes, use aqui a mais comum — o suporte a várias durações por serviço ainda não existe."
         />
-        <EditCard
-          label="Intervalo entre sessões"
-          value={sessionBufferLabel}
-          sub="Tempo livre entre duas marcações"
-          onClick={() => setModal('intervaloSessoes')}
-          status="ok"
-          help="Minutos que o agente deixa sempre livres entre duas marcações (ex.: para preparar a sala). Com 15 min e uma sessão das 15h às 16h, o agente só propõe a seguinte a partir das 16h15 — ou uma que acabe até às 14h45. Vale também para os eventos do Google Calendar. Marcações feitas à mão na Agenda não são bloqueadas."
-        />
-      </div>
-
-      {/* Seção: Gestão pós-confirmação */}
-      <div className="o-section-hdr">
-        <span className="font-mono-orion" style={{ fontSize: 9, letterSpacing: '2.5px', textTransform: 'uppercase', color: 'var(--o-sub)' }}>
-          Gestão pós-confirmação
-        </span>
-      </div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 14, marginBottom: 24 }}>
         <EditCard
           label="Cancelamento e reagendamento"
           value={meetingManagementLabel}
           sub="O que o bot faz se o lead pedir mudança após confirmar"
           onClick={() => setModal('gestaoPosConfirmacao')}
-          status={config.meeting_management_enabled !== false ? 'ok' : 'warn'}
-          help="Bot continua disponível: gerencia cancelamento/reagendamento automaticamente, sem reabrir venda. Desativado: o bot fica mudo após confirmar a reunião e só volta a responder se o operador reativar manualmente."
+          help="Bot continua disponível: trata cancelamento e remarcação sozinho, sem reabrir a venda. Desativado: fica mudo depois de confirmar e só volta se o operador o reativar."
         />
       </div>
 
-      {/* Seção: Calendário */}
-      <div className="o-section-hdr">
-        <span className="font-mono-orion" style={{ fontSize: 9, letterSpacing: '2.5px', textTransform: 'uppercase', color: 'var(--o-sub)' }}>
-          Integração de calendário
-        </span>
+      <div style={{ marginBottom: 24 }}>
+        <label className="o-field-label">Horários de atendimento do profissional</label>
+        <div className="o-field-hint">
+          Dias e horas em que o profissional atende — é com isto que o bot propõe horários ao lead.
+          Não é o horário em que o agente responde mensagens, que fica em Pipeline → Janela de horário.
+        </div>
+        {!config.professional_availability?.trim() && (
+          <div style={{ marginBottom: 8 }}>
+            <span className="o-badge o-badge-warn">Sem horários — o bot pergunta ao lead que horário prefere</span>
+          </div>
+        )}
+        <textarea
+          className="o-textarea"
+          style={{ minHeight: 80, fontSize: 13 }}
+          placeholder={'Seg-Sex: 14h, 16h, 18h\nSábado: 10h, 12h'}
+          value={config.professional_availability || ''}
+          onChange={e => onUpdate({ professional_availability: e.target.value })}
+        />
       </div>
+
+      <SectionHeader title="Preparação da reunião" />
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 14, marginBottom: 24 }}>
         <EditCard
-          label="Calendário"
+          label="Dossiê pré-reunião"
+          value={briefingLabel}
+          sub={briefingNeedsNumber ? 'Falta o número do operador' : 'Resumo do lead para quem vai atender'}
+          status={!config.briefing_enabled ? undefined : briefingNeedsNumber ? 'miss' : 'ok'}
+          onClick={() => setDrawer('briefing')}
+          help="O operador chega à reunião com o contexto, o histórico e a qualificação do lead já resumidos."
+        />
+        <EditCard
+          label="Integração de calendário"
           value={calLabel}
-          sub="Verificação de disponibilidade e agendamento"
+          sub={hasCalendar ? 'Verifica disponibilidade e cria eventos' : 'O agendamento é registado só no CRM'}
+          status={hasCalendar ? 'ok' : undefined}
           onClick={() => setModal('calendario')}
-          status={config.calendar_integration && config.calendar_integration !== 'none' ? 'ok' : 'warn'}
-          help="Integração de calendário: sem integração (agendamento manual), Google Calendar (cria eventos e verifica disponibilidade automaticamente) ou Calendly (compartilha link)."
+          help="Google Calendar cria os eventos e confere a disponibilidade automaticamente. Calendly partilha o link e deixa a marcação com o lead."
         />
       </div>
 
@@ -394,18 +349,15 @@ export function CamadaApresentacao({ config, onUpdate }: CamadaApresentacaoProps
           onSave={v => { onUpdate({ scheduling_offer_style: v as 'offer_alternatives' | 'confirm_exact' }); setModal(null); }}
         />
       )}
-      {modal === 'duracaoSessao' && (
-        <ModalSessionDuration
-          value={config.default_session_duration_minutes || 30}
+      {modal === 'duracaoIntervalo' && (
+        <ModalDuracaoIntervalo
+          duration={config.default_session_duration_minutes || 30}
+          buffer={config.session_buffer_minutes || 0}
           onClose={() => setModal(null)}
-          onSave={v => { onUpdate({ default_session_duration_minutes: v }); setModal(null); }}
-        />
-      )}
-      {modal === 'intervaloSessoes' && (
-        <ModalSessionBuffer
-          value={config.session_buffer_minutes || 0}
-          onClose={() => setModal(null)}
-          onSave={v => { onUpdate({ session_buffer_minutes: v }); setModal(null); }}
+          onSave={(duration, buffer) => {
+            onUpdate({ default_session_duration_minutes: duration, session_buffer_minutes: buffer });
+            setModal(null);
+          }}
         />
       )}
       {modal === 'gestaoPosConfirmacao' && (
