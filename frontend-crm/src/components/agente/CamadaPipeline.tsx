@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { FieldHelp } from './FieldHelp';
-import { EditCard, DrawerBase, OptCard, SliderField, ToggleRow } from './ui';
+import { DrawerBase, EditCard, OptCard, SectionHeader, SliderField, ToggleRow } from './ui';
 import type { AgentConfig } from '@/types/agente';
 import { MEDIA_FALLBACK_LABELS } from '@/types/agente';
 import { buildVariableList } from '@/types/variables';
@@ -9,8 +9,6 @@ import { VariableTextarea } from './VariableTextarea';
 interface CamadaPipelineProps {
   config: AgentConfig;
   onUpdate: (partial: Partial<AgentConfig>) => void;
-  /** Número do agente conectado (exibido no card de conexão) */
-  phoneNumber?: string | null;
 }
 
 // ─── Presets de delay ─────────────────────────────────────────
@@ -72,9 +70,8 @@ function DrawerDelayResposta({ config, onSave, onClose }: {
       <div className="o-field">
         <label className="o-field-label">Absorção de mensagens consecutivas</label>
         <div className="o-field-hint">
-          Quando o lead envia várias mensagens em sequência, o agente aguarda este período antes de responder,
-          acumulando todas as mensagens em uma única resposta. Evita respostas fragmentadas e dá uma sensação mais natural.
-          Defina 0 para desabilitar.
+          O agente espera este tempo depois da última mensagem do lead e responde a todas de uma vez,
+          em vez de responder a cada uma. Zero desliga a espera.
         </div>
         <SliderField label={fmtBuf(bufSecs)} value={bufSecs} min={0} max={7200} step={30} format={fmtBuf} onChange={setBufSecs} />
       </div>
@@ -240,10 +237,9 @@ function DrawerHorarioTrabalho({ config, onSave, onClose }: {
 
 type DrawerKey = 'midia' | 'delay_resposta' | 'horario_trabalho' | null;
 
-export function CamadaPipeline({ config, onUpdate, phoneNumber }: CamadaPipelineProps) {
+export function CamadaPipeline({ config, onUpdate }: CamadaPipelineProps) {
   const [drawer, setDrawer] = useState<DrawerKey>(null);
 
-  const mediaConfigured    = !!config.media_fallback;
 
   const fmtDelayFirst = (v: number) => v === 0 ? 'imediato' : v < 60 ? `${v}s` : `${Math.round(v / 60)}min`;
   const delayFirstLabel = config.first_reply_delay_max_seconds > 0
@@ -269,50 +265,33 @@ export function CamadaPipeline({ config, onUpdate, phoneNumber }: CamadaPipeline
 
   return (
     <>
-      {/* Seção 0: Conexão */}
-      <div className="o-section-hdr">
-        <span className="font-mono-orion" style={{ fontSize: 9, letterSpacing: '2.5px', textTransform: 'uppercase', color: 'var(--o-sub)' }}>
-          Seção 0 · Conexão do número
-        </span>
-        <span style={{ fontSize: 8, color: 'var(--o-active)', fontFamily: '"DM Mono"', border: '1px solid var(--o-act-b)', padding: '1px 6px', borderRadius: 2 }}>
-          {phoneNumber ? 'Sessão ativa' : 'Verificar'}
-        </span>
-      </div>
+      <SectionHeader title="Ritmo e disponibilidade" />
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 14, marginBottom: 24 }}>
-        <InfoCard label="Número conectado" value={phoneNumber ?? '—'} sub="Sessão QR via WhatsApp Web" status="ok" />
         <EditCard
           label="Delay de resposta" sub="Tempo antes de responder o lead"
           value={`${bufferLabel} · 1ª msg: ${delayFirstLabel} · conversa: ${delayReplyLabel}`}
-          onClick={() => setDrawer('delay_resposta')} status="ok"
-          help="Buffer acumula mensagens consecutivas do lead antes de responder (evita respostas fragmentadas). Delays simulam tempo humano de leitura e digitação — o lead vê 'Digitando...' durante o período."
+          onClick={() => setDrawer('delay_resposta')}
+          help="Os delays imitam o tempo humano de ler e escrever — o lead vê 'Digitando…' durante o período."
         />
         <EditCard
           label="Janela de horário" sub="Período em que o agente responde"
           value={availabilityLabel}
-          onClick={() => setDrawer('horario_trabalho')} status="ok"
-          help="Controla quando o agente está disponível para responder. Mensagens recebidas fora do horário são agendadas para a próxima abertura da janela (não são descartadas). Não são os horários de atendimento do profissional — esses ficam em Apresentação."
+          onClick={() => setDrawer('horario_trabalho')}
+          help="Mensagens recebidas fora da janela são agendadas para a próxima abertura, não descartadas. Não confundir com os horários de atendimento do profissional, que ficam em Apresentação."
         />
       </div>
 
-      {/* Seção 1: Comportamento por evento */}
-      <div className="o-section-hdr">
-        <span className="font-mono-orion" style={{ fontSize: 9, letterSpacing: '2.5px', textTransform: 'uppercase', color: 'var(--o-sub)' }}>
-          Seção 1 · Comportamento por evento
-        </span>
-      </div>
+      <SectionHeader title="Comportamento por evento" />
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 14, marginBottom: 24 }}>
-        <div className="o-edit-card" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 10 }}>
+        <div className="o-edit-card" style={{ cursor: 'default', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 10 }}>
           <div>
-            <div className="font-mono-orion" style={{ fontSize: 8, letterSpacing: 2, textTransform: 'uppercase', color: 'var(--o-dim)', marginBottom: 6 }}>Receber áudio</div>
-            <div style={{ fontSize: 13, color: 'var(--o-text)', marginBottom: 4 }}>
-              {config.audio_transcription_enabled ? 'Transcrição ativa' : 'Desativado'}
-            </div>
-            <div style={{ fontSize: 11, color: 'var(--o-sub)', fontWeight: 300, marginBottom: 8 }}>
-              Transcreve o áudio do lead via IA e responde normalmente. Se desativado, segue Mídia inválida.
+            <div className="font-mono-orion o-card-label">Receber áudio</div>
+            <div style={{ fontSize: 11, color: 'var(--o-sub)', fontWeight: 300 }}>
+              Transcreve o áudio do lead e responde normalmente. Desligado, o áudio segue a regra de mídia inválida.
             </div>
           </div>
           <ToggleRow
-            label="Ativar transcrição de áudio"
+            label={config.audio_transcription_enabled ? 'Transcrição ativa' : 'Transcrição desligada'}
             desc="Usa Whisper (OpenAI) — requer OPENAI_API_KEY no servidor"
             value={config.audio_transcription_enabled ?? false}
             onChange={v => onUpdate({ audio_transcription_enabled: v })}
@@ -321,8 +300,8 @@ export function CamadaPipeline({ config, onUpdate, phoneNumber }: CamadaPipeline
         <EditCard
           label="Mídia inválida" sub="Vídeo, figurinha, reação e áudio sem transcrição"
           value={MEDIA_FALLBACK_LABELS[config.media_fallback] || config.media_fallback || '—'}
-          onClick={() => setDrawer('midia')} status={mediaConfigured ? 'ok' : 'warn'}
-          help="O que fazer quando o lead envia mídia não processável. Áudio com 'Receber áudio' ativo é transcrito e não cai neste fluxo."
+          onClick={() => setDrawer('midia')}
+          help="Áudio com 'Receber áudio' ativo é transcrito e não cai nesta regra."
         />
         <OptOutCard />
       </div>
@@ -342,7 +321,7 @@ function OptOutCard() {
   const text = { fontSize: 11, color: 'var(--o-sub)', fontWeight: 300, lineHeight: 1.55, marginBottom: 8 };
   return (
     <div className="o-edit-card" style={{ cursor: 'default' }}>
-      <div className="font-mono-orion" style={{ fontSize: 8, letterSpacing: 2, textTransform: 'uppercase', color: 'var(--o-dim)', marginBottom: 6 }}>Pedido para parar (opt-out)</div>
+      <div className="font-mono-orion o-card-label">Pedido para parar (opt-out)</div>
       <div style={{ fontSize: 13, color: 'var(--o-text)', marginBottom: 4 }}>Automático — não precisa configurar</div>
       <div style={text}>
         Quando o lead escreve “parar”, “pare”, “stop”, “sair” ou “descadastrar”, ou diz claramente que não quer
@@ -360,15 +339,3 @@ function OptOutCard() {
   );
 }
 
-function InfoCard({ label, value, sub, status }: { label: string; value: string; sub: string; status: 'ok' | 'miss' }) {
-  return (
-    <div className="o-edit-card" style={{ borderColor: status === 'ok' ? 'var(--o-act-b)' : 'var(--o-b0)' }}>
-      <div className="font-mono-orion" style={{ fontSize: 8, letterSpacing: 2, textTransform: 'uppercase', color: 'var(--o-dim)', marginBottom: 6 }}>{label}</div>
-      <div style={{ fontSize: 13, color: 'var(--o-text)', marginBottom: 4 }}>{value}</div>
-      <div style={{ fontSize: 11, color: 'var(--o-sub)', fontWeight: 300, marginBottom: 8 }}>{sub}</div>
-      <span className={`o-badge ${status === 'ok' ? 'o-badge-ok' : 'o-badge-miss'}`}>
-        {status === 'ok' ? 'Conectado' : 'Desconectado'}
-      </span>
-    </div>
-  );
-}

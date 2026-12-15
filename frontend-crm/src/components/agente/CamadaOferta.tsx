@@ -217,7 +217,7 @@ export function CamadaOferta({ config, onUpdate }: CamadaOfertaProps) {
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginBottom: 24 }}>
             {/* URL do webhook */}
             <div>
-              <div className="font-mono-orion" style={{ fontSize: 8, letterSpacing: 2, textTransform: 'uppercase', color: 'var(--o-dim)', marginBottom: 6, display: 'flex', alignItems: 'center' }}>
+              <div className="font-mono-orion o-card-label">
                 URL do webhook <FieldHelp text="URL gerada automaticamente. Configure este endereço no painel da plataforma de pagamento para que ela notifique o CRM quando uma compra for confirmada." />
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -240,7 +240,7 @@ export function CamadaOferta({ config, onUpdate }: CamadaOfertaProps) {
 
             {/* Token do webhook */}
             <div>
-              <div className="font-mono-orion" style={{ fontSize: 8, letterSpacing: 2, textTransform: 'uppercase', color: 'var(--o-dim)', marginBottom: 6, display: 'flex', alignItems: 'center' }}>
+              <div className="font-mono-orion o-card-label">
                 Token de validação (secret) <FieldHelp text="Token de segurança para validar que as notificações vêm realmente da plataforma de pagamento. Nunca compartilhe publicamente — configure-o no painel da plataforma." />
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
