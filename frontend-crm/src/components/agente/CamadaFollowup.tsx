@@ -1,7 +1,6 @@
 import { useState } from 'react';
-import { FieldHelp } from './FieldHelp';
-import { EditCard, DrawerBase, ToggleRow, SliderField } from './ui';
-import { SuggestInput } from './SuggestField';
+import type { CSSProperties } from 'react';
+import { EditCard, DrawerBase, ToggleRow, SliderField, SectionHeader, preview } from './ui';
 import type { AgentConfig } from '@/types/agente';
 
 interface CamadaFollowupProps {
@@ -9,14 +8,41 @@ interface CamadaFollowupProps {
   onUpdate: (partial: Partial<AgentConfig>) => void;
 }
 
-// ─── Drawer: Follow-up avançado ───────────────────────────────
+// ─── Leitura dos formatos gravados (não mudam: CSV de minutos e "HH:MM-HH:MM") ─
+
+/** "60,1440,4320" → "1h · 1 dia · 3 dias". Devolve null quando o texto não é válido. */
+function describeCadence(csv: string): string | null {
+  const parts = (csv || '').split(',').map(s => s.trim()).filter(Boolean);
+  const nums = parts.map(Number);
+  if (!nums.length || nums.some(n => !Number.isFinite(n) || n <= 0)) return null;
+  return nums
+    .map(min => {
+      if (min < 60) return `${min}min`;
+      if (min < 1440) return `${Math.round(min / 60)}h`;
+      const d = Math.round(min / 1440);
+      return `${d} dia${d === 1 ? '' : 's'}`;
+    })
+    .join(' · ');
+}
+
+/** "08:00-20:00" → ["08:00", "20:00"]. Devolve null quando o texto não é válido. */
+function parseWindow(v: string): [string, string] | null {
+  const m = /^\s*(\d{1,2}:\d{2})\s*-\s*(\d{1,2}:\d{2})\s*$/.exec(v || '');
+  if (!m) return null;
+  const pad = (t: string) => (t.length === 4 ? `0${t}` : t);
+  return [pad(m[1]), pad(m[2])];
+}
+
+// ─── Drawer: Cadência e tentativas ────────────────────────────
 function DrawerFollowupAvancado({ config, onSave, onClose }: {
   config: AgentConfig; onSave: (v: Partial<AgentConfig>) => void; onClose: () => void;
 }) {
+  const janela = parseWindow(config.followup_allowed_hours);
   const [maxAttempts, setMaxAttempts] = useState(config.followup_max_attempts);
   const [firstOffset, setFirstOffset] = useState(config.followup_first_offset);
   const [cadence, setCadence]         = useState(config.followup_cadence);
-  const [allowedHours, setAllowedHours] = useState(config.followup_allowed_hours);
+  const [start, setStart]             = useState(janela ? janela[0] : '');
+  const [end, setEnd]                 = useState(janela ? janela[1] : '');
   const [cadenceError, setCadenceError] = useState<string | null>(null);
 
   function validateCadence(v: string) {
@@ -29,31 +55,36 @@ function DrawerFollowupAvancado({ config, onSave, onClose }: {
     }
   }
 
+  const cadencePreview = describeCadence(cadence);
+
   return (
-    <DrawerBase title="Follow-up avançado" sub="Parâmetros detalhados de cadência e horário de envio" onClose={onClose}
-      onSave={() => onSave({ followup_max_attempts: maxAttempts, followup_first_offset: firstOffset, followup_cadence: cadence, followup_allowed_hours: allowedHours })}>
+    <DrawerBase title="Cadência e tentativas" sub="Quantas mensagens o agente envia, com que intervalo e dentro de que horário" onClose={onClose}
+      saveDisabled={!start || !end || !!cadenceError}
+      onSave={() => onSave({ followup_max_attempts: maxAttempts, followup_first_offset: firstOffset, followup_cadence: cadence, followup_allowed_hours: `${start}-${end}` })}>
       <SliderField label="Máx. tentativas de follow-up" value={maxAttempts} min={1} max={10} step={1} format={v => String(v)} onChange={setMaxAttempts} />
       <SliderField label="Primeiro offset (minutos após silêncio)" value={firstOffset} min={5} max={1440} step={5} format={v => v < 60 ? `${v}min` : `${Math.round(v/60)}h`} onChange={setFirstOffset} />
       <div className="o-field">
-        <label className="o-field-label">Cadência completa (minutos, separados por vírgula)</label>
-        <div className="o-field-hint">Ex: 60,1440,4320 → 1h depois, 1 dia depois, 3 dias depois</div>
+        <label className="o-field-label">Cadência completa</label>
+        <div className="o-field-hint">Minutos de silêncio até cada tentativa, separados por vírgula. Ex: 60,1440,4320</div>
         <input
           className={`o-input${cadenceError ? ' o-input-error' : ''}`}
           value={cadence}
+          inputMode="numeric"
           onChange={e => validateCadence(e.target.value)}
           placeholder="60,1440,4320"
         />
-        {cadenceError && <div style={{ fontSize: 11, color: 'var(--o-hot)', marginTop: 4 }}>{cadenceError}</div>}
+        {cadenceError
+          ? <div style={{ fontSize: 11, color: 'var(--o-hot)', marginTop: 4 }}>{cadenceError}</div>
+          : cadencePreview && <div style={{ fontSize: 11, color: 'var(--o-sub)', marginTop: 4 }}>{cadencePreview} depois do silêncio</div>}
       </div>
       <div className="o-field">
-        <label className="o-field-label">Horário permitido (UTC)</label>
-        <div className="o-field-hint">Formato: HH:MM-HH:MM. Ex: 08:00-20:00 (fuso configurado na Camada 1)</div>
-        <SuggestInput
-          className="o-input"
-          value={allowedHours}
-          onChange={e => setAllowedHours(e.target.value)}
-          placeholder="08:00-20:00"
-        />
+        <label className="o-field-label">Horário permitido para enviar</label>
+        <div className="o-field-hint">Fuso horário: {config.timezone}, o configurado na Camada 1. Fora desta janela, a mensagem espera pela abertura seguinte.</div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <input type="time" className="o-input" style={{ width: 110 }} value={start} onChange={e => setStart(e.target.value)} />
+          <span style={{ fontSize: 12, color: 'var(--o-sub)' }}>até</span>
+          <input type="time" className="o-input" style={{ width: 110 }} value={end} onChange={e => setEnd(e.target.value)} />
+        </div>
       </div>
     </DrawerBase>
   );
@@ -107,7 +138,7 @@ function DrawerFollowupCheckin({ config, onSave, onClose }: {
   const [instructions, setInstructions] = useState(config.followup_checkin_instructions ?? '');
 
   return (
-    <DrawerBase title="Check-in automático de clientes" sub="Envia um check-in sem pressão de venda quando um cliente (Lista de Clientes) fica inactivo" onClose={onClose}
+    <DrawerBase title="Check-in automático de clientes" sub="Envia um check-in sem pressão de venda quando um cliente (Lista de Clientes) fica inativo" onClose={onClose}
       onSave={() => onSave({
         followup_checkin_auto_trigger_enabled: enabled,
         followup_checkin_inactivity_days: days,
@@ -115,15 +146,15 @@ function DrawerFollowupCheckin({ config, onSave, onClose }: {
       })}>
       <ToggleRow
         label="Ativar check-in automático"
-        desc="Sem isto, clientes que já compraram (Lista de Clientes) nunca recebem contacto automático depois disso"
+        desc="Sem isto, clientes que já compraram (Lista de Clientes) nunca recebem contato automático depois disso"
         value={enabled}
         onChange={setEnabled}
       />
-      <SliderField label="Dias de inactividade antes de disparar" value={days} min={7} max={90} step={1} format={v => `${v} dia${v === 1 ? '' : 's'}`} onChange={setDays} />
+      <SliderField label="Dias de inatividade antes de disparar" value={days} min={7} max={90} step={1} format={v => `${v} dia${v === 1 ? '' : 's'}`} onChange={setDays} />
       <div className="o-field">
         <label className="o-field-label">Instrução personalizada (opcional)</label>
         <div className="o-field-hint">Deixar vazio usa o tom padrão: agradecer por ser cliente, sem pressão de venda, perguntar se quer agendar a próxima sessão.</div>
-        <textarea className="o-input" rows={3} style={{ resize: 'vertical' }}
+        <textarea className="o-textarea" rows={3}
           value={instructions} onChange={e => setInstructions(e.target.value)}
           placeholder="Ex.: mencionar sempre o nome do serviço/pacote que o cliente comprou."
         />
@@ -132,14 +163,14 @@ function DrawerFollowupCheckin({ config, onSave, onClose }: {
   );
 }
 
-// ─── Drawer: Follow-up goal instructions (Agent 1) ───────────────────────────
+// ─── Drawer: Follow-up goal instructions (Agente 1) ──────────────────────────
 function DrawerFollowupGoalInstructions({
   config, onSave, onClose,
 }: { config: AgentConfig; onSave: (v: Partial<AgentConfig>) => void; onClose: () => void }) {
   const goals = [
-    { key: 'advance_closing', label: 'Avançar fechamento', hint: 'Lead saiu quente/morno e o objectivo é fechar.' },
+    { key: 'advance_closing', label: 'Avançar fechamento', hint: 'Lead saiu quente ou morno e o objetivo é fechar.' },
     { key: 'nurture', label: 'Nutrir relacionamento', hint: 'Lead precisa de mais tempo — sem pressão comercial.' },
-    { key: 'reschedule_conversation', label: 'Reagendar conversa', hint: 'Reunião não aconteceu ou lead pediu recontacto.' },
+    { key: 'reschedule_conversation', label: 'Reagendar conversa', hint: 'Reunião não aconteceu ou lead pediu recontato.' },
   ] as const;
   const init = config.followup_goal_instructions ?? {};
   const [vals, setVals] = useState<Record<string, string>>({
@@ -153,12 +184,12 @@ function DrawerFollowupGoalInstructions({
     onSave({ followup_goal_instructions: Object.keys(result).length ? result : null });
   }
   return (
-    <DrawerBase title="Instrução por objectivo de follow-up" sub="Agent 1 — personaliza a abordagem consoante o goal escolhido no modal de transição" onClose={onClose} onSave={handleSave}>
+    <DrawerBase title="Instrução por objetivo de follow-up" sub="Agente 1 — personaliza a abordagem conforme o objetivo escolhido no modal de transição" onClose={onClose} onSave={handleSave}>
       {goals.map(({ key, label, hint }) => (
         <div key={key} className="o-field">
           <label className="o-field-label">{label}</label>
           <div className="o-field-hint">{hint}</div>
-          <textarea className="o-input" rows={3} style={{ resize: 'vertical' }}
+          <textarea className="o-textarea" rows={3}
             value={vals[key]} onChange={e => setVals(v => ({ ...v, [key]: e.target.value }))}
             placeholder="Deixar vazio usa o comportamento padrão do agente."
           />
@@ -168,14 +199,14 @@ function DrawerFollowupGoalInstructions({
   );
 }
 
-// ─── Drawer: Cart recovery attempt instructions (Agent 2) ─────────────────────
+// ─── Drawer: Cart recovery attempt instructions (Agente 2) ────────────────────
 function DrawerCartRecoveryAttempts({
   config, onSave, onClose,
 }: { config: AgentConfig; onSave: (v: Partial<AgentConfig>) => void; onClose: () => void }) {
   const defaults = [
-    { label: '1ª tentativa', hint: 'Default: lembrete neutro — pedido reservado, sem pressão.' },
-    { label: '2ª tentativa', hint: 'Default: reforçar benefício + antecipar objeção mais comum.' },
-    { label: '3ª tentativa', hint: 'Default: urgência máxima — oferta expira hoje, CTA directo.' },
+    { label: '1ª tentativa', hint: 'Padrão: lembrete neutro — pedido reservado, sem pressão.' },
+    { label: '2ª tentativa', hint: 'Padrão: reforçar benefício e antecipar a objeção mais comum.' },
+    { label: '3ª tentativa', hint: 'Padrão: urgência máxima — oferta expira hoje, convite direto.' },
   ];
   const init = config.cart_recovery_attempt_instructions ?? [null, null, null];
   const [vals, setVals] = useState<[string, string, string]>([
@@ -188,12 +219,12 @@ function DrawerCartRecoveryAttempts({
     onSave({ cart_recovery_attempt_instructions: result.some(Boolean) ? result : null });
   }
   return (
-    <DrawerBase title="Instrução por tentativa — recuperação de carrinho" sub="Agent 2 — personaliza o que o bot diz em cada tentativa de recuperação" onClose={onClose} onSave={handleSave}>
+    <DrawerBase title="Instrução por tentativa — recuperação de carrinho" sub="Agente 2 — personaliza o que o bot diz em cada tentativa de recuperação" onClose={onClose} onSave={handleSave}>
       {defaults.map(({ label, hint }, i) => (
         <div key={i} className="o-field">
           <label className="o-field-label">{label}</label>
           <div className="o-field-hint">{hint}</div>
-          <textarea className="o-input" rows={3} style={{ resize: 'vertical' }}
+          <textarea className="o-textarea" rows={3}
             value={vals[i]} onChange={e => setVals(prev => { const n = [...prev] as [string,string,string]; n[i] = e.target.value; return n; })}
             placeholder="Deixar vazio usa o comportamento padrão do agente."
           />
@@ -203,14 +234,14 @@ function DrawerCartRecoveryAttempts({
   );
 }
 
-// ─── Drawer: Follow-up outcome instructions (Agent 3) ─────────────────────────
+// ─── Drawer: Follow-up outcome instructions (Agente 3) ────────────────────────
 function DrawerFollowupOutcomeInstructions({
   config, onSave, onClose,
 }: { config: AgentConfig; onSave: (v: Partial<AgentConfig>) => void; onClose: () => void }) {
   const outcomes = [
-    { key: 'interested_not_closed', label: 'Interessado, mas não fechou', hint: 'Default: retomar contexto, remover objeção, propor nova data.' },
-    { key: 'reschedule_needed', label: 'Precisa remarcar', hint: 'Default: oferecer 2-3 horários directamente, pergunta fechada.' },
-    { key: 'converted', label: 'Convertido', hint: 'Default: boas-vindas, confirmar próximo passo, link de pagamento.' },
+    { key: 'interested_not_closed', label: 'Interessado, mas não fechou', hint: 'Padrão: retomar contexto, remover objeção, propor nova data.' },
+    { key: 'reschedule_needed', label: 'Precisa remarcar', hint: 'Padrão: oferecer 2 ou 3 horários diretamente, pergunta fechada.' },
+    { key: 'converted', label: 'Convertido', hint: 'Padrão: boas-vindas, confirmar próximo passo, link de pagamento.' },
   ] as const;
   const init = config.followup_outcome_instructions ?? {};
   const [vals, setVals] = useState<Record<string, string>>({
@@ -224,12 +255,12 @@ function DrawerFollowupOutcomeInstructions({
     onSave({ followup_outcome_instructions: Object.keys(result).length ? result : null });
   }
   return (
-    <DrawerBase title="Instrução por outcome da sessão" sub="Agent 3 — personaliza o que o bot diz consoante como terminou a sessão/reunião" onClose={onClose} onSave={handleSave}>
+    <DrawerBase title="Instrução por resultado da sessão" sub="Agente 3 — personaliza o que o bot diz conforme o resultado da sessão" onClose={onClose} onSave={handleSave}>
       {outcomes.map(({ key, label, hint }) => (
         <div key={key} className="o-field">
           <label className="o-field-label">{label}</label>
           <div className="o-field-hint">{hint}</div>
-          <textarea className="o-input" rows={3} style={{ resize: 'vertical' }}
+          <textarea className="o-textarea" rows={3}
             value={vals[key]} onChange={e => setVals(v => ({ ...v, [key]: e.target.value }))}
             placeholder="Deixar vazio usa o comportamento padrão do agente."
           />
@@ -258,28 +289,24 @@ function DrawerFollowUpInstructions({
     ? 'Instrução de follow-up pós-sessão'
     : 'Instrução de follow-up pós-reunião';
   const hint = isCloser
-    ? 'Personaliza o que o bot diz nas mensagens de recuperação de carrinho (Agent 2). O bot já sabe em que tentativa está — podes referenciar isso.'
+    ? 'O bot já sabe em que tentativa está — pode referenciar isso.'
     : isHybrid
-    ? 'Personaliza o que o bot diz após cada tipo de sessão (interessado mas não fechou, remarcação, convertido). O bot já conhece o outcome.'
-    : 'Personaliza o que o bot diz nas mensagens de follow-up pós-reunião (Agent 1). O bot já conhece o outcome (quente/morno/frio) e o objetivo escolhido.';
+    ? 'O bot já conhece o resultado da sessão: interessado mas não fechou, remarcação, ou convertido.'
+    : 'O bot já conhece o resultado da reunião (quente, morno ou frio) e o objetivo escolhido.';
   const [value, setValue] = useState<string>(config[fieldKey] ?? '');
   return (
-    <DrawerBase title={title} sub="Personalização do negócio — injectada antes das regras genéricas" onClose={onClose}
+    <DrawerBase title={title} sub="Personalização do negócio — injetada antes das regras genéricas" onClose={onClose}
       onSave={() => onSave({ [fieldKey]: value || null } as Partial<AgentConfig>)}>
       <div className="o-field">
         <label className="o-field-label">{title}</label>
-        <div className="o-field-hint">{hint}</div>
+        <div className="o-field-hint">{hint} Deixar vazio usa o comportamento padrão do agente.</div>
         <textarea
-          className="o-input"
+          className="o-textarea"
           rows={6}
           value={value}
           onChange={e => setValue(e.target.value)}
-          placeholder="Ex.: Nunca menciones preço — isso é papel do humano. Quando o lead estiver morno, referencia o caso do cliente X..."
-          style={{ resize: 'vertical' }}
+          placeholder="Ex.: Nunca mencione preço — isso é papel do humano. Quando o lead estiver morno, referencie o caso do cliente X..."
         />
-        <div style={{ fontSize: 10, color: 'var(--o-sub)', marginTop: 4 }}>
-          Deixar vazio usa o comportamento padrão do agente.
-        </div>
       </div>
     </DrawerBase>
   );
@@ -296,162 +323,127 @@ type DrawerKey =
   | 'followup_outcome_instrs'
   | null;
 
+const GRID: CSSProperties = { display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 14, marginBottom: 24 };
+
 export function CamadaFollowup({ config, onUpdate }: CamadaFollowupProps) {
   const [drawer, setDrawer] = useState<DrawerKey>(null);
 
   const isScheduleMode = config.agent_mode !== 'direto' && config.agent_mode !== 'closer';
-  const _isCloserAgent = config.template_key?.includes('closer');
-  const _isHybridAgent = config.template_key?.includes('hybrid');
-  const _fuInstrValue = _isCloserAgent
+  const isCloserAgent = config.template_key?.includes('closer');
+  const isHybridAgent = config.template_key?.includes('hybrid');
+  const fuInstrValue = isCloserAgent
     ? config.followup_recovery_instructions
-    : _isHybridAgent
+    : isHybridAgent
     ? config.followup_postsession_instructions
     : config.followup_sdr_instructions;
-  const _fuInstrLabel = _isCloserAgent
+  const fuInstrLabel = isCloserAgent
     ? 'Recuperação de carrinho'
-    : _isHybridAgent
+    : isHybridAgent
     ? 'Pós-sessão'
     : 'Pós-reunião';
 
-  const lembretes = `${config.appointment_reminder_h1}h e ${config.appointment_reminder_h2}h antes`;
+  const janela = parseWindow(config.followup_allowed_hours);
+  const cadencia = describeCadence(config.followup_cadence);
+  const nurtureOn = config.nurture_vs_discard_rule === 'nurture';
 
   return (
     <>
-      {/* Seção 0: Lembrete de reunião */}
-      {isScheduleMode && (
-        <>
-          <div className="o-section-hdr">
-            <span className="font-mono-orion" style={{ fontSize: 9, letterSpacing: '2.5px', textTransform: 'uppercase', color: 'var(--o-sub)' }}>
-              Seção 0 · Lembrete de reunião
-            </span>
-          </div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 14, marginBottom: 24 }}>
-            <EditCard
-              label="Lembretes automáticos"
-              value={lembretes}
-              sub="Mensagens enviadas ao lead antes da reunião"
-              onClick={() => setDrawer('lembretes')}
-              status="ok"
-              help="Mensagens automáticas de lembrete enviadas ao lead via WhatsApp antes da reunião. Reduz no-show significativamente. O fuso horário é o configurado na Camada 1."
-            />
-          </div>
-        </>
-      )}
-
-      {/* Seção 1: Gatilho automático */}
-      <div className="o-section-hdr">
-        <span className="font-mono-orion" style={{ fontSize: 9, letterSpacing: '2.5px', textTransform: 'uppercase', color: 'var(--o-sub)' }}>
-          Seção 1 · Gatilho automático
-        </span>
-      </div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 14, marginBottom: 24 }}>
-        {!_isCloserAgent && (
+      <SectionHeader title="Quando o agente envia" />
+      <div style={GRID}>
+        {isScheduleMode && (
+          <EditCard
+            label="Lembretes de reunião"
+            value={`${config.appointment_reminder_h1}h e ${config.appointment_reminder_h2}h antes`}
+            sub="Mensagens enviadas ao lead antes da reunião agendada"
+            onClick={() => setDrawer('lembretes')}
+          />
+        )}
+        {!isCloserAgent && (
           <EditCard
             label="Follow-up automático"
+            value={config.followup_auto_trigger_enabled ? `Ativo · ${config.followup_auto_trigger_inactivity_days} dia(s) de silêncio` : 'Desativado'}
             sub="Dispara sozinho quando o lead fica em silêncio em Apresentação"
-            value={config.followup_auto_trigger_enabled ? `Ativo · ${config.followup_auto_trigger_inactivity_days} dia(s)` : 'Desativado'}
             onClick={() => setDrawer('followup_auto')}
             status={config.followup_auto_trigger_enabled ? 'ok' : undefined}
-            help="Quando ativo, o sistema cria o follow-up automaticamente para leads de Apresentação sem resposta há N dias — sem depender do operador arrastar o card."
+            help="Desativado, o follow-up só começa quando alguém arrasta o card para a coluna Follow-up."
           />
         )}
-        {!_isCloserAgent && (
+        {!isCloserAgent && (
           <EditCard
-            label="Check-in automático de clientes"
-            sub="Reengaja clientes (Lista de Clientes) inactivos, sem pressão de venda"
-            value={config.followup_checkin_auto_trigger_enabled ? `Ativo · ${config.followup_checkin_inactivity_days} dia(s)` : 'Desativado'}
+            label="Check-in de clientes"
+            value={config.followup_checkin_auto_trigger_enabled ? `Ativo · ${config.followup_checkin_inactivity_days} dia(s) de inatividade` : 'Desativado'}
+            sub="Reengaja clientes da Lista de Clientes que ficaram inativos"
             onClick={() => setDrawer('followup_checkin')}
             status={config.followup_checkin_auto_trigger_enabled ? 'ok' : undefined}
-            help="Quando ativo, o sistema envia um check-in automático para clientes já convertidos (Lista de Clientes) sem sessão/contacto há N dias — tom de relacionamento, nunca de venda nova."
+            help="Tom de relacionamento, nunca de venda nova."
           />
         )}
-      </div>
-
-      {/* Seção 2: Cadência e tentativas */}
-      <div className="o-section-hdr">
-        <span className="font-mono-orion" style={{ fontSize: 9, letterSpacing: '2.5px', textTransform: 'uppercase', color: 'var(--o-sub)' }}>
-          Seção 2 · Cadência e tentativas
-        </span>
-      </div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 14, marginBottom: 24 }}>
         <EditCard
-          label="Follow-up avançado"
-          sub={`Máx. ${config.followup_max_attempts} tentativas · ${config.followup_allowed_hours}`}
-          value={`Cadência: ${config.followup_cadence || 'não configurada'}`}
-          onClick={() => setDrawer('followup_avancado')} status="ok"
-          help="Parâmetros avançados: máximo de tentativas (após isso o lead é arquivado), horário permitido de envio e cadência personalizada em minutos."
+          label="Cadência e tentativas"
+          value={cadencia ? `${cadencia} depois do silêncio` : 'Cadência por configurar'}
+          sub={`Máx. ${config.followup_max_attempts} tentativas · ${janela ? `envia entre ${janela[0]} e ${janela[1]}` : 'janela de envio por definir'}`}
+          status={cadencia && janela ? undefined : 'warn'}
+          onClick={() => setDrawer('followup_avancado')}
+          help="Esgotadas as tentativas, o lead é arquivado."
         />
+        <div className="o-edit-card" style={{ cursor: 'default', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 10 }}>
+          <div>
+            <div className="font-mono-orion o-card-label">Leads abaixo do score mínimo</div>
+            <div style={{ fontSize: 11, color: 'var(--o-sub)', fontWeight: 300 }}>
+              O score mínimo é o da Camada 2 · Qualificação.
+            </div>
+          </div>
+          <ToggleRow
+            label={nurtureOn ? 'Continuam em nutrição' : 'Arquivados de imediato'}
+            desc="Ligado, o lead continua a receber follow-up e pode avançar mais tarde."
+            value={nurtureOn}
+            onChange={v => onUpdate({ nurture_vs_discard_rule: v ? 'nurture' : 'discard' })}
+          />
+        </div>
       </div>
 
-      {/* Seção 3: Instruções de conteúdo */}
-      <div className="o-section-hdr">
-        <span className="font-mono-orion" style={{ fontSize: 9, letterSpacing: '2.5px', textTransform: 'uppercase', color: 'var(--o-sub)' }}>
-          Seção 3 · Instruções de conteúdo
-        </span>
-      </div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 14, marginBottom: 24 }}>
+      <SectionHeader title="O que o agente diz" />
+      <div style={GRID}>
         <EditCard
-          label={`Instrução de follow-up · ${_fuInstrLabel}`}
-          sub="Personalização do negócio para as mensagens automáticas"
-          value={_fuInstrValue ? _fuInstrValue.slice(0, 60) + (_fuInstrValue.length > 60 ? '…' : '') : 'Não configurado (usa padrão do agente)'}
+          label={`Instrução de follow-up · ${fuInstrLabel}`}
+          value={preview(fuInstrValue, 'Não configurado (usa padrão do agente)', 60)}
+          sub="Texto livre que entra no prompt antes das regras genéricas"
           onClick={() => setDrawer('followup_instrucoes')}
-          status={_fuInstrValue ? 'ok' : undefined}
-          help="Instrução de texto livre injectada no prompt de follow-up — permite personalizar o que o bot diz com base no contexto real do teu negócio."
+          status={fuInstrValue ? 'ok' : undefined}
         />
-        {!_isCloserAgent && !_isHybridAgent && (
+        {!isCloserAgent && !isHybridAgent && (
           <EditCard
-            label="Instrução por objectivo · Pós-reunião"
-            sub="Personaliza a abordagem consoante o goal escolhido no modal"
+            label="Instrução por objetivo · Pós-reunião"
             value={config.followup_goal_instructions
-              ? `${Object.keys(config.followup_goal_instructions).length} goal(s) configurado(s)`
+              ? `${Object.keys(config.followup_goal_instructions).length} objetivo(s) configurado(s)`
               : 'Não configurado (usa padrão do agente)'}
+            sub="Avançar fechamento, nutrir ou reagendar — um texto para cada"
             onClick={() => setDrawer('followup_goal_instrs')}
             status={config.followup_goal_instructions ? 'ok' : undefined}
-            help="Define o que o bot deve fazer especificamente para cada objectivo: avançar fechamento, nutrir ou reagendar. Sobrescreve o comportamento genérico da variante."
           />
         )}
-        {_isCloserAgent && (
+        {isCloserAgent && (
           <EditCard
             label="Instrução por tentativa · Carrinho"
-            sub="Personaliza o conteúdo de cada tentativa de recuperação"
             value={config.cart_recovery_attempt_instructions?.some(Boolean)
               ? `${config.cart_recovery_attempt_instructions.filter(Boolean).length} tentativa(s) personalizada(s)`
               : 'Não configurado (usa padrão do agente)'}
+            sub="Lembrete, benefício e urgência — um texto para cada tentativa"
             onClick={() => setDrawer('cart_recovery_attempts')}
             status={config.cart_recovery_attempt_instructions?.some(Boolean) ? 'ok' : undefined}
-            help="Personaliza o que o bot diz em cada uma das 3 tentativas de recuperação de carrinho: 1ª lembrete, 2ª benefício/objeção, 3ª urgência. Usa os activos reais do teu negócio."
           />
         )}
-        {_isHybridAgent && (
+        {isHybridAgent && (
           <EditCard
-            label="Instrução por outcome · Pós-sessão"
-            sub="Personaliza a abordagem consoante como terminou a sessão"
+            label="Instrução por resultado · Pós-sessão"
             value={config.followup_outcome_instructions
-              ? `${Object.keys(config.followup_outcome_instructions).length} outcome(s) configurado(s)`
+              ? `${Object.keys(config.followup_outcome_instructions).length} resultado(s) configurado(s)`
               : 'Não configurado (usa padrão do agente)'}
+            sub="Interessado, precisa remarcar ou convertido — um texto para cada"
             onClick={() => setDrawer('followup_outcome_instrs')}
             status={config.followup_outcome_instructions ? 'ok' : undefined}
-            help="Define instruções específicas para cada resultado de sessão: interessado mas não fechou, precisa remarcar, ou convertido. Sobrescreve os defaults genéricos do agente."
           />
         )}
-      </div>
-
-      {/* Seção 4: Qualificação e follow-up */}
-      <div className="o-section-hdr">
-        <span className="font-mono-orion" style={{ fontSize: 9, letterSpacing: '2.5px', textTransform: 'uppercase', color: 'var(--o-sub)' }}>
-          Seção 4 · Qualificação e follow-up
-        </span>
-      </div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 14, marginBottom: 24 }}>
-        <div className="o-edit-card" onClick={() => onUpdate({ nurture_vs_discard_rule: config.nurture_vs_discard_rule === 'nurture' ? 'discard' : 'nurture' })}>
-          <div className="font-mono-orion o-card-label">Nurture vs Descarte <FieldHelp text="Leads abaixo do score mínimo (configurado em Qualificação → Score mínimo): Nurture — continua recebendo conteúdo e pode avançar depois; Descarte — arquivado imediatamente." /></div>
-          <div style={{ fontSize: 13, color: 'var(--o-text)', marginBottom: 4 }}>{config.nurture_vs_discard_rule === 'nurture' ? 'Nurture passivo' : 'Descarte imediato'}</div>
-          <div style={{ fontSize: 11, color: 'var(--o-sub)', fontWeight: 300, marginBottom: 8 }}>Depende do "Score mínimo" em Camada 2 · Qualificação</div>
-          <span className={`o-badge ${config.nurture_vs_discard_rule === 'nurture' ? 'o-badge-ok' : 'o-badge-warn'}`}>
-            {config.nurture_vs_discard_rule === 'nurture' ? 'Nurture ativo' : 'Descarte'}
-          </span>
-          <span className="o-edit-arrow">›</span>
-        </div>
       </div>
 
       {/* Drawers */}
