@@ -138,7 +138,13 @@
 }
 
 /* ── Utilitários de fonte ── */
-.font-display  { font-family: 'Playfair Display', Georgia, serif; }
+/* Era a Playfair Display. Sai daqui porque os 17 sitios que chamam esta classe
+   usam-na a 17-22px — tamanhos em que os tracos finos de um Didone se perdem
+   sobre o #080810 — e porque era uma terceira voz para um trabalho que a
+   Literata ja faz. A entreletra negativa e o ajuste que uma serifada pede em
+   tamanho de titulo. A Playfair continua carregada: a pagina Tipos de Agentes
+   fixa-a no codigo, a 22-40px, onde ela funciona. */
+.font-display  { font-family: 'Literata', Georgia, serif; letter-spacing: -0.01em; }
 .font-serif-orion { font-family: 'Literata', Georgia, serif; }
 
 /* Tudo o que e dado ou controlo: rotulos, selos, botoes, contagens.
