@@ -38,9 +38,9 @@ export function PhaseTag({ phase }: { phase: string }) {
   const colors = PHASE_COLORS[phase] || { bg: 'var(--o-b1)', text: 'var(--o-sub)' };
   return (
     <span
-      className="font-mono-orion"
+      className="font-data-orion"
       style={{
-        fontSize: 7, letterSpacing: 1, textTransform: 'uppercase', padding: '2px 6px',
+        fontSize: 'var(--o-fs-xs)', letterSpacing: 1, textTransform: 'uppercase', padding: '2px 6px',
         borderRadius: 3, background: colors.bg, color: colors.text, flexShrink: 0,
         whiteSpace: 'nowrap',
       }}
@@ -64,8 +64,8 @@ const LANG_COLORS: Record<MediaLanguage, { bg: string; text: string }> = {
 function LangBadge({ lang }: { lang: MediaLanguage }) {
   const c = LANG_COLORS[lang] || LANG_COLORS.all;
   return (
-    <span className="font-mono-orion" style={{
-      fontSize: 7, letterSpacing: 1, padding: '2px 5px', borderRadius: 3,
+    <span className="font-data-orion" style={{
+      fontSize: 'var(--o-fs-xs)', letterSpacing: 1, padding: '2px 5px', borderRadius: 3,
       background: c.bg, color: c.text, flexShrink: 0,
     }}>
       {LANG_LABELS[lang]}
@@ -176,8 +176,8 @@ function MultiMediaSection({
   return (
     <div style={{ marginTop: 20 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
-        <span style={{ fontSize: 11, color: 'var(--o-sub)', fontWeight: 400 }}>MÍDIA PARA ENVIAR AO LEAD</span>
-        <span className="font-mono-orion" style={{ fontSize: 7, letterSpacing: 1, color: 'var(--o-dim)', border: '1px solid var(--o-b1)', padding: '1px 5px', borderRadius: 2 }}>
+        <span style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-sub)', fontWeight: 400 }}>MÍDIA PARA ENVIAR AO LEAD</span>
+        <span className="font-data-orion" style={{ fontSize: 'var(--o-fs-xs)', letterSpacing: 1, color: 'var(--o-dim)', border: '1px solid var(--o-b1)', padding: '1px 5px', borderRadius: 2 }}>
           OPCIONAL
         </span>
       </div>
@@ -192,10 +192,10 @@ function MultiMediaSection({
                 padding: '8px 10px', borderRadius: 5,
                 background: 'var(--o-bg)', border: '1px solid var(--o-b1)',
               }}>
-                <span style={{ fontSize: 10, color: 'var(--o-dim)', minWidth: 14, textAlign: 'center' }}>#{i + 1}</span>
+                <span style={{ fontSize: 'var(--o-fs-xs)', color: 'var(--o-dim)', minWidth: 14, textAlign: 'center' }}>#{i + 1}</span>
                 <MediaThumb url={m.media_url} type={m.media_type} />
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: 11, color: 'var(--o-text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', marginBottom: 4 }}>
+                  <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', marginBottom: 4 }}>
                     {m.media_url.split('/').pop()}
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
@@ -204,7 +204,7 @@ function MultiMediaSection({
                       value={m.language}
                       onChange={e => handleLangChange(m.id, e.target.value as MediaLanguage)}
                       style={{
-                        fontSize: 10, background: 'var(--o-b1)', color: 'var(--o-sub)',
+                        fontSize: 'var(--o-fs-xs)', background: 'var(--o-b1)', color: 'var(--o-sub)',
                         border: '1px solid var(--o-b2)', borderRadius: 3, padding: '1px 4px', cursor: 'pointer',
                       }}
                     >
@@ -218,20 +218,20 @@ function MultiMediaSection({
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                   <button
                     className="o-btn" title="Mover para cima"
-                    style={{ fontSize: 9, padding: '1px 6px', lineHeight: 1.4 }}
+                    style={{ fontSize: 'var(--o-fs-xs)', padding: '1px 6px', lineHeight: 1.4 }}
                     disabled={i === 0}
                     onClick={() => handleMove(i, -1)}
                   >▲</button>
                   <button
                     className="o-btn" title="Mover para baixo"
-                    style={{ fontSize: 9, padding: '1px 6px', lineHeight: 1.4 }}
+                    style={{ fontSize: 'var(--o-fs-xs)', padding: '1px 6px', lineHeight: 1.4 }}
                     disabled={i === mediaItems.length - 1}
                     onClick={() => handleMove(i, 1)}
                   >▼</button>
                 </div>
                 <button
                   className="o-btn"
-                  style={{ fontSize: 10, padding: '2px 8px', color: 'var(--o-hot)', flexShrink: 0 }}
+                  style={{ fontSize: 'var(--o-fs-xs)', padding: '2px 8px', color: 'var(--o-hot)', flexShrink: 0 }}
                   onClick={() => handleRemove(m.id)}
                 >
                   Remover
@@ -243,7 +243,7 @@ function MultiMediaSection({
 
         {/* Adicionar nova mídia */}
         {!item ? (
-          <div style={{ fontSize: 11, color: 'var(--o-dim)', fontStyle: 'italic' }}>
+          <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-dim)', fontStyle: 'italic' }}>
             Salve o conteúdo primeiro para poder adicionar mídia.
           </div>
         ) : (
@@ -252,7 +252,7 @@ function MultiMediaSection({
               value={selectedLang}
               onChange={e => setSelectedLang(e.target.value as MediaLanguage)}
               style={{
-                fontSize: 11, background: 'var(--o-b1)', color: 'var(--o-sub)',
+                fontSize: 'var(--o-fs-sm)', background: 'var(--o-b1)', color: 'var(--o-sub)',
                 border: '1px solid var(--o-b2)', borderRadius: 4, padding: '4px 8px', cursor: 'pointer',
               }}
             >
@@ -270,19 +270,19 @@ function MultiMediaSection({
             />
             <button
               className="o-btn"
-              style={{ fontSize: 11, padding: '4px 12px' }}
+              style={{ fontSize: 'var(--o-fs-sm)', padding: '4px 12px' }}
               onClick={() => fileRef.current?.click()}
               disabled={uploading}
             >
               {uploading ? 'Enviando…' : '+ Adicionar mídia'}
             </button>
-            <span style={{ fontSize: 10, color: 'var(--o-dim)' }}>
+            <span style={{ fontSize: 'var(--o-fs-xs)', color: 'var(--o-dim)' }}>
               jpg · png · gif · mp4 · pdf · mp3 · ogg (áudio → mensagem de voz)
             </span>
           </div>
         )}
 
-        {error && <div style={{ fontSize: 11, color: 'var(--o-hot)', marginTop: 8 }}>{error}</div>}
+        {error && <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-hot)', marginTop: 8 }}>{error}</div>}
       </div>
     </div>
   );
@@ -345,7 +345,7 @@ function ModalGuided({
       {/* Fase do funil */}
       {category.when_used && (
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14 }}>
-          <span style={{ fontSize: 11, color: 'var(--o-dim)' }}>Usado na fase:</span>
+          <span style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-dim)' }}>Usado na fase:</span>
           <PhaseTag phase={category.when_used} />
         </div>
       )}
@@ -353,10 +353,10 @@ function ModalGuided({
       {/* Hint */}
       <div style={{
         background: 'var(--o-b0)', border: '1px solid var(--o-b1)', borderRadius: 4,
-        padding: '10px 14px', marginBottom: 16, fontSize: 12.5, color: 'var(--o-sub)',
+        padding: '10px 14px', marginBottom: 16, fontSize: 'var(--o-fs-base)', color: 'var(--o-sub)',
         lineHeight: 1.6,
       }}>
-        <span className="font-mono-orion" style={{ fontSize: 8, letterSpacing: 2, textTransform: 'uppercase', color: 'var(--o-dim)', display: 'block', marginBottom: 4 }}>
+        <span className="font-data-orion" style={{ fontSize: 'var(--o-fs-xs)', letterSpacing: 2, textTransform: 'uppercase', color: 'var(--o-dim)', display: 'block', marginBottom: 4 }}>
           O que preencher
         </span>
         {category.hint}
@@ -385,7 +385,7 @@ function ModalGuided({
         />
       </div>
 
-      {error && <div style={{ fontSize: 12, color: 'var(--o-hot)', marginTop: 4 }}>{error}</div>}
+      {error && <div style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-hot)', marginTop: 4 }}>{error}</div>}
 
       {/* Seção de mídia */}
       <MultiMediaSection
@@ -496,7 +496,7 @@ function ModalAddExtra({ onClose, onAdded }: { onClose: () => void; onAdded: () 
           />
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 8 }}>
             <button className="o-btn" onClick={() => fileRef.current?.click()}>Selecionar arquivo</button>
-            {file && <span style={{ fontSize: 12, color: 'var(--o-sub)' }}>{file.name}</span>}
+            {file && <span style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-sub)' }}>{file.name}</span>}
           </div>
         </div>
       )}
@@ -514,12 +514,12 @@ function ModalAddExtra({ onClose, onAdded }: { onClose: () => void; onAdded: () 
           />
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 8 }}>
             <button className="o-btn" onClick={() => audioRef.current?.click()}>Selecionar áudio</button>
-            {file && <span style={{ fontSize: 12, color: 'var(--o-sub)' }}>🎙️ {file.name}</span>}
+            {file && <span style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-sub)' }}>🎙️ {file.name}</span>}
           </div>
         </div>
       )}
 
-      {error && <div style={{ fontSize: 12, color: 'var(--o-hot)', marginTop: 8 }}>{error}</div>}
+      {error && <div style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-hot)', marginTop: 8 }}>{error}</div>}
     </ModalBase>
   );
 }
@@ -541,7 +541,7 @@ function ModalView({ item, onClose }: { item: KnowledgeItem; onClose: () => void
     >
       {allMedia.length > 0 && (
         <div style={{ marginBottom: 16 }}>
-          <div className="font-mono-orion" style={{ fontSize: 8, letterSpacing: 2, textTransform: 'uppercase', color: 'var(--o-dim)', marginBottom: 8 }}>
+          <div className="font-data-orion" style={{ fontSize: 'var(--o-fs-xs)', letterSpacing: 2, textTransform: 'uppercase', color: 'var(--o-dim)', marginBottom: 8 }}>
             Mídia para envio ao lead
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -558,19 +558,19 @@ function ModalView({ item, onClose }: { item: KnowledgeItem; onClose: () => void
                         style={{ maxWidth: '100%', maxHeight: 200, borderRadius: 6, border: '1px solid var(--o-b1)', objectFit: 'contain', display: 'block', marginBottom: 6 }}
                       />
                       <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                        <span style={{ fontSize: 10, color: 'var(--o-dim)' }}>#{i + 1}</span>
+                        <span style={{ fontSize: 'var(--o-fs-xs)', color: 'var(--o-dim)' }}>#{i + 1}</span>
                         <LangBadge lang={m.language as MediaLanguage} />
                       </div>
                     </div>
                   ) : (
                     <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 12px', background: 'var(--o-b0)', borderRadius: 5, border: '1px solid var(--o-b1)' }}>
-                      <span style={{ fontSize: 10, color: 'var(--o-dim)' }}>#{i + 1}</span>
+                      <span style={{ fontSize: 'var(--o-fs-xs)', color: 'var(--o-dim)' }}>#{i + 1}</span>
                       <span style={{ fontSize: 18 }}>{icon}</span>
-                      <span style={{ fontSize: 12, color: 'var(--o-sub)', flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      <span style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-sub)', flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                         {m.media_url.split('/').pop()}
                       </span>
                       <LangBadge lang={m.language as MediaLanguage} />
-                      <a href={m.media_url} target="_blank" rel="noreferrer" style={{ fontSize: 11, color: 'var(--o-active)', flexShrink: 0 }}>
+                      <a href={m.media_url} target="_blank" rel="noreferrer" style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-active)', flexShrink: 0 }}>
                         Abrir →
                       </a>
                     </div>
@@ -582,7 +582,7 @@ function ModalView({ item, onClose }: { item: KnowledgeItem; onClose: () => void
         </div>
       )}
 
-      <div style={{ whiteSpace: 'pre-wrap', fontSize: 13, color: 'var(--o-text)', lineHeight: 1.6, maxHeight: 360, overflowY: 'auto', padding: '0 4px' }}>
+      <div style={{ whiteSpace: 'pre-wrap', fontSize: 'var(--o-fs-base)', color: 'var(--o-text)', lineHeight: 1.6, maxHeight: 360, overflowY: 'auto', padding: '0 4px' }}>
         {item.content_text || 'Sem conteúdo.'}
       </div>
     </ModalBase>
@@ -620,7 +620,7 @@ function ModalEditExtra({ item, onClose, onSaved }: { item: KnowledgeItem; onClo
         <label className="o-field-label">Conteúdo</label>
         <SuggestTextarea className="o-textarea" style={{ minHeight: 200 }} value={content} onChange={e => setContent(e.target.value)} />
       </div>
-      {error && <div style={{ fontSize: 12, color: 'var(--o-hot)', marginTop: 8 }}>{error}</div>}
+      {error && <div style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-hot)', marginTop: 8 }}>{error}</div>}
       <MultiMediaSection
         item={liveItem}
         onItemChanged={updated => setLiveItem(updated)}
@@ -759,10 +759,10 @@ function FunnelProgressBar({
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 5 }}>
-              <span style={{ fontSize: 9, color: isSelected ? colors.text : 'var(--o-sub)', textTransform: 'uppercase', letterSpacing: 1, fontFamily: 'var(--font-mono)', transition: 'color 0.15s' }}>
+              <span style={{ fontSize: 'var(--o-fs-xs)', color: isSelected ? colors.text : 'var(--o-sub)', textTransform: 'uppercase', letterSpacing: 1, fontFamily: 'var(--font-mono)', transition: 'color 0.15s' }}>
                 {phase}
               </span>
-              <span style={{ fontSize: 9, color: 'var(--o-dim)', fontFamily: 'var(--font-mono)' }}>
+              <span style={{ fontSize: 'var(--o-fs-xs)', color: 'var(--o-dim)', fontFamily: 'var(--font-mono)' }}>
                 {filled}/{total}
               </span>
             </div>
@@ -777,7 +777,7 @@ function FunnelProgressBar({
               }} />
             </div>
             {someInactive && (
-              <div style={{ fontSize: 9, color: '#d97706', marginTop: 3, fontFamily: 'var(--font-mono)' }}>
+              <div style={{ fontSize: 'var(--o-fs-xs)', color: '#d97706', marginTop: 3, fontFamily: 'var(--font-mono)' }}>
                 {filled - active} pausado{filled - active > 1 ? 's' : ''}
               </div>
             )}
@@ -824,7 +824,7 @@ export function FunnelToggle({
           boxShadow: '0 1px 3px rgba(0,0,0,0.4)',
         }} />
       </div>
-      <span style={{ fontSize: 10, color: active ? 'var(--o-active)' : 'var(--o-dim)', fontFamily: 'var(--font-mono)', letterSpacing: 0.5, whiteSpace: 'nowrap' }}>
+      <span style={{ fontSize: 'var(--o-fs-xs)', color: active ? 'var(--o-active)' : 'var(--o-dim)', fontFamily: 'var(--font-mono)', letterSpacing: 0.5, whiteSpace: 'nowrap' }}>
         {active ? 'No funil' : 'Pausado'}
       </span>
     </button>
@@ -885,26 +885,26 @@ function GuidedSectionCard({
           }} />
           <div style={{ minWidth: 0 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 2, flexWrap: 'wrap' }}>
-              <span style={{ fontSize: 13, color: 'var(--o-text)', fontWeight: 500 }}>{category.label}</span>
+              <span style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-text)', fontWeight: 500 }}>{category.label}</span>
               <span
-                className="font-mono-orion"
+                className="font-data-orion"
                 style={{
-                  fontSize: 7, letterSpacing: 1.5, textTransform: 'uppercase', padding: '1px 5px',
+                  fontSize: 'var(--o-fs-xs)', letterSpacing: 1.5, textTransform: 'uppercase', padding: '1px 5px',
                   borderRadius: 2, border: `1px solid ${importanceBorder}`, color: importanceColor, flexShrink: 0,
                 }}
               >
                 {KNOWLEDGE_IMPORTANCE_LABELS[category.importance]}
               </span>
               {(item?.media_items?.length > 0 || item?.media_url) && (
-                <span title={`${item?.media_items?.length || 1} mídia(s) para envio`} style={{ fontSize: 11, flexShrink: 0 }}>
-                  📷{(item?.media_items?.length ?? 0) > 1 ? <sup style={{ fontSize: 8 }}>{item!.media_items.length}</sup> : null}
+                <span title={`${item?.media_items?.length || 1} mídia(s) para envio`} style={{ fontSize: 'var(--o-fs-sm)', flexShrink: 0 }}>
+                  📷{(item?.media_items?.length ?? 0) > 1 ? <sup style={{ fontSize: 'var(--o-fs-xs)' }}>{item!.media_items.length}</sup> : null}
                 </span>
               )}
               {item?.source_type === 'ai_extracted' && (
                 <span
-                  className="font-mono-orion"
+                  className="font-data-orion"
                   style={{
-                    fontSize: 7, letterSpacing: 1.5, textTransform: 'uppercase', padding: '1px 5px',
+                    fontSize: 'var(--o-fs-xs)', letterSpacing: 1.5, textTransform: 'uppercase', padding: '1px 5px',
                     borderRadius: 2, border: '1px solid var(--o-b2)', color: 'var(--o-sub)', flexShrink: 0,
                   }}
                   title="Preenchido automaticamente pela IA a partir dos materiais importados — revise e edite à vontade"
@@ -914,9 +914,9 @@ function GuidedSectionCard({
               )}
               {showStaleBadge && (
                 <span
-                  className="font-mono-orion"
+                  className="font-data-orion"
                   style={{
-                    fontSize: 7, letterSpacing: 1.5, textTransform: 'uppercase', padding: '1px 5px',
+                    fontSize: 'var(--o-fs-xs)', letterSpacing: 1.5, textTransform: 'uppercase', padding: '1px 5px',
                     borderRadius: 2, border: '1px solid var(--o-hot-b)', color: 'var(--o-hot)',
                     flexShrink: 0,
                   }}
@@ -926,7 +926,7 @@ function GuidedSectionCard({
                 </span>
               )}
             </div>
-            <div style={{ fontSize: 11.5, color: 'var(--o-sub)', fontWeight: 300, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-sub)', fontWeight: 300, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
               {filled
                 ? item!.content_text.slice(0, 80) + (item!.content_text.length > 80 ? '…' : '')
                 : category.description}
@@ -944,11 +944,11 @@ function GuidedSectionCard({
         <div style={{ display: 'flex', gap: 6, flexShrink: 0, alignItems: 'center' }}>
           {filled ? (
             <>
-              <button className="o-btn" style={{ fontSize: 11, padding: '3px 8px' }} onClick={onView}>Ver</button>
-              <button className="o-btn" style={{ fontSize: 11, padding: '3px 8px' }} onClick={onFill}>Editar</button>
+              <button className="o-btn" style={{ fontSize: 'var(--o-fs-sm)', padding: '3px 8px' }} onClick={onView}>Ver</button>
+              <button className="o-btn" style={{ fontSize: 'var(--o-fs-sm)', padding: '3px 8px' }} onClick={onFill}>Editar</button>
               <button
                 className="o-btn"
-                style={{ fontSize: 11, padding: '3px 8px', color: 'var(--o-hot)' }}
+                style={{ fontSize: 'var(--o-fs-sm)', padding: '3px 8px', color: 'var(--o-hot)' }}
                 onClick={onDelete}
                 disabled={deleting}
               >
@@ -957,12 +957,12 @@ function GuidedSectionCard({
             </>
           ) : (
             <>
-              <button className="o-btn o-btn-primary" style={{ fontSize: 11, padding: '3px 10px' }} onClick={onFill}>
+              <button className="o-btn o-btn-primary" style={{ fontSize: 'var(--o-fs-sm)', padding: '3px 10px' }} onClick={onFill}>
                 Preencher →
               </button>
               <button
                 className="o-btn"
-                style={{ fontSize: 11, padding: '3px 8px', color: 'var(--o-dim)' }}
+                style={{ fontSize: 'var(--o-fs-sm)', padding: '3px 8px', color: 'var(--o-dim)' }}
                 onClick={onDismiss}
                 title="Ocultar esta seção da lista"
               >
@@ -1209,7 +1209,7 @@ export function CamadaConhecimento({
   if (loading) {
     return (
       <div style={{ padding: 32, textAlign: 'center' }}>
-        <span className="font-mono-orion" style={{ fontSize: 10, color: 'var(--o-dim)' }}>Carregando…</span>
+        <span className="font-data-orion" style={{ fontSize: 'var(--o-fs-xs)', color: 'var(--o-dim)' }}>Carregando…</span>
       </div>
     );
   }
@@ -1250,10 +1250,10 @@ export function CamadaConhecimento({
           }}>
             <div style={{ width: 8, height: 8, borderRadius: '50%', flexShrink: 0, background: readiness.dot }} />
             <div style={{ flex: 1, minWidth: 0 }}>
-              <span className="font-mono-orion" style={{ fontSize: 8, letterSpacing: 1.5, textTransform: 'uppercase', color: readiness.color }}>
+              <span className="font-data-orion" style={{ fontSize: 'var(--o-fs-xs)', letterSpacing: 1.5, textTransform: 'uppercase', color: readiness.color }}>
                 {readiness.label}
               </span>
-              <div style={{ fontSize: 11.5, color: 'var(--o-sub)', fontWeight: 300, marginTop: 2 }}>
+              <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-sub)', fontWeight: 300, marginTop: 2 }}>
                 {readiness.message}
               </div>
             </div>
@@ -1271,7 +1271,7 @@ export function CamadaConhecimento({
             <button
               className="o-btn"
               onClick={() => setModalIngest(true)}
-              style={{ marginLeft: 10, fontSize: 10, padding: '3px 10px' }}
+              style={{ marginLeft: 10, fontSize: 'var(--o-fs-xs)', padding: '3px 10px' }}
               title="Enviar PDF, imagem, planilha ou URL — a IA preenche as seções que os materiais cobrirem"
             >
               ✦ Importar materiais
@@ -1280,7 +1280,7 @@ export function CamadaConhecimento({
               <button
                 onClick={() => setSelectedPhases(new Set())}
                 style={{
-                  marginLeft: 10, fontSize: 9, color: 'var(--o-dim)', background: 'none',
+                  marginLeft: 10, fontSize: 'var(--o-fs-xs)', color: 'var(--o-dim)', background: 'none',
                   border: '1px solid var(--o-b2)', borderRadius: 3, padding: '1px 7px',
                   cursor: 'pointer', fontFamily: 'var(--font-mono)', letterSpacing: 0.5,
                 }}
@@ -1292,7 +1292,7 @@ export function CamadaConhecimento({
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: guidedCommercialCategories.length > 0 ? 16 : 32 }}>
             {filteredGuidedCategories.length === 0 && (
-              <div style={{ fontSize: 12, color: 'var(--o-dim)', padding: '12px 0' }}>
+              <div style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-dim)', padding: '12px 0' }}>
                 Nenhuma seção nesta fase.
               </div>
             )}
@@ -1338,7 +1338,7 @@ export function CamadaConhecimento({
               <SectionHeader
                 title="Compromisso comercial"
                 style={{ marginBottom: 12 }}
-                aside={<span style={{ fontSize: 11, color: 'var(--o-dim)', fontWeight: 300, marginLeft: 8 }}>
+                aside={<span style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-dim)', fontWeight: 300, marginLeft: 8 }}>
                   — preenchimento necessário para o modo comercial
                 </span>}
               />
@@ -1373,7 +1373,7 @@ export function CamadaConhecimento({
           <button
             onClick={() => setShowDismissed(v => !v)}
             style={{
-              fontSize: 11, color: 'var(--o-dim)', background: 'none', border: 'none',
+              fontSize: 'var(--o-fs-sm)', color: 'var(--o-dim)', background: 'none', border: 'none',
               cursor: 'pointer', fontFamily: 'var(--font-mono)', letterSpacing: 0.5, padding: 0,
             }}
           >
@@ -1397,11 +1397,11 @@ export function CamadaConhecimento({
                       border: '1px solid var(--o-b1)', borderRadius: 4, opacity: 0.7,
                     }}
                   >
-                    <span style={{ fontSize: 12, color: 'var(--o-sub)', flex: 1 }}>{cat.label}</span>
+                    <span style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-sub)', flex: 1 }}>{cat.label}</span>
                     <span
-                      className="font-mono-orion"
+                      className="font-data-orion"
                       style={{
-                        fontSize: 7, letterSpacing: 1.5, textTransform: 'uppercase', padding: '1px 5px',
+                        fontSize: 'var(--o-fs-xs)', letterSpacing: 1.5, textTransform: 'uppercase', padding: '1px 5px',
                         borderRadius: 2, border: `1px solid ${importanceBorder}`, color: importanceColor, flexShrink: 0,
                       }}
                     >
@@ -1409,7 +1409,7 @@ export function CamadaConhecimento({
                     </span>
                     <button
                       className="o-btn"
-                      style={{ fontSize: 11, padding: '3px 8px' }}
+                      style={{ fontSize: 'var(--o-fs-sm)', padding: '3px 8px' }}
                       onClick={() => handleRestore(key)}
                     >
                       Restaurar
@@ -1430,7 +1430,7 @@ export function CamadaConhecimento({
             style={{ marginBottom: 12 }}
             aside={<SectionTag>{moveItems.length} item(s)</SectionTag>}
           />
-          <div style={{ fontSize: 12.5, color: 'var(--o-sub)', marginBottom: 14, fontWeight: 300 }}>
+          <div style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-sub)', marginBottom: 14, fontWeight: 300 }}>
             Estes conteúdos descrevem o que o agente faz e quando — não são consultados como base de
             conhecimento. Copie o texto para o destino indicado e depois remova daqui.
           </div>
@@ -1446,23 +1446,23 @@ export function CamadaConhecimento({
                   }}
                 >
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <span style={{ fontSize: 13, color: 'var(--o-text)', flex: 1 }}>{target.label}</span>
-                    <button className="o-btn" style={{ fontSize: 11, padding: '3px 8px' }} onClick={() => handleCopyToMove(item)}>
+                    <span style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-text)', flex: 1 }}>{target.label}</span>
+                    <button className="o-btn" style={{ fontSize: 'var(--o-fs-sm)', padding: '3px 8px' }} onClick={() => handleCopyToMove(item)}>
                       {copiedId === item.id ? 'Copiado ✓' : 'Copiar texto'}
                     </button>
-                    <button className="o-btn" style={{ fontSize: 11, padding: '3px 8px' }} onClick={() => setViewItem(item)}>Ver</button>
+                    <button className="o-btn" style={{ fontSize: 'var(--o-fs-sm)', padding: '3px 8px' }} onClick={() => setViewItem(item)}>Ver</button>
                     <button
                       className="o-btn"
-                      style={{ fontSize: 11, padding: '3px 8px', color: 'var(--o-hot)' }}
+                      style={{ fontSize: 'var(--o-fs-sm)', padding: '3px 8px', color: 'var(--o-hot)' }}
                       onClick={() => handleDelete(item.id)}
                     >
                       Remover
                     </button>
                   </div>
-                  <div style={{ fontSize: 11, color: 'var(--o-sub)' }}>
+                  <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-sub)' }}>
                     Destino: <span style={{ color: 'var(--o-text)' }}>{target.destination}</span>
                   </div>
-                  <div style={{ fontSize: 11, color: 'var(--o-dim)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-dim)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     {item.content_text}
                   </div>
                 </div>
@@ -1479,7 +1479,7 @@ export function CamadaConhecimento({
         aside={<SectionTag>{extraItems.length} item(s)</SectionTag>}
       />
 
-      <div style={{ fontSize: 12.5, color: 'var(--o-sub)', marginBottom: 14, fontWeight: 300 }}>
+      <div style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-sub)', marginBottom: 14, fontWeight: 300 }}>
         FAQs, scripts, políticas ou catálogos adicionais que o agente pode consultar.
       </div>
 
@@ -1490,11 +1490,11 @@ export function CamadaConhecimento({
       {extraItems.length > 0 && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 90px 100px 80px 140px', gap: 12, padding: '4px 12px' }}>
-            <span className="font-mono-orion" style={{ fontSize: 8, letterSpacing: 2, textTransform: 'uppercase', color: 'var(--o-dim)' }}>Título</span>
-            <span className="font-mono-orion" style={{ fontSize: 8, letterSpacing: 2, textTransform: 'uppercase', color: 'var(--o-dim)' }}>Tipo</span>
-            <span className="font-mono-orion" style={{ fontSize: 8, letterSpacing: 2, textTransform: 'uppercase', color: 'var(--o-dim)' }}>Atualizado</span>
-            <span className="font-mono-orion" style={{ fontSize: 8, letterSpacing: 2, textTransform: 'uppercase', color: 'var(--o-dim)' }}>Funil</span>
-            <span className="font-mono-orion" style={{ fontSize: 8, letterSpacing: 2, textTransform: 'uppercase', color: 'var(--o-dim)' }}>Ações</span>
+            <span className="font-data-orion" style={{ fontSize: 'var(--o-fs-xs)', letterSpacing: 2, textTransform: 'uppercase', color: 'var(--o-dim)' }}>Título</span>
+            <span className="font-data-orion" style={{ fontSize: 'var(--o-fs-xs)', letterSpacing: 2, textTransform: 'uppercase', color: 'var(--o-dim)' }}>Tipo</span>
+            <span className="font-data-orion" style={{ fontSize: 'var(--o-fs-xs)', letterSpacing: 2, textTransform: 'uppercase', color: 'var(--o-dim)' }}>Atualizado</span>
+            <span className="font-data-orion" style={{ fontSize: 'var(--o-fs-xs)', letterSpacing: 2, textTransform: 'uppercase', color: 'var(--o-dim)' }}>Funil</span>
+            <span className="font-data-orion" style={{ fontSize: 'var(--o-fs-xs)', letterSpacing: 2, textTransform: 'uppercase', color: 'var(--o-dim)' }}>Ações</span>
           </div>
           {extraItems.map(item => {
             const isActive = activeOverrides.has(item.id)
@@ -1511,19 +1511,19 @@ export function CamadaConhecimento({
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6, overflow: 'hidden' }}>
-                  <span style={{ fontSize: 13, color: 'var(--o-text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  <span style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     {item.title}
                   </span>
                   {(item.media_items?.length > 0 || item.media_url) && (
-                    <span title={`${item.media_items?.length || 1} mídia(s) para envio`} style={{ fontSize: 11, flexShrink: 0 }}>
-                      📷{item.media_items?.length > 1 ? <sup style={{ fontSize: 8 }}>{item.media_items.length}</sup> : null}
+                    <span title={`${item.media_items?.length || 1} mídia(s) para envio`} style={{ fontSize: 'var(--o-fs-sm)', flexShrink: 0 }}>
+                      📷{item.media_items?.length > 1 ? <sup style={{ fontSize: 'var(--o-fs-xs)' }}>{item.media_items.length}</sup> : null}
                     </span>
                   )}
                 </div>
                 <span className="o-badge o-badge-ok" style={{ justifySelf: 'start' }}>
                   {item.source_type === 'manual' ? 'Texto' : 'Arquivo'}
                 </span>
-                <span style={{ fontSize: 11, color: 'var(--o-sub)' }}>
+                <span style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-sub)' }}>
                   {new Date(item.updated_at).toLocaleDateString('pt-BR')}
                 </span>
                 <FunnelToggle
@@ -1532,11 +1532,11 @@ export function CamadaConhecimento({
                   disabled={togglingId === item.id}
                 />
                 <div style={{ display: 'flex', gap: 6 }}>
-                  <button className="o-btn" style={{ fontSize: 11, padding: '3px 8px' }} onClick={() => setViewItem(item)}>Ver</button>
-                  <button className="o-btn" style={{ fontSize: 11, padding: '3px 8px' }} onClick={() => setEditExtra(item)}>Editar</button>
+                  <button className="o-btn" style={{ fontSize: 'var(--o-fs-sm)', padding: '3px 8px' }} onClick={() => setViewItem(item)}>Ver</button>
+                  <button className="o-btn" style={{ fontSize: 'var(--o-fs-sm)', padding: '3px 8px' }} onClick={() => setEditExtra(item)}>Editar</button>
                   <button
                     className="o-btn"
-                    style={{ fontSize: 11, padding: '3px 8px', color: 'var(--o-hot)' }}
+                    style={{ fontSize: 'var(--o-fs-sm)', padding: '3px 8px', color: 'var(--o-hot)' }}
                     onClick={() => handleDelete(item.id)}
                     disabled={deleting === item.id}
                   >

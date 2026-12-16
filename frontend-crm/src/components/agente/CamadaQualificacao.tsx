@@ -96,10 +96,10 @@ function ToggleResponseStyle({ value, onChange }: {
       overflow: 'hidden',
     }}>
       <div style={{ padding: '10px 16px', background: 'var(--o-b1)', borderBottom: '1px solid var(--o-b2)' }}>
-        <span className="font-mono-orion" style={{ fontSize: 9, letterSpacing: '2.5px', textTransform: 'uppercase', color: 'var(--o-sub)' }}>
+        <span className="font-data-orion" style={{ fontSize: 'var(--o-fs-xs)', letterSpacing: '2.5px', textTransform: 'uppercase', color: 'var(--o-sub)' }}>
           Como o agente coleta informações
         </span>
-        <div style={{ fontSize: 11, color: 'var(--o-dim)', marginTop: 4 }}>
+        <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-dim)', marginTop: 4 }}>
           Ambos os modos respondem perguntas e capturam dados mencionados automaticamente.
         </div>
       </div>
@@ -123,12 +123,12 @@ function ToggleResponseStyle({ value, onChange }: {
             }}>
               {value === 'active' && <div style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--o-purple)' }} />}
             </div>
-            <span style={{ fontSize: 12.5, fontWeight: 500, color: 'var(--o-text)' }}>Conduz a conversa</span>
+            <span style={{ fontSize: 'var(--o-fs-base)', fontWeight: 500, color: 'var(--o-text)' }}>Conduz a conversa</span>
           </div>
-          <div style={{ fontSize: 11, color: 'var(--o-sub)', paddingLeft: 24, lineHeight: 1.5 }}>
+          <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-sub)', paddingLeft: 24, lineHeight: 1.5 }}>
             Pergunta proativamente quando um campo está em falta
           </div>
-          <div style={{ fontSize: 10, color: 'var(--o-dim)', paddingLeft: 24, marginTop: 4 }}>
+          <div style={{ fontSize: 'var(--o-fs-xs)', color: 'var(--o-dim)', paddingLeft: 24, marginTop: 4 }}>
             Todos os campos · Sem restrição
           </div>
         </button>
@@ -149,12 +149,12 @@ function ToggleResponseStyle({ value, onChange }: {
             }}>
               {value === 'passive' && <div style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--o-purple)' }} />}
             </div>
-            <span style={{ fontSize: 12.5, fontWeight: 500, color: 'var(--o-text)' }}>Responde com persuasão</span>
+            <span style={{ fontSize: 'var(--o-fs-base)', fontWeight: 500, color: 'var(--o-text)' }}>Responde com persuasão</span>
           </div>
-          <div style={{ fontSize: 11, color: 'var(--o-sub)', paddingLeft: 24, lineHeight: 1.5 }}>
+          <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-sub)', paddingLeft: 24, lineHeight: 1.5 }}>
             Guia para o próximo passo sem perguntas de qualificação
           </div>
-          <div style={{ fontSize: 10, color: 'var(--o-dim)', paddingLeft: 24, marginTop: 4 }}>
+          <div style={{ fontSize: 'var(--o-fs-xs)', color: 'var(--o-dim)', paddingLeft: 24, marginTop: 4 }}>
             ⚡ Apenas perguntas de fechamento permitidas em F3
           </div>
         </button>
@@ -192,10 +192,10 @@ function TogglePriceDisclosure({ value, onChange }: {
       overflow: 'hidden',
     }}>
       <div style={{ padding: '10px 16px', background: 'var(--o-b1)', borderBottom: '1px solid var(--o-b2)' }}>
-        <span className="font-mono-orion" style={{ fontSize: 9, letterSpacing: '2.5px', textTransform: 'uppercase', color: 'var(--o-sub)' }}>
+        <span className="font-data-orion" style={{ fontSize: 'var(--o-fs-xs)', letterSpacing: '2.5px', textTransform: 'uppercase', color: 'var(--o-sub)' }}>
           Se o lead perguntar o preço durante a qualificação
         </span>
-        <div style={{ fontSize: 11, color: 'var(--o-dim)', marginTop: 4 }}>
+        <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-dim)', marginTop: 4 }}>
           Depende do seu processo de venda. Imagens e ficheiros da tabela só são enviados na apresentação.
         </div>
       </div>
@@ -222,9 +222,9 @@ function TogglePriceDisclosure({ value, onChange }: {
                 }}>
                   {selected && <div style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--o-purple)' }} />}
                 </div>
-                <span style={{ fontSize: 12.5, fontWeight: 500, color: 'var(--o-text)' }}>{opt.title}</span>
+                <span style={{ fontSize: 'var(--o-fs-base)', fontWeight: 500, color: 'var(--o-text)' }}>{opt.title}</span>
               </div>
-              <div style={{ fontSize: 11, color: 'var(--o-sub)', paddingLeft: 24, lineHeight: 1.5 }}>
+              <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-sub)', paddingLeft: 24, lineHeight: 1.5 }}>
                 {opt.description}
               </div>
             </button>
@@ -250,18 +250,18 @@ function BannerSugestao({ mode, onApply, onDismiss }: {
       border: '1px solid color-mix(in srgb, var(--o-purple) 30%, transparent)',
     }}>
       <div>
-        <div style={{ fontSize: 12.5, color: 'var(--o-text)', fontWeight: 500 }}>
+        <div style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-text)', fontWeight: 500 }}>
           ⚙ Sugestão para "{MODE_LABELS[mode] ?? mode}"
         </div>
-        <div style={{ fontSize: 11, color: 'var(--o-sub)', marginTop: 3 }}>
+        <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-sub)', marginTop: 3 }}>
           Campos típicos para este tipo de agente foram pré-selecionados.
         </div>
       </div>
       <div style={{ display: 'flex', gap: 8, flexShrink: 0, marginLeft: 16 }}>
-        <button className="o-btn o-btn-primary" style={{ fontSize: 11, padding: '4px 12px' }} onClick={onApply}>
+        <button className="o-btn o-btn-primary" style={{ fontSize: 'var(--o-fs-sm)', padding: '4px 12px' }} onClick={onApply}>
           Aplicar sugestão
         </button>
-        <button className="o-btn" style={{ fontSize: 11, padding: '4px 10px' }} onClick={onDismiss}>
+        <button className="o-btn" style={{ fontSize: 'var(--o-fs-sm)', padding: '4px 10px' }} onClick={onDismiss}>
           Manter atual
         </button>
       </div>
@@ -294,7 +294,7 @@ function ModeBadge({ mode, passive, onClick }: {
       style={{
         display: 'inline-flex', alignItems: 'center', gap: 5, padding: '2px 8px',
         borderRadius: 4, border: `1px solid ${colors[mode]}`, background: 'transparent',
-        color: colors[mode], fontSize: 11, fontWeight: 500, cursor: onClick ? 'pointer' : 'default',
+        color: colors[mode], fontSize: 'var(--o-fs-sm)', fontWeight: 500, cursor: onClick ? 'pointer' : 'default',
         whiteSpace: 'nowrap', flexShrink: 0,
       }}
     >
@@ -339,7 +339,7 @@ function DrawerCampo({ field, isSdr, onSave, onClose, onRemove }: {
                 onClick={() => up('mode', m)}
                 style={{
                   flex: 1, padding: '7px 0', borderRadius: 5, border: '1px solid',
-                  cursor: 'pointer', fontSize: 11.5, fontWeight: 500,
+                  cursor: 'pointer', fontSize: 'var(--o-fs-sm)', fontWeight: 500,
                   borderColor: local.mode === m ? 'var(--o-purple)' : 'var(--o-b2)',
                   background: local.mode === m ? 'color-mix(in srgb, var(--o-purple) 15%, transparent)' : 'transparent',
                   color: local.mode === m ? 'var(--o-purple)' : 'var(--o-sub)',
@@ -362,7 +362,7 @@ function DrawerCampo({ field, isSdr, onSave, onClose, onRemove }: {
                   onClick={() => up('group', g)}
                   style={{
                     flex: 1, padding: '7px 0', borderRadius: 5, border: '1px solid',
-                    cursor: 'pointer', fontSize: 11.5, fontWeight: 500,
+                    cursor: 'pointer', fontSize: 'var(--o-fs-sm)', fontWeight: 500,
                     borderColor: local.group === g ? 'var(--o-purple)' : 'var(--o-b2)',
                     background: local.group === g ? 'color-mix(in srgb, var(--o-purple) 15%, transparent)' : 'transparent',
                     color: local.group === g ? 'var(--o-purple)' : 'var(--o-sub)',
@@ -373,7 +373,7 @@ function DrawerCampo({ field, isSdr, onSave, onClose, onRemove }: {
               ))}
             </div>
             {local.group === 'f3' && (
-              <div style={{ fontSize: 10.5, color: 'var(--o-dim)', marginTop: 6 }}>
+              <div style={{ fontSize: 'var(--o-fs-xs)', color: 'var(--o-dim)', marginTop: 6 }}>
                 ⚡ Campos F3 podem ter pergunta estratégica de fechamento no modo passivo
               </div>
             )}
@@ -382,7 +382,7 @@ function DrawerCampo({ field, isSdr, onSave, onClose, onRemove }: {
 
         {/* Divider */}
         <div style={{ borderTop: '1px solid var(--o-b2)', paddingTop: 4 }}>
-          <div style={{ fontSize: 10, color: 'var(--o-dim)', letterSpacing: 1.5, textTransform: 'uppercase', marginBottom: 12 }}>
+          <div style={{ fontSize: 'var(--o-fs-xs)', color: 'var(--o-dim)', letterSpacing: 1.5, textTransform: 'uppercase', marginBottom: 12 }}>
             Modo ativo
           </div>
 
@@ -401,7 +401,7 @@ function DrawerCampo({ field, isSdr, onSave, onClose, onRemove }: {
 
         {/* Passive section */}
         <div style={{ borderTop: '1px solid var(--o-b2)', paddingTop: 4 }}>
-          <div style={{ fontSize: 10, color: 'var(--o-dim)', letterSpacing: 1.5, textTransform: 'uppercase', marginBottom: 12 }}>
+          <div style={{ fontSize: 'var(--o-fs-xs)', color: 'var(--o-dim)', letterSpacing: 1.5, textTransform: 'uppercase', marginBottom: 12 }}>
             Modo passivo
           </div>
 
@@ -448,7 +448,7 @@ function DrawerCampo({ field, isSdr, onSave, onClose, onRemove }: {
                   onChange={e => up('closing_question', e.target.value)}
                   placeholder="Ex: Você teria disponibilidade na quinta às 14h ou na sexta às 10h?"
                 />
-                <div style={{ fontSize: 10.5, color: 'var(--o-dim)', marginTop: 6 }}>
+                <div style={{ fontSize: 'var(--o-fs-xs)', color: 'var(--o-dim)', marginTop: 6 }}>
                   Única pergunta permitida no modo passivo. Use alternativas binárias ou confirmações — nunca perguntas abertas.
                 </div>
               </>
@@ -466,7 +466,7 @@ function DrawerCampo({ field, isSdr, onSave, onClose, onRemove }: {
               onClick={onRemove}
               style={{
                 background: 'transparent', border: '1px solid var(--o-warn)',
-                color: 'var(--o-warn)', borderRadius: 5, padding: '5px 12px', cursor: 'pointer', fontSize: 12,
+                color: 'var(--o-warn)', borderRadius: 5, padding: '5px 12px', cursor: 'pointer', fontSize: 'var(--o-fs-base)',
               }}
             >
               Remover campo
@@ -496,22 +496,22 @@ function AdvancedCriteria({ local, up }: {
           border: 'none', cursor: 'pointer', padding: 0, width: '100%',
         }}
       >
-        <span style={{ fontSize: 10, color: 'var(--o-dim)', letterSpacing: 1.5, textTransform: 'uppercase', flex: 1, textAlign: 'left' }}>
+        <span style={{ fontSize: 'var(--o-fs-xs)', color: 'var(--o-dim)', letterSpacing: 1.5, textTransform: 'uppercase', flex: 1, textAlign: 'left' }}>
           Configurações avançadas
         </span>
         {hasCriteria && (
-          <span style={{ fontSize: 9.5, color: 'var(--o-purple)', fontWeight: 600, letterSpacing: 0.5 }}>
+          <span style={{ fontSize: 'var(--o-fs-xs)', color: 'var(--o-purple)', fontWeight: 600, letterSpacing: 0.5 }}>
             configurado
           </span>
         )}
-        <span style={{ fontSize: 13, color: 'var(--o-dim)', transform: open ? 'rotate(180deg)' : 'none', transition: 'transform .2s' }}>
+        <span style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-dim)', transform: open ? 'rotate(180deg)' : 'none', transition: 'transform .2s' }}>
           ▾
         </span>
       </button>
 
       {open && (
         <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <div style={{ fontSize: 11, color: 'var(--o-dim)', lineHeight: 1.5 }}>
+          <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-dim)', lineHeight: 1.5 }}>
             Critérios opcionais que orientam o agente a reagir naturalmente a cada resposta —
             com conexão se dentro do critério, ou com compreensão breve se fora.
           </div>
@@ -637,7 +637,7 @@ function ModalFiltroSDR({ group, responseStyle, fields, onUpdate, onClose, onAdd
             className="o-btn o-btn-sm"
             onClick={handleGenerateForFilter}
             disabled={isFilterGenerating}
-            style={{ fontSize: 10, padding: '2px 8px', opacity: isFilterGenerating ? 0.6 : 1 }}
+            style={{ fontSize: 'var(--o-fs-xs)', padding: '2px 8px', opacity: isFilterGenerating ? 0.6 : 1 }}
           >
             {isFilterGenerating ? '...' : '✦ Gerar com IA'}
           </button>
@@ -645,7 +645,7 @@ function ModalFiltroSDR({ group, responseStyle, fields, onUpdate, onClose, onAdd
 
         {/* Erro de geração */}
         {filterGenError && (
-          <div style={{ fontSize: 11, color: 'var(--o-error, #f87171)', marginBottom: 8 }}>
+          <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-error, #f87171)', marginBottom: 8 }}>
             {filterGenError}
           </div>
         )}
@@ -658,29 +658,29 @@ function ModalFiltroSDR({ group, responseStyle, fields, onUpdate, onClose, onAdd
             borderRadius: 6, padding: 12, marginBottom: 12,
           }}>
             {filterExplanation && (
-              <div style={{ fontSize: 11, color: 'var(--o-sub)', marginBottom: 10 }}>
+              <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-sub)', marginBottom: 10 }}>
                 ✦ {filterExplanation}
               </div>
             )}
             {filterPreview.map(f => (
-              <div key={f.key} style={{ fontSize: 12, marginBottom: 6, padding: '7px 10px', background: 'var(--o-b1)', borderRadius: 4 }}>
+              <div key={f.key} style={{ fontSize: 'var(--o-fs-base)', marginBottom: 6, padding: '7px 10px', background: 'var(--o-b1)', borderRadius: 4 }}>
                 <div style={{ fontWeight: 500, color: 'var(--o-text)' }}>{f.label}</div>
                 {f.question && (
-                  <div style={{ fontSize: 11, color: 'var(--o-sub)', marginTop: 2 }}>"{f.question}"</div>
+                  <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-sub)', marginTop: 2 }}>"{f.question}"</div>
                 )}
               </div>
             ))}
             <div style={{ display: 'flex', gap: 6, marginTop: 10, flexWrap: 'wrap' }}>
               <button className="o-btn o-btn-primary o-btn-sm" onClick={() => applyFilterPreview('merge')}
-                style={{ fontSize: 11, padding: '3px 10px' }}>
+                style={{ fontSize: 'var(--o-fs-sm)', padding: '3px 10px' }}>
                 Adicionar ao filtro
               </button>
               <button className="o-btn o-btn-sm" onClick={() => applyFilterPreview('replace')}
-                style={{ fontSize: 11, padding: '3px 10px' }}>
+                style={{ fontSize: 'var(--o-fs-sm)', padding: '3px 10px' }}>
                 Substituir campos do filtro
               </button>
               <button className="o-btn o-btn-sm" onClick={() => setFilterPreview(null)}
-                style={{ fontSize: 11, padding: '3px 10px' }}>
+                style={{ fontSize: 'var(--o-fs-sm)', padding: '3px 10px' }}>
                 Descartar
               </button>
             </div>
@@ -691,7 +691,7 @@ function ModalFiltroSDR({ group, responseStyle, fields, onUpdate, onClose, onAdd
           <div style={{
             padding: '8px 12px', marginBottom: 12, borderRadius: 5,
             background: 'color-mix(in srgb, var(--o-purple) 8%, transparent)',
-            fontSize: 11, color: 'var(--o-sub)',
+            fontSize: 'var(--o-fs-sm)', color: 'var(--o-sub)',
           }}>
             {group === 'f3'
               ? '⚡ Modo passivo · Campos com pergunta de fechamento configurada a exibirão abaixo.'
@@ -700,7 +700,7 @@ function ModalFiltroSDR({ group, responseStyle, fields, onUpdate, onClose, onAdd
         )}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
           {groupFields.length === 0 && (
-            <div style={{ fontSize: 12, color: 'var(--o-dim)', padding: '12px 0', textAlign: 'center' }}>
+            <div style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-dim)', padding: '12px 0', textAlign: 'center' }}>
               Nenhum campo neste filtro. Clique em "Adicionar" para começar.
             </div>
           )}
@@ -714,25 +714,25 @@ function ModalFiltroSDR({ group, responseStyle, fields, onUpdate, onClose, onAdd
                 opacity: f.mode === 'off' ? 0.5 : 1,
               }}
             >
-              <span className="font-mono-orion" style={{ fontSize: 10, color: 'var(--o-dim)', paddingTop: 3, minWidth: 20, flexShrink: 0 }}>
+              <span className="font-data-orion" style={{ fontSize: 'var(--o-fs-xs)', color: 'var(--o-dim)', paddingTop: 3, minWidth: 20, flexShrink: 0 }}>
                 {String(i + 1).padStart(2, '0')}
               </span>
               <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: 12.5, color: 'var(--o-text)', fontWeight: 500 }}>{f.label}</div>
+                <div style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-text)', fontWeight: 500 }}>{f.label}</div>
                 {isPassive
-                  ? <div style={{ fontSize: 11, color: 'var(--o-sub)', marginTop: 3 }}>
+                  ? <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-sub)', marginTop: 3 }}>
                       {group === 'f3' && f.allow_closing_question && f.closing_question
                         ? <><span style={{ color: 'var(--o-purple)' }}>⚡</span> {f.closing_question}</>
                         : f.passive_hint ? `○ ${f.passive_hint}` : '—'
                       }
                     </div>
-                  : f.question && <div style={{ fontSize: 11, color: 'var(--o-sub)', marginTop: 3 }}>"{f.question}"</div>
+                  : f.question && <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-sub)', marginTop: 3 }}>"{f.question}"</div>
                 }
               </div>
               <ModeBadge mode={f.mode} passive={isPassive} onClick={() => handleCycleMode(f.key)} />
               <button
                 onClick={() => handleRemoveField(f.key)}
-                style={{ background: 'transparent', border: 'none', color: 'var(--o-dim)', cursor: 'pointer', padding: '2px 4px', fontSize: 13, flexShrink: 0 }}
+                style={{ background: 'transparent', border: 'none', color: 'var(--o-dim)', cursor: 'pointer', padding: '2px 4px', fontSize: 'var(--o-fs-base)', flexShrink: 0 }}
                 title="Remover campo"
               >✕</button>
               <button
@@ -804,12 +804,12 @@ function SecaoCamposPlana({ fields, responseStyle, agentMode, onUpdate }: {
       />
 
       {headerSub && (
-        <div style={{ fontSize: 11.5, color: 'var(--o-sub)', marginBottom: 12, paddingLeft: 2 }}>{headerSub}</div>
+        <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-sub)', marginBottom: 12, paddingLeft: 2 }}>{headerSub}</div>
       )}
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 24 }}>
         {fields.length === 0 && (
-          <div style={{ fontSize: 12, color: 'var(--o-dim)', padding: '12px 0', textAlign: 'center' }}>
+          <div style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-dim)', padding: '12px 0', textAlign: 'center' }}>
             Nenhum campo configurado. Clique em "Adicionar campo" para começar.
           </div>
         )}
@@ -824,15 +824,15 @@ function SecaoCamposPlana({ fields, responseStyle, agentMode, onUpdate }: {
             }}
           >
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontSize: 12.5, color: 'var(--o-text)', fontWeight: 500 }}>{f.label}</div>
+              <div style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-text)', fontWeight: 500 }}>{f.label}</div>
               {isPassive
-                ? <div style={{ fontSize: 11, color: 'var(--o-sub)', marginTop: 3 }}>
+                ? <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-sub)', marginTop: 3 }}>
                     {f.allow_closing_question && f.closing_question
                       ? <><span style={{ color: 'var(--o-purple)' }}>⚡</span> {f.closing_question}</>
                       : f.passive_hint ? `○ ${f.passive_hint}` : '—'
                     }
                   </div>
-                : f.question && <div style={{ fontSize: 11, color: 'var(--o-sub)', marginTop: 3 }}>"{f.question}"</div>
+                : f.question && <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-sub)', marginTop: 3 }}>"{f.question}"</div>
               }
             </div>
             <ModeBadge mode={f.mode} passive={isPassive} onClick={() => handleCycleMode(f.key)} />
@@ -929,9 +929,9 @@ function DrawerScore({ value, onSave, onClose }: { value: number; onSave: (v: nu
             min={0} max={12} step={1} value={local}
             onChange={e => setLocal(Number(e.target.value))}
           />
-          <span className="font-mono-orion" style={{ fontSize: 14, color: 'var(--o-text)', minWidth: 28, textAlign: 'right' }}>{local}</span>
+          <span className="font-data-orion" style={{ fontSize: 14, color: 'var(--o-text)', minWidth: 28, textAlign: 'right' }}>{local}</span>
         </div>
-        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 10, color: 'var(--o-dim)', marginTop: 4 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 'var(--o-fs-xs)', color: 'var(--o-dim)', marginTop: 4 }}>
           <span>0 (sem filtro)</span>
           <span>6 (padrão)</span>
           <span>12 (máximo)</span>
@@ -966,11 +966,11 @@ function DrawerTolerancia({ value, onSave, onClose }: {
               background: local === opt.key ? 'color-mix(in srgb, var(--o-purple) 12%, transparent)' : 'transparent',
             }}
           >
-            <div style={{ fontSize: 12.5, fontWeight: 500, color: local === opt.key ? 'var(--o-purple)' : 'var(--o-text)' }}>
+            <div style={{ fontSize: 'var(--o-fs-base)', fontWeight: 500, color: local === opt.key ? 'var(--o-purple)' : 'var(--o-text)' }}>
               {TOLERANCE_LABELS[opt.key]}
-              {opt.key === 'equilibrado' && <span style={{ fontSize: 10, color: 'var(--o-dim)', fontWeight: 400 }}> · padrão</span>}
+              {opt.key === 'equilibrado' && <span style={{ fontSize: 'var(--o-fs-xs)', color: 'var(--o-dim)', fontWeight: 400 }}> · padrão</span>}
             </div>
-            <div style={{ fontSize: 11, color: 'var(--o-sub)', marginTop: 3, lineHeight: 1.5 }}>{opt.desc}</div>
+            <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-sub)', marginTop: 3, lineHeight: 1.5 }}>{opt.desc}</div>
           </button>
         ))}
       </div>
@@ -1033,7 +1033,7 @@ function ModalAddCampoSDR({ fields, onAdd, onClose }: {
                 onClick={() => setGroup(g)}
                 style={{
                   flex: 1, padding: '7px 0', borderRadius: 5, border: '1px solid',
-                  cursor: 'pointer', fontSize: 11.5, fontWeight: 500,
+                  cursor: 'pointer', fontSize: 'var(--o-fs-sm)', fontWeight: 500,
                   borderColor: group === g ? 'var(--o-purple)' : 'var(--o-b2)',
                   background: group === g ? 'color-mix(in srgb, var(--o-purple) 15%, transparent)' : 'transparent',
                   color: group === g ? 'var(--o-purple)' : 'var(--o-sub)',
@@ -1053,7 +1053,7 @@ function ModalAddCampoSDR({ fields, onAdd, onClose }: {
                 onClick={() => setMode(m)}
                 style={{
                   flex: 1, padding: '7px 0', borderRadius: 5, border: '1px solid',
-                  cursor: 'pointer', fontSize: 11, fontWeight: 500,
+                  cursor: 'pointer', fontSize: 'var(--o-fs-sm)', fontWeight: 500,
                   borderColor: mode === m ? 'var(--o-purple)' : 'var(--o-b2)',
                   background: mode === m ? 'color-mix(in srgb, var(--o-purple) 15%, transparent)' : 'transparent',
                   color: mode === m ? 'var(--o-purple)' : 'var(--o-sub)',
@@ -1169,7 +1169,7 @@ export function CamadaQualificacao({ config, onUpdate }: CamadaQualificacaoProps
       className="o-btn o-btn-sm"
       onClick={handleGenerate}
       disabled={isGenerating}
-      style={{ fontSize: 10, padding: '2px 8px', opacity: isGenerating ? 0.6 : 1 }}
+      style={{ fontSize: 'var(--o-fs-xs)', padding: '2px 8px', opacity: isGenerating ? 0.6 : 1 }}
     >
       {isGenerating ? '...' : '✦ Gerar com IA'}
     </button>
@@ -1208,7 +1208,7 @@ export function CamadaQualificacao({ config, onUpdate }: CamadaQualificacaoProps
       )}
 
       {generateError && (
-        <div style={{ fontSize: 11, color: 'var(--o-error, #f87171)', marginBottom: 8, paddingLeft: 2 }}>
+        <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-error, #f87171)', marginBottom: 8, paddingLeft: 2 }}>
           {generateError}
         </div>
       )}
@@ -1225,7 +1225,7 @@ export function CamadaQualificacao({ config, onUpdate }: CamadaQualificacaoProps
             }
           />
           {isPassive && (
-            <div style={{ fontSize: 11.5, color: 'var(--o-sub)', marginBottom: 12, paddingLeft: 2 }}>
+            <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-sub)', marginBottom: 12, paddingLeft: 2 }}>
               Modo passivo · O agente capta naturalmente; apenas perguntas de fechamento (F3) são permitidas.
             </div>
           )}
@@ -1371,11 +1371,11 @@ function FiltroCard({ label, count, sub, onClick, highlight, help }: {
   const hasFields = count > 0;
   return (
     <div className="o-edit-card" onClick={onClick} style={highlight ? { borderColor: 'color-mix(in srgb, var(--o-purple) 40%, transparent)' } : undefined}>
-      <div className="font-mono-orion" style={{ fontSize: 8, letterSpacing: 2, textTransform: 'uppercase', color: highlight ? 'var(--o-purple)' : 'var(--o-dim)', marginBottom: 6, display: 'flex', alignItems: 'center' }}>{label}{help && <FieldHelp text={help} />}</div>
-      <div style={{ fontSize: 13, color: 'var(--o-text)', marginBottom: 4 }}>
+      <div className="font-data-orion" style={{ fontSize: 'var(--o-fs-xs)', letterSpacing: 2, textTransform: 'uppercase', color: highlight ? 'var(--o-purple)' : 'var(--o-dim)', marginBottom: 6, display: 'flex', alignItems: 'center' }}>{label}{help && <FieldHelp text={help} />}</div>
+      <div style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-text)', marginBottom: 4 }}>
         {count === 0 ? 'Sem campos' : `${count} campo${count !== 1 ? 's' : ''} ativo${count !== 1 ? 's' : ''}`}
       </div>
-      <div style={{ fontSize: 11, color: 'var(--o-sub)', fontWeight: 300, marginBottom: 8 }}>{sub}</div>
+      <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-sub)', fontWeight: 300, marginBottom: 8 }}>{sub}</div>
       <span className={`o-badge ${hasFields ? 'o-badge-ok' : 'o-badge-warn'}`}>
         {hasFields ? 'Editar campos' : 'Adicionar campos'}
       </span>
@@ -1472,45 +1472,45 @@ function DrawerGerarCampos({
         <div key={f.key} style={{ padding: '10px 12px', background: 'var(--o-b1)', borderRadius: 6, marginBottom: 8, border: '1px solid color-mix(in srgb, var(--o-purple, #7c3aed) 50%, transparent)' }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             <div>
-              <div style={{ fontSize: 10, color: 'var(--o-dim)', marginBottom: 3 }}>Label</div>
+              <div style={{ fontSize: 'var(--o-fs-xs)', color: 'var(--o-dim)', marginBottom: 3 }}>Label</div>
               <input
                 className="o-input"
                 value={editDraft.label}
                 onChange={e => setEditDraft(d => d ? { ...d, label: e.target.value } : d)}
                 placeholder="Ex: Faturamento Anual"
-                style={{ width: '100%', fontSize: 12 }}
+                style={{ width: '100%', fontSize: 'var(--o-fs-base)' }}
                 autoFocus
               />
             </div>
             <div>
-              <div style={{ fontSize: 10, color: 'var(--o-dim)', marginBottom: 3 }}>Pergunta</div>
+              <div style={{ fontSize: 'var(--o-fs-xs)', color: 'var(--o-dim)', marginBottom: 3 }}>Pergunta</div>
               <textarea
                 className="o-input"
                 value={editDraft.question ?? ''}
                 onChange={e => setEditDraft(d => d ? { ...d, question: e.target.value } : d)}
                 placeholder="Ex: Qual é o faturamento anual da empresa?"
                 rows={2}
-                style={{ width: '100%', fontSize: 12, resize: 'vertical' }}
+                style={{ width: '100%', fontSize: 'var(--o-fs-base)', resize: 'vertical' }}
               />
             </div>
             <div>
-              <div style={{ fontSize: 10, color: 'var(--o-dim)', marginBottom: 3 }}>Capturar passivamente</div>
+              <div style={{ fontSize: 'var(--o-fs-xs)', color: 'var(--o-dim)', marginBottom: 3 }}>Capturar passivamente</div>
               <input
                 className="o-input"
                 value={editDraft.passive_hint ?? ''}
                 onChange={e => setEditDraft(d => d ? { ...d, passive_hint: e.target.value } : d)}
                 placeholder="Ex: Se o lead mencionar valores de faturamento"
-                style={{ width: '100%', fontSize: 12 }}
+                style={{ width: '100%', fontSize: 'var(--o-fs-base)' }}
               />
             </div>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               <div>
-                <div style={{ fontSize: 10, color: 'var(--o-dim)', marginBottom: 3 }}>Modo</div>
+                <div style={{ fontSize: 'var(--o-fs-xs)', color: 'var(--o-dim)', marginBottom: 3 }}>Modo</div>
                 <select
                   className="o-input"
                   value={editDraft.mode}
                   onChange={e => setEditDraft(d => d ? { ...d, mode: e.target.value as 'required' | 'optional' } : d)}
-                  style={{ fontSize: 12 }}
+                  style={{ fontSize: 'var(--o-fs-base)' }}
                 >
                   <option value="required">Obrigatório</option>
                   <option value="optional">Opcional</option>
@@ -1518,12 +1518,12 @@ function DrawerGerarCampos({
               </div>
               {isSdr && (
                 <div>
-                  <div style={{ fontSize: 10, color: 'var(--o-dim)', marginBottom: 3 }}>Grupo</div>
+                  <div style={{ fontSize: 'var(--o-fs-xs)', color: 'var(--o-dim)', marginBottom: 3 }}>Grupo</div>
                   <select
                     className="o-input"
                     value={editDraft.group ?? 'f1'}
                     onChange={e => setEditDraft(d => d ? { ...d, group: e.target.value as 'f1' | 'f2' | 'f3' } : d)}
-                    style={{ fontSize: 12 }}
+                    style={{ fontSize: 'var(--o-fs-base)' }}
                   >
                     <option value="f1">F1 · Perfil e Fit</option>
                     <option value="f2">F2 · Intenção e Dor</option>
@@ -1533,10 +1533,10 @@ function DrawerGerarCampos({
               )}
             </div>
             <div style={{ display: 'flex', gap: 6 }}>
-              <button className="o-btn o-btn-primary o-btn-sm" onClick={saveEdit} disabled={!editDraft.label.trim()} style={{ fontSize: 11, padding: '3px 10px' }}>
+              <button className="o-btn o-btn-primary o-btn-sm" onClick={saveEdit} disabled={!editDraft.label.trim()} style={{ fontSize: 'var(--o-fs-sm)', padding: '3px 10px' }}>
                 Salvar
               </button>
-              <button className="o-btn o-btn-sm" onClick={cancelEdit} style={{ fontSize: 11, padding: '3px 10px' }}>
+              <button className="o-btn o-btn-sm" onClick={cancelEdit} style={{ fontSize: 'var(--o-fs-sm)', padding: '3px 10px' }}>
                 Cancelar
               </button>
             </div>
@@ -1549,10 +1549,10 @@ function DrawerGerarCampos({
       <div key={f.key} style={{ padding: '10px 12px', background: 'var(--o-b1)', borderRadius: 6, marginBottom: 8 }}>
         <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8, marginBottom: 4 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-            <span style={{ fontSize: 12, color: 'var(--o-text)', fontWeight: 500 }}>
+            <span style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-text)', fontWeight: 500 }}>
               {f.label || <span style={{ color: 'var(--o-dim)' }}>Sem nome</span>}
             </span>
-            <span className={`o-badge ${f.mode === 'required' ? 'o-badge-ok' : 'o-badge-warn'}`} style={{ fontSize: 9 }}>
+            <span className={`o-badge ${f.mode === 'required' ? 'o-badge-ok' : 'o-badge-warn'}`} style={{ fontSize: 'var(--o-fs-xs)' }}>
               {f.mode === 'required' ? 'Obrigatório' : 'Opcional'}
             </span>
           </div>
@@ -1560,22 +1560,22 @@ function DrawerGerarCampos({
             <button
               onClick={() => startEdit(f)}
               title="Editar"
-              style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--o-dim)', fontSize: 13, padding: '1px 5px', borderRadius: 3, lineHeight: 1 }}
+              style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--o-dim)', fontSize: 'var(--o-fs-base)', padding: '1px 5px', borderRadius: 3, lineHeight: 1 }}
             >✎</button>
             <button
               onClick={() => removeField(f.key)}
               title="Remover"
-              style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--o-dim)', fontSize: 13, padding: '1px 5px', borderRadius: 3, lineHeight: 1 }}
+              style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--o-dim)', fontSize: 'var(--o-fs-base)', padding: '1px 5px', borderRadius: 3, lineHeight: 1 }}
             >✕</button>
           </div>
         </div>
         {f.question && (
-          <div style={{ fontSize: 11, color: 'var(--o-sub)', marginBottom: 2 }}>
+          <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-sub)', marginBottom: 2 }}>
             <span style={{ color: 'var(--o-dim)' }}>Pergunta:</span> {f.question}
           </div>
         )}
         {f.passive_hint && (
-          <div style={{ fontSize: 11, color: 'var(--o-sub)' }}>
+          <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-sub)' }}>
             <span style={{ color: 'var(--o-dim)' }}>Capturar:</span> {f.passive_hint}
           </div>
         )}
@@ -1589,7 +1589,7 @@ function DrawerGerarCampos({
         <div className="o-modal-header">
           <div>
             <div className="font-display" style={{ fontSize: 20, fontWeight: 400, color: 'var(--o-text)' }}>Campos gerados pela IA</div>
-            <div style={{ fontSize: 12, color: 'var(--o-sub)', fontWeight: 300, marginTop: 3 }}>
+            <div style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-sub)', fontWeight: 300, marginTop: 3 }}>
               Revise e personalize antes de salvar
             </div>
           </div>
@@ -1598,7 +1598,7 @@ function DrawerGerarCampos({
 
         <div className="o-modal-body" style={{ maxHeight: '60vh', overflowY: 'auto' }}>
           {preview.explanation && (
-            <div style={{ fontSize: 11.5, color: 'var(--o-sub)', marginBottom: 16, padding: '8px 12px', background: 'var(--o-b1)', borderRadius: 6, borderLeft: '2px solid var(--o-purple, #7c3aed)' }}>
+            <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-sub)', marginBottom: 16, padding: '8px 12px', background: 'var(--o-b1)', borderRadius: 6, borderLeft: '2px solid var(--o-purple, #7c3aed)' }}>
               {preview.explanation}
             </div>
           )}
@@ -1608,14 +1608,14 @@ function DrawerGerarCampos({
               const groupFields = editableFields.filter(f => f.group === g);
               return (
                 <div key={g} style={{ marginBottom: 16 }}>
-                  <div className="font-mono-orion" style={{ fontSize: 8, letterSpacing: '2.5px', textTransform: 'uppercase', color: 'var(--o-dim)', marginBottom: 8 }}>
+                  <div className="font-data-orion" style={{ fontSize: 'var(--o-fs-xs)', letterSpacing: '2.5px', textTransform: 'uppercase', color: 'var(--o-dim)', marginBottom: 8 }}>
                     {GROUP_LABELS[g]}
                   </div>
                   {groupFields.map(renderField)}
                   <button
                     className="o-btn o-btn-sm"
                     onClick={() => addBlankField(g)}
-                    style={{ fontSize: 10, padding: '2px 8px', marginTop: 2 }}
+                    style={{ fontSize: 'var(--o-fs-xs)', padding: '2px 8px', marginTop: 2 }}
                   >+ Adicionar campo</button>
                 </div>
               );
@@ -1626,20 +1626,20 @@ function DrawerGerarCampos({
               <button
                 className="o-btn o-btn-sm"
                 onClick={() => addBlankField()}
-                style={{ fontSize: 10, padding: '2px 8px', marginTop: 4 }}
+                style={{ fontSize: 'var(--o-fs-xs)', padding: '2px 8px', marginTop: 4 }}
               >+ Adicionar campo</button>
             </>
           )}
 
           {editableFields.length === 0 && (
-            <div style={{ fontSize: 12, color: 'var(--o-sub)', textAlign: 'center', padding: '16px 0' }}>
+            <div style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-sub)', textAlign: 'center', padding: '16px 0' }}>
               Nenhum campo. Adicione manualmente ou gere com IA.
             </div>
           )}
         </div>
 
         {generateMoreError && (
-          <div style={{ fontSize: 11, color: 'var(--o-error, #f87171)', padding: '4px 16px' }}>
+          <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-error, #f87171)', padding: '4px 16px' }}>
             {generateMoreError}
           </div>
         )}
@@ -1649,7 +1649,7 @@ function DrawerGerarCampos({
             className="o-btn o-btn-sm"
             onClick={handleGenerateMore}
             disabled={isGeneratingMore}
-            style={{ fontSize: 10, padding: '2px 8px', opacity: isGeneratingMore ? 0.6 : 1 }}
+            style={{ fontSize: 'var(--o-fs-xs)', padding: '2px 8px', opacity: isGeneratingMore ? 0.6 : 1 }}
           >
             {isGeneratingMore ? '...' : '✦ Gerar mais com IA'}
           </button>

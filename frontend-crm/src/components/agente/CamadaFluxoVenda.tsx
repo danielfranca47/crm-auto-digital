@@ -305,7 +305,7 @@ function BlockForm({ block, setBlock, knowledgeItems, customVars, phaseBlocks }:
                 <option key={b.id} value={b.id}>{b.label || blockSummary(b) || BLOCK_TYPE_LABELS[b.typeId]}</option>
               ))}
             </select>
-            <div style={{ fontSize: 11, color: 'var(--o-sub)', marginTop: 4 }}>
+            <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-sub)', marginTop: 4 }}>
               Só dispara depois de o bloco escolhido já ter disparado num turno anterior (nunca no mesmo turno).
             </div>
           </div>
@@ -315,7 +315,7 @@ function BlockForm({ block, setBlock, knowledgeItems, customVars, phaseBlocks }:
     case 'phase_trigger':
       return (
         <>
-          <div style={{ fontSize: 12.5, color: 'var(--o-sub)', padding: '8px 0', lineHeight: 1.6 }}>
+          <div style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-sub)', padding: '8px 0', lineHeight: 1.6 }}>
             Este gatilho dispara automaticamente quando o lead entra nesta fase. Não requer configuração adicional.
           </div>
           <ToggleRow
@@ -390,7 +390,7 @@ function BlockForm({ block, setBlock, knowledgeItems, customVars, phaseBlocks }:
                 <option key={b.id} value={b.id}>{b.label || blockSummary(b) || BLOCK_TYPE_LABELS[b.typeId]}</option>
               ))}
             </select>
-            <div style={{ fontSize: 11, color: 'var(--o-sub)', marginTop: 4 }}>
+            <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-sub)', marginTop: 4 }}>
               Só dispara depois de o bloco escolhido já ter disparado num turno anterior (nunca no mesmo turno).
             </div>
           </div>
@@ -409,7 +409,7 @@ function BlockForm({ block, setBlock, knowledgeItems, customVars, phaseBlocks }:
                 <option key={b.id} value={b.id}>{b.label || blockSummary(b) || BLOCK_TYPE_LABELS[b.typeId]}</option>
               ))}
             </select>
-            <div style={{ fontSize: 11, color: 'var(--o-sub)', marginTop: 4 }}>
+            <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-sub)', marginTop: 4 }}>
               Dispara automaticamente, sem precisar de palavra-chave ou intenção, assim que o
               bloco escolhido já tiver disparado num turno anterior (nunca no mesmo turno). Sem
               escolher nada aqui, as ações seguintes disparam sempre que a fase for avaliada —
@@ -424,7 +424,7 @@ function BlockForm({ block, setBlock, knowledgeItems, customVars, phaseBlocks }:
         <>
           <div className="o-field">
             <label className="o-field-label">Instrução para o agente *</label>
-            <div className="o-field-hint">Texto injetado no contexto do agente com alta prioridade. Digite <kbd style={{ fontFamily: 'monospace', padding: '0 3px', borderRadius: 2, background: 'var(--o-b1)', fontSize: 10 }}>/</kbd> para inserir variáveis.</div>
+            <div className="o-field-hint">Texto injetado no contexto do agente com alta prioridade. Digite <kbd style={{ fontFamily: 'monospace', padding: '0 3px', borderRadius: 2, background: 'var(--o-b1)', fontSize: 'var(--o-fs-xs)' }}>/</kbd> para inserir variáveis.</div>
             <VariableTextarea
               value={block.content || ''}
               onChange={v => set('content', v)}
@@ -455,7 +455,7 @@ function BlockForm({ block, setBlock, knowledgeItems, customVars, phaseBlocks }:
         <>
           <div className="o-field">
             <label className="o-field-label">Texto da mensagem *</label>
-            <div className="o-field-hint">Enviado diretamente ao lead — não gerado pela IA. Digite <kbd style={{ fontFamily: 'monospace', padding: '0 3px', borderRadius: 2, background: 'var(--o-b1)', fontSize: 10 }}>/</kbd> para inserir variáveis, como <code style={{ fontSize: 11 }}>{'{{lead.nome}}'}</code>.</div>
+            <div className="o-field-hint">Enviado diretamente ao lead — não gerado pela IA. Digite <kbd style={{ fontFamily: 'monospace', padding: '0 3px', borderRadius: 2, background: 'var(--o-b1)', fontSize: 'var(--o-fs-xs)' }}>/</kbd> para inserir variáveis, como <code style={{ fontSize: 'var(--o-fs-sm)' }}>{'{{lead.nome}}'}</code>.</div>
             <VariableTextarea
               value={block.content || ''}
               onChange={v => set('content', v)}
@@ -483,7 +483,7 @@ function BlockForm({ block, setBlock, knowledgeItems, customVars, phaseBlocks }:
             <div className="o-field-hint">Imagem, vídeo, áudio (mp3/ogg) ou PDF.</div>
 
             {mediaUploading && (
-              <div style={{ fontSize: 12, color: 'var(--o-sub)', padding: '6px 0' }}>A enviar...</div>
+              <div style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-sub)', padding: '6px 0' }}>A enviar...</div>
             )}
 
             {hasDirectUpload && !mediaUploading && (
@@ -493,7 +493,7 @@ function BlockForm({ block, setBlock, knowledgeItems, customVars, phaseBlocks }:
                 background: 'color-mix(in srgb, var(--o-active) 8%, transparent)',
               }}>
                 <MediaPreviewChip media={{ media_url: block.media_url!, media_type: block.media_type || 'image' }} />
-                <span style={{ fontSize: 12, color: 'var(--o-text)', flex: 1 }}>
+                <span style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-text)', flex: 1 }}>
                   {block.media_type} · carregado
                 </span>
                 <button
@@ -506,7 +506,7 @@ function BlockForm({ block, setBlock, knowledgeItems, customVars, phaseBlocks }:
             {!hasDirectUpload && !mediaUploading && (
               <label style={{
                 display: 'inline-flex', alignItems: 'center', gap: 6, cursor: 'pointer',
-                padding: '6px 12px', borderRadius: 8, fontSize: 13,
+                padding: '6px 12px', borderRadius: 8, fontSize: 'var(--o-fs-base)',
                 border: '1.5px dashed var(--o-b1)', color: 'var(--o-sub)',
                 transition: 'all .15s',
               }}>
@@ -518,18 +518,18 @@ function BlockForm({ block, setBlock, knowledgeItems, customVars, phaseBlocks }:
             )}
 
             {mediaUploadError && (
-              <div style={{ fontSize: 11, color: 'var(--o-error)', marginTop: 4 }}>{mediaUploadError}</div>
+              <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-error)', marginTop: 4 }}>{mediaUploadError}</div>
             )}
           </div>
 
           {/* ── Ou selecionar da base de conhecimento ───────── */}
           {!hasDirectUpload && (
             <div className="o-field">
-              <div style={{ fontSize: 11, color: 'var(--o-sub)', textAlign: 'center', margin: '2px 0 6px' }}>
+              <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-sub)', textAlign: 'center', margin: '2px 0 6px' }}>
                 — ou selecione da base de conhecimento —
               </div>
               {allMedia.length === 0 ? (
-                <div style={{ fontSize: 12, color: 'var(--o-sub)', padding: '4px 0' }}>
+                <div style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-sub)', padding: '4px 0' }}>
                   Nenhum arquivo na base de conhecimento.
                 </div>
               ) : (
@@ -548,10 +548,10 @@ function BlockForm({ block, setBlock, knowledgeItems, customVars, phaseBlocks }:
                         }}>
                         <MediaPreviewChip media={media} />
                         <div style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
-                          <span style={{ fontSize: 12.5, fontWeight: 500, color: 'var(--o-text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                          <span style={{ fontSize: 'var(--o-fs-base)', fontWeight: 500, color: 'var(--o-text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                             {item.title || 'Sem título'}
                           </span>
-                          <span style={{ fontSize: 11, color: 'var(--o-sub)' }}>
+                          <span style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-sub)' }}>
                             {media.media_type} · {item.category || 'sem categoria'}
                           </span>
                         </div>
@@ -623,7 +623,7 @@ function BlockForm({ block, setBlock, knowledgeItems, customVars, phaseBlocks }:
         return (
           <div className="o-field">
             <div style={{
-              fontSize: 12.5, color: '#f59e0b', background: '#f59e0b1a', border: '1px solid #f59e0b44',
+              fontSize: 'var(--o-fs-base)', color: '#f59e0b', background: '#f59e0b1a', border: '1px solid #f59e0b44',
               borderRadius: 8, padding: 10, lineHeight: 1.6,
             }}>
               Este bloco está num formato antigo que nunca teve efeito real na conversa.
@@ -684,7 +684,7 @@ function BlockForm({ block, setBlock, knowledgeItems, customVars, phaseBlocks }:
             <button type="button" onClick={addBranch}
               style={{
                 marginTop: 8, background: 'none', border: '1px dashed var(--o-b1)', borderRadius: 6,
-                padding: '6px 12px', cursor: 'pointer', fontSize: 12.5, color: 'var(--o-sub)',
+                padding: '6px 12px', cursor: 'pointer', fontSize: 'var(--o-fs-base)', color: 'var(--o-sub)',
               }}>
               + Adicionar caminho
             </button>
@@ -780,7 +780,7 @@ function BlockModal({ phaseId, initial, knowledgeItems, onSave, onClose, groupMo
             <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--o-text)' }}>
               {isEdit ? 'Editar bloco' : groupMode ? 'Adicionar ao gatilho' : 'Adicionar bloco'}
             </div>
-            <div style={{ fontSize: 11.5, color: 'var(--o-sub)', marginTop: 2 }}>
+            <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-sub)', marginTop: 2 }}>
               {phaseName} — {SALES_FLOW_PHASE_ID_LABELS[phaseId]}
             </div>
           </div>
@@ -797,7 +797,7 @@ function BlockModal({ phaseId, initial, knowledgeItems, onSave, onClose, groupMo
                 <button key={cat.id}
                   onClick={() => { setActiveCat(cat.id); setSelectedTypeId(null); }}
                   style={{
-                    padding: '6px 14px', borderRadius: 20, fontSize: 12, fontWeight: 600, cursor: 'pointer',
+                    padding: '6px 14px', borderRadius: 20, fontSize: 'var(--o-fs-base)', fontWeight: 600, cursor: 'pointer',
                     border: `1px solid ${isActive ? catColors[cat.id] : 'var(--o-b1)'}`,
                     background: isActive ? `${catColors[cat.id]}22` : 'transparent',
                     color: isActive ? catColors[cat.id] : 'var(--o-sub)',
@@ -824,12 +824,12 @@ function BlockModal({ phaseId, initial, knowledgeItems, onSave, onClose, groupMo
                   }}>
                   <span style={{ fontSize: 20, lineHeight: 1, flexShrink: 0 }}>{meta.icon}</span>
                   <div>
-                    <div style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--o-text)', marginBottom: 2 }}>
+                    <div style={{ fontSize: 'var(--o-fs-base)', fontWeight: 600, color: 'var(--o-text)', marginBottom: 2 }}>
                       {BLOCK_TYPE_LABELS[typeId]}
                     </div>
-                    <div style={{ fontSize: 11, color: 'var(--o-sub)', lineHeight: 1.4 }}>{meta.desc}</div>
+                    <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-sub)', lineHeight: 1.4 }}>{meta.desc}</div>
                     <span style={{
-                      display: 'inline-block', fontSize: 9, fontWeight: 700, textTransform: 'uppercase',
+                      display: 'inline-block', fontSize: 'var(--o-fs-xs)', fontWeight: 700, textTransform: 'uppercase',
                       letterSpacing: '0.06em', padding: '2px 5px', borderRadius: 4, marginTop: 4,
                       background: `${meta.color}22`, color: meta.color,
                     }}>
@@ -952,7 +952,7 @@ function RuleBuilderModal({ phaseId, knowledgeItems, onSave, onClose, customVars
     if (step === 'pick-trigger') return (
       <>
         <div style={{ padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <div style={{ fontSize: 12, color: 'var(--o-sub)' }}>
+          <div style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-sub)' }}>
             Escolha o que ativa esta regra. O gatilho governa todas as ações que adicionar a seguir.
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
@@ -969,9 +969,9 @@ function RuleBuilderModal({ phaseId, knowledgeItems, onSave, onClose, customVars
                   onMouseLeave={e => { const el = e.currentTarget as HTMLDivElement; el.style.borderColor = 'var(--o-b1)'; el.style.background = 'var(--o-bg2)'; }}>
                   <span style={{ fontSize: 20, lineHeight: 1, flexShrink: 0 }}>{meta.icon}</span>
                   <div>
-                    <div style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--o-text)', marginBottom: 2 }}>{BLOCK_TYPE_LABELS[typeId]}</div>
-                    <div style={{ fontSize: 11, color: 'var(--o-sub)', lineHeight: 1.4 }}>{meta.desc}</div>
-                    <span style={{ display: 'inline-block', fontSize: 9, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', padding: '2px 5px', borderRadius: 4, marginTop: 4, background: `${meta.color}22`, color: meta.color }}>GATILHO</span>
+                    <div style={{ fontSize: 'var(--o-fs-base)', fontWeight: 600, color: 'var(--o-text)', marginBottom: 2 }}>{BLOCK_TYPE_LABELS[typeId]}</div>
+                    <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-sub)', lineHeight: 1.4 }}>{meta.desc}</div>
+                    <span style={{ display: 'inline-block', fontSize: 'var(--o-fs-xs)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', padding: '2px 5px', borderRadius: 4, marginTop: 4, background: `${meta.color}22`, color: meta.color }}>GATILHO</span>
                   </div>
                 </div>
               );
@@ -987,8 +987,8 @@ function RuleBuilderModal({ phaseId, knowledgeItems, onSave, onClose, customVars
             onMouseLeave={e => { (e.currentTarget as HTMLDivElement).style.borderColor = 'var(--o-b1)'; }}>
             <span style={{ fontSize: 16 }}>⚡</span>
             <div>
-              <div style={{ fontSize: 12.5, fontWeight: 500, color: 'var(--o-text)' }}>Sem gatilho — sempre ao entrar na fase</div>
-              <div style={{ fontSize: 11, color: 'var(--o-sub)' }}>As ações disparam automaticamente quando o lead chega a esta fase</div>
+              <div style={{ fontSize: 'var(--o-fs-base)', fontWeight: 500, color: 'var(--o-text)' }}>Sem gatilho — sempre ao entrar na fase</div>
+              <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-sub)' }}>As ações disparam automaticamente quando o lead chega a esta fase</div>
             </div>
           </div>
         </div>
@@ -1004,8 +1004,8 @@ function RuleBuilderModal({ phaseId, knowledgeItems, onSave, onClose, customVars
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', borderRadius: 8, border: `1.5px solid ${BLOCK_META[triggerBlock.typeId].color}44`, background: `${BLOCK_META[triggerBlock.typeId].color}10` }}>
             <span style={{ fontSize: 18 }}>{BLOCK_META[triggerBlock.typeId].icon}</span>
             <div>
-              <div style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--o-text)' }}>{BLOCK_TYPE_LABELS[triggerBlock.typeId]}</div>
-              <div style={{ fontSize: 11, color: 'var(--o-sub)' }}>{BLOCK_META[triggerBlock.typeId].desc}</div>
+              <div style={{ fontSize: 'var(--o-fs-base)', fontWeight: 600, color: 'var(--o-text)' }}>{BLOCK_TYPE_LABELS[triggerBlock.typeId]}</div>
+              <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-sub)' }}>{BLOCK_META[triggerBlock.typeId].desc}</div>
             </div>
           </div>
           <BlockForm block={triggerBlock} setBlock={b => setTriggerBlock(b)} knowledgeItems={knowledgeItems} customVars={customVars} phaseBlocks={phaseBlocks} />
@@ -1021,26 +1021,26 @@ function RuleBuilderModal({ phaseId, knowledgeItems, onSave, onClose, customVars
       <>
         <div style={{ padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: 12 }}>
           <div>
-            <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--o-sub)', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 6 }}>Gatilho</div>
+            <div style={{ fontSize: 'var(--o-fs-xs)', fontWeight: 700, color: 'var(--o-sub)', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 6 }}>Gatilho</div>
             {triggerBlock ? (
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 12px', borderRadius: 8, border: `1.5px solid ${BLOCK_META[triggerBlock.typeId].color}55`, background: `${BLOCK_META[triggerBlock.typeId].color}10` }}>
                 <span style={{ fontSize: 16 }}>{BLOCK_META[triggerBlock.typeId].icon}</span>
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: 11.5, fontWeight: 600, color: BLOCK_META[triggerBlock.typeId].color }}>{BLOCK_TYPE_LABELS[triggerBlock.typeId]}</div>
-                  <div style={{ fontSize: 11, color: 'var(--o-sub)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{blockSummary(triggerBlock)}</div>
+                  <div style={{ fontSize: 'var(--o-fs-sm)', fontWeight: 600, color: BLOCK_META[triggerBlock.typeId].color }}>{BLOCK_TYPE_LABELS[triggerBlock.typeId]}</div>
+                  <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-sub)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{blockSummary(triggerBlock)}</div>
                 </div>
               </div>
             ) : (
-              <div style={{ padding: '9px 12px', borderRadius: 8, border: '1.5px dashed var(--o-b1)', fontSize: 12, color: 'var(--o-sub)' }}>
+              <div style={{ padding: '9px 12px', borderRadius: 8, border: '1.5px dashed var(--o-b1)', fontSize: 'var(--o-fs-base)', color: 'var(--o-sub)' }}>
                 ⚡ Sempre ao entrar na fase
               </div>
             )}
           </div>
 
           <div>
-            <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--o-sub)', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 6 }}>Ações / Lógica</div>
+            <div style={{ fontSize: 'var(--o-fs-xs)', fontWeight: 700, color: 'var(--o-sub)', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 6 }}>Ações / Lógica</div>
             {extraBlocks.length === 0 ? (
-              <div style={{ padding: '9px 12px', borderRadius: 8, border: '1.5px dashed var(--o-b1)', fontSize: 12, color: 'var(--o-sub)', textAlign: 'center' }}>
+              <div style={{ padding: '9px 12px', borderRadius: 8, border: '1.5px dashed var(--o-b1)', fontSize: 'var(--o-fs-base)', color: 'var(--o-sub)', textAlign: 'center' }}>
                 Nenhuma ação adicionada ainda
               </div>
             ) : (
@@ -1051,8 +1051,8 @@ function RuleBuilderModal({ phaseId, knowledgeItems, onSave, onClose, customVars
                     <div key={b.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 12px', borderRadius: 8, border: '1px solid var(--o-b1)', background: 'var(--o-bg2)' }}>
                       <span style={{ fontSize: 15 }}>{meta.icon}</span>
                       <div style={{ flex: 1, minWidth: 0 }}>
-                        <div style={{ fontSize: 10, fontWeight: 700, color: meta.color, textTransform: 'uppercase', letterSpacing: '0.06em' }}>{BLOCK_TYPE_LABELS[b.typeId]}</div>
-                        <div style={{ fontSize: 11, color: 'var(--o-sub)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{blockSummary(b)}</div>
+                        <div style={{ fontSize: 'var(--o-fs-xs)', fontWeight: 700, color: meta.color, textTransform: 'uppercase', letterSpacing: '0.06em' }}>{BLOCK_TYPE_LABELS[b.typeId]}</div>
+                        <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-sub)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{blockSummary(b)}</div>
                       </div>
                       <button style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 14, color: 'var(--o-sub)', padding: '2px 4px' }} onClick={() => removeExtra(b.id)}>✕</button>
                     </div>
@@ -1063,11 +1063,11 @@ function RuleBuilderModal({ phaseId, knowledgeItems, onSave, onClose, customVars
           </div>
 
           <div style={{ display: 'flex', gap: 8 }}>
-            <button className="o-btn" style={{ flex: 1, justifyContent: 'center', gap: 5, fontSize: 12 }} onClick={() => startAddingBlock('action')}>
-              <span style={{ fontSize: 13 }}>+</span> Adicionar ação
+            <button className="o-btn" style={{ flex: 1, justifyContent: 'center', gap: 5, fontSize: 'var(--o-fs-base)' }} onClick={() => startAddingBlock('action')}>
+              <span style={{ fontSize: 'var(--o-fs-base)' }}>+</span> Adicionar ação
             </button>
-            <button className="o-btn" style={{ flex: 1, justifyContent: 'center', gap: 5, fontSize: 12 }} onClick={() => startAddingBlock('logic')}>
-              <span style={{ fontSize: 13 }}>+</span> Adicionar lógica
+            <button className="o-btn" style={{ flex: 1, justifyContent: 'center', gap: 5, fontSize: 'var(--o-fs-base)' }} onClick={() => startAddingBlock('logic')}>
+              <span style={{ fontSize: 'var(--o-fs-base)' }}>+</span> Adicionar lógica
             </button>
           </div>
         </div>
@@ -1100,8 +1100,8 @@ function RuleBuilderModal({ phaseId, knowledgeItems, onSave, onClose, customVars
                     }}>
                     <span style={{ fontSize: 20, lineHeight: 1, flexShrink: 0 }}>{meta.icon}</span>
                     <div>
-                      <div style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--o-text)', marginBottom: 2 }}>{BLOCK_TYPE_LABELS[typeId]}</div>
-                      <div style={{ fontSize: 11, color: 'var(--o-sub)', lineHeight: 1.4 }}>{meta.desc}</div>
+                      <div style={{ fontSize: 'var(--o-fs-base)', fontWeight: 600, color: 'var(--o-text)', marginBottom: 2 }}>{BLOCK_TYPE_LABELS[typeId]}</div>
+                      <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-sub)', lineHeight: 1.4 }}>{meta.desc}</div>
                     </div>
                   </div>
                 );
@@ -1137,7 +1137,7 @@ function RuleBuilderModal({ phaseId, knowledgeItems, onSave, onClose, customVars
         <div style={{ padding: '20px 20px 0', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div>
             <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--o-text)' }}>{stepTitles[step]}</div>
-            <div style={{ fontSize: 11.5, color: 'var(--o-sub)', marginTop: 2 }}>{phaseName}</div>
+            <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-sub)', marginTop: 2 }}>{phaseName}</div>
           </div>
           <button style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 18, color: 'var(--o-sub)', padding: 4 }} onClick={onClose}>✕</button>
         </div>
@@ -1167,16 +1167,16 @@ function OpenerBanner({ onAdd, title, description, buttonText = '+ Adicionar abe
       border: `1px dashed color-mix(in srgb, ${accentColor} 40%, transparent)`,
     }}>
       <div>
-        <div style={{ fontSize: 12, color: 'var(--o-text)', fontWeight: 500 }}>
+        <div style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-text)', fontWeight: 500 }}>
           {title}
         </div>
-        <div style={{ fontSize: 11, color: 'var(--o-sub)', marginTop: 2 }}>
+        <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-sub)', marginTop: 2 }}>
           {description}
         </div>
       </div>
       <button
         className="o-btn o-btn-primary"
-        style={{ fontSize: 11, padding: '4px 12px', flexShrink: 0, marginLeft: 12 }}
+        style={{ fontSize: 'var(--o-fs-sm)', padding: '4px 12px', flexShrink: 0, marginLeft: 12 }}
         onClick={onAdd}
       >
         {buttonText}
@@ -1201,8 +1201,8 @@ function StaticWarningBanner({ title, description, accentColor = '#f59e0b' }: {
       background: `color-mix(in srgb, ${accentColor} 6%, transparent)`,
       border: `1px dashed color-mix(in srgb, ${accentColor} 40%, transparent)`,
     }}>
-      <div style={{ fontSize: 12, color: 'var(--o-text)', fontWeight: 500 }}>{title}</div>
-      <div style={{ fontSize: 11, color: 'var(--o-sub)' }}>{description}</div>
+      <div style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-text)', fontWeight: 500 }}>{title}</div>
+      <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-sub)' }}>{description}</div>
     </div>
   );
 }
@@ -1232,11 +1232,11 @@ function OpenerCard({ block, onEdit, onRemove, label, badge, accentColor = '#38b
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <span style={{
-            fontSize: 9.5, fontWeight: 700, letterSpacing: '1.5px', textTransform: 'uppercase',
+            fontSize: 'var(--o-fs-xs)', fontWeight: 700, letterSpacing: '1.5px', textTransform: 'uppercase',
             color: accentColor, fontFamily: 'monospace',
           }}>{label}</span>
           <span style={{
-            fontSize: 9.5, padding: '1px 6px', borderRadius: 4,
+            fontSize: 'var(--o-fs-xs)', padding: '1px 6px', borderRadius: 4,
             background: `color-mix(in srgb, ${accentColor} 15%, transparent)`, color: accentColor,
           }}>{badge}</span>
         </div>
@@ -1244,7 +1244,7 @@ function OpenerCard({ block, onEdit, onRemove, label, badge, accentColor = '#38b
           {!editing && (
             <button
               className="o-btn"
-              style={{ fontSize: 11, padding: '3px 10px' }}
+              style={{ fontSize: 'var(--o-fs-sm)', padding: '3px 10px' }}
               onClick={() => { setDraft(block.content ?? ''); setEditing(true); }}
             >
               Editar
@@ -1252,7 +1252,7 @@ function OpenerCard({ block, onEdit, onRemove, label, badge, accentColor = '#38b
           )}
           <button
             className="o-btn"
-            style={{ fontSize: 11, padding: '3px 10px', color: 'var(--o-warn)', borderColor: 'var(--o-warn)' }}
+            style={{ fontSize: 'var(--o-fs-sm)', padding: '3px 10px', color: 'var(--o-warn)', borderColor: 'var(--o-warn)' }}
             onClick={onRemove}
           >
             Remover
@@ -1266,20 +1266,20 @@ function OpenerCard({ block, onEdit, onRemove, label, badge, accentColor = '#38b
             rows={4}
             value={draft}
             onChange={e => setDraft(e.target.value)}
-            style={{ width: '100%', fontSize: 12, resize: 'vertical', marginBottom: 8 }}
+            style={{ width: '100%', fontSize: 'var(--o-fs-base)', resize: 'vertical', marginBottom: 8 }}
             autoFocus
           />
           <div style={{ display: 'flex', gap: 8 }}>
-            <button className="o-btn o-btn-primary" style={{ fontSize: 11, padding: '4px 12px' }} onClick={handleSave}>
+            <button className="o-btn o-btn-primary" style={{ fontSize: 'var(--o-fs-sm)', padding: '4px 12px' }} onClick={handleSave}>
               Salvar
             </button>
-            <button className="o-btn" style={{ fontSize: 11, padding: '4px 10px' }} onClick={() => setEditing(false)}>
+            <button className="o-btn" style={{ fontSize: 'var(--o-fs-sm)', padding: '4px 10px' }} onClick={() => setEditing(false)}>
               Cancelar
             </button>
           </div>
         </>
       ) : (
-        <div style={{ fontSize: 12, color: 'var(--o-sub)', lineHeight: 1.5, whiteSpace: 'pre-wrap' }}>
+        <div style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-sub)', lineHeight: 1.5, whiteSpace: 'pre-wrap' }}>
           {block.content || '(instrução vazia)'}
         </div>
       )}
@@ -1312,28 +1312,28 @@ function PhaseSection({ phase, onAddBlock, onEditBlock, onRemoveBlock, onAddToGr
         <div style={{ width: 8, height: 8, borderRadius: '50%', background: color, flexShrink: 0, boxShadow: isActive ? `0 0 6px ${color}` : 'none' }} />
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-            <span style={{ fontSize: 10.5, fontFamily: 'monospace', color, letterSpacing: '0.05em' }}>
+            <span style={{ fontSize: 'var(--o-fs-xs)', fontFamily: 'monospace', color, letterSpacing: '0.05em' }}>
               {PHASE_LABEL_SHORT[id]}
             </span>
             <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--o-text)' }}>{SALES_FLOW_PHASE_ID_LABELS[id]}</span>
             {activeBlocks > 0 && (
               <span style={{
-                fontSize: 10, fontWeight: 600, padding: '1px 7px', borderRadius: 10,
+                fontSize: 'var(--o-fs-xs)', fontWeight: 600, padding: '1px 7px', borderRadius: 10,
                 background: `${color}22`, color,
               }}>{activeBlocks} bloco{activeBlocks !== 1 ? 's' : ''}</span>
             )}
             {!isActive && (
               <span style={{
-                fontSize: 9.5, fontWeight: 500, padding: '1px 7px', borderRadius: 10,
+                fontSize: 'var(--o-fs-xs)', fontWeight: 500, padding: '1px 7px', borderRadius: 10,
                 background: 'var(--o-bg2)', color: 'var(--o-sub)', border: '1px solid var(--o-b1)',
               }}>Não ativo neste agente</span>
             )}
           </div>
           {!expanded && (
-            <div style={{ fontSize: 11.5, color: 'var(--o-sub)', marginTop: 2, fontWeight: 300 }}>{PHASE_DESC[id]}</div>
+            <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-sub)', marginTop: 2, fontWeight: 300 }}>{PHASE_DESC[id]}</div>
           )}
         </div>
-        <span style={{ fontSize: 13, color: 'var(--o-sub)', fontWeight: 300 }}>{expanded ? '▲' : '▼'}</span>
+        <span style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-sub)', fontWeight: 300 }}>{expanded ? '▲' : '▼'}</span>
       </div>
 
       {/* Body */}
@@ -1381,28 +1381,28 @@ function PhaseSection({ phase, onAddBlock, onEditBlock, onRemoveBlock, onAddToGr
                   <span style={{ fontSize: 16, flexShrink: 0 }}>{meta.icon}</span>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 2 }}>
-                      <span style={{ fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.07em', color: meta.color }}>
+                      <span style={{ fontSize: 'var(--o-fs-xs)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.07em', color: meta.color }}>
                         {block.typeId.replace(/_/g, ' ')}
                       </span>
                       {block.typeId === 'orientacao' && block.strict && (
-                        <span style={{ fontSize: 9.5, padding: '1px 6px', borderRadius: 4, border: `1px solid ${meta.color}`, color: meta.color }}>
+                        <span style={{ fontSize: 'var(--o-fs-xs)', padding: '1px 6px', borderRadius: 4, border: `1px solid ${meta.color}`, color: meta.color }}>
                           à risca
                         </span>
                       )}
                     </div>
-                    <div style={{ fontSize: 12, color: 'var(--o-sub)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    <div style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-sub)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                       {blockSummary(block)}
                     </div>
                     {hasBrokenDependency && (
-                      <div style={{ fontSize: 10.5, color: 'var(--o-warn)', marginTop: 2 }}>
+                      <div style={{ fontSize: 'var(--o-fs-xs)', color: 'var(--o-warn)', marginTop: 2 }}>
                         ⚠ dependência quebrada — bloco removido
                       </div>
                     )}
                   </div>
                   <div style={{ display: 'flex', gap: 4, flexShrink: 0 }}>
-                    <button className="o-btn" style={{ fontSize: 10.5, padding: '3px 9px' }}
+                    <button className="o-btn" style={{ fontSize: 'var(--o-fs-xs)', padding: '3px 9px' }}
                       onClick={() => onEditBlock(id, block.id)}>Editar</button>
-                    <button className="o-btn" style={{ fontSize: 10.5, padding: '3px 9px', color: 'var(--o-danger, #e05c5c)' }}
+                    <button className="o-btn" style={{ fontSize: 'var(--o-fs-xs)', padding: '3px 9px', color: 'var(--o-danger, #e05c5c)' }}
                       onClick={() => onRemoveBlock(id, block.id)}>✕</button>
                   </div>
                 </div>
@@ -1417,17 +1417,17 @@ function PhaseSection({ phase, onAddBlock, onEditBlock, onRemoveBlock, onAddToGr
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10, background: `${meta.color}12`, padding: '9px 12px' }}>
                     <span style={{ fontSize: 16, flexShrink: 0 }}>{meta.icon}</span>
                     <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.07em', color: meta.color }}>
+                      <div style={{ fontSize: 'var(--o-fs-xs)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.07em', color: meta.color }}>
                         Lógica de Ramificação
                       </div>
-                      <div style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--o-text)' }}>
+                      <div style={{ fontSize: 'var(--o-fs-base)', fontWeight: 600, color: 'var(--o-text)' }}>
                         {node.label || 'Sem nome'}
                       </div>
                     </div>
                     <div style={{ display: 'flex', gap: 4, flexShrink: 0 }}>
-                      <button className="o-btn" style={{ fontSize: 10.5, padding: '3px 9px' }}
+                      <button className="o-btn" style={{ fontSize: 'var(--o-fs-xs)', padding: '3px 9px' }}
                         onClick={() => onEditBlock(id, node.id)}>Editar</button>
-                      <button className="o-btn" style={{ fontSize: 10.5, padding: '3px 9px', color: 'var(--o-danger, #e05c5c)' }}
+                      <button className="o-btn" style={{ fontSize: 'var(--o-fs-xs)', padding: '3px 9px', color: 'var(--o-danger, #e05c5c)' }}
                         onClick={() => onRemoveBlock(id, node.id)}>✕</button>
                     </div>
                   </div>
@@ -1438,7 +1438,7 @@ function PhaseSection({ phase, onAddBlock, onEditBlock, onRemoveBlock, onAddToGr
                         <div key={br.id} style={{ display: 'flex' }}>
                           <div style={{ width: 2, flexShrink: 0, borderRadius: 2, background: meta.color + '55', marginLeft: 6, marginRight: 10 }} />
                           <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 4 }}>
-                            <div style={{ fontSize: 11, fontWeight: 600, color: meta.color }}>{br.label}</div>
+                            <div style={{ fontSize: 'var(--o-fs-sm)', fontWeight: 600, color: meta.color }}>{br.label}</div>
                             {branchBlocks.map(b => <BlockRow key={b.id} block={b} />)}
                             {onAddBranchBlock && (
                               <button
@@ -1446,10 +1446,10 @@ function PhaseSection({ phase, onAddBlock, onEditBlock, onRemoveBlock, onAddToGr
                                 style={{
                                   alignSelf: 'flex-start', background: 'none', border: `1px dashed ${meta.color}55`,
                                   color: meta.color, borderRadius: 6,
-                                  cursor: 'pointer', fontSize: 11, padding: '3px 10px', marginTop: 2,
+                                  cursor: 'pointer', fontSize: 'var(--o-fs-sm)', padding: '3px 10px', marginTop: 2,
                                   display: 'flex', alignItems: 'center', gap: 4,
                                 }}>
-                                <span style={{ fontSize: 13, lineHeight: 1 }}>+</span> bloco neste caminho
+                                <span style={{ fontSize: 'var(--o-fs-base)', lineHeight: 1 }}>+</span> bloco neste caminho
                               </button>
                             )}
                           </div>
@@ -1468,7 +1468,7 @@ function PhaseSection({ phase, onAddBlock, onEditBlock, onRemoveBlock, onAddToGr
                   {group.trigger ? (
                     <BlockRow block={group.trigger} />
                   ) : group.actions.length > 0 ? (
-                    <div style={{ fontSize: 10, color: 'var(--o-sub)', fontWeight: 500, padding: '2px 4px 4px', letterSpacing: '0.04em' }}>
+                    <div style={{ fontSize: 'var(--o-fs-xs)', color: 'var(--o-sub)', fontWeight: 500, padding: '2px 4px 4px', letterSpacing: '0.04em' }}>
                       ⚡ Sempre ao entrar na fase
                     </div>
                   ) : null}
@@ -1499,10 +1499,10 @@ function PhaseSection({ phase, onAddBlock, onEditBlock, onRemoveBlock, onAddToGr
                             style={{
                               alignSelf: 'flex-start', background: 'none', border: `1px dashed ${BLOCK_META[group.trigger.typeId].color}55`,
                               color: BLOCK_META[group.trigger.typeId].color, borderRadius: 6,
-                              cursor: 'pointer', fontSize: 11, padding: '3px 10px', marginTop: 2,
+                              cursor: 'pointer', fontSize: 'var(--o-fs-sm)', padding: '3px 10px', marginTop: 2,
                               display: 'flex', alignItems: 'center', gap: 4,
                             }}>
-                            <span style={{ fontSize: 13, lineHeight: 1 }}>+</span> ação / lógica
+                            <span style={{ fontSize: 'var(--o-fs-base)', lineHeight: 1 }}>+</span> ação / lógica
                           </button>
                         )}
                       </div>
@@ -1515,7 +1515,7 @@ function PhaseSection({ phase, onAddBlock, onEditBlock, onRemoveBlock, onAddToGr
 
           {/* Add button */}
           <button className="o-btn"
-            style={{ width: '100%', justifyContent: 'center', gap: 6, borderStyle: 'dashed', fontSize: 12.5 }}
+            style={{ width: '100%', justifyContent: 'center', gap: 6, borderStyle: 'dashed', fontSize: 'var(--o-fs-base)' }}
             onClick={() => onAddBlock(id)}>
             <span style={{ fontSize: 15, lineHeight: 1 }}>+</span> Adicionar bloco nesta fase
           </button>
@@ -1761,15 +1761,15 @@ export function CamadaFluxoVenda({ config, onUpdate }: Props) {
       {/* Header com toggle global */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 }}>
         <div>
-          <div style={{ fontSize: 13.5, fontWeight: 500, color: 'var(--o-text)' }}>
+          <div style={{ fontSize: 'var(--o-fs-base)', fontWeight: 500, color: 'var(--o-text)' }}>
             Fluxo de Venda
             {totalBlocks > 0 && (
-              <span style={{ marginLeft: 10, fontSize: 11.5, color: 'var(--o-sub)', fontWeight: 300 }}>
+              <span style={{ marginLeft: 10, fontSize: 'var(--o-fs-sm)', color: 'var(--o-sub)', fontWeight: 300 }}>
                 {totalBlocks} bloco{totalBlocks !== 1 ? 's' : ''} configurado{totalBlocks !== 1 ? 's' : ''}
               </span>
             )}
           </div>
-          <div style={{ fontSize: 12, color: 'var(--o-sub)', fontWeight: 300, marginTop: 3 }}>
+          <div style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-sub)', fontWeight: 300, marginTop: 3 }}>
             {sf.enabled ? 'Avaliando blocos em cada turno' : 'Desabilitado — nenhum bloco será avaliado'}
           </div>
         </div>
@@ -1876,7 +1876,7 @@ export function CamadaFluxoVenda({ config, onUpdate }: Props) {
           border: '1.5px solid #a78bfa30', borderRadius: 12, padding: '12px 12px 4px',
           marginBottom: 8, background: 'transparent',
         }}>
-          <div style={{ fontSize: 10, fontFamily: 'monospace', color: '#a78bfa', letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 10, display: 'flex', alignItems: 'center', gap: 6 }}>
+          <div style={{ fontSize: 'var(--o-fs-xs)', fontFamily: 'monospace', color: '#a78bfa', letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 10, display: 'flex', alignItems: 'center', gap: 6 }}>
             <span>Fases de Agendamento (3A / 3B)</span>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 0 }}>
@@ -1886,7 +1886,7 @@ export function CamadaFluxoVenda({ config, onUpdate }: Props) {
               onAddBranchBlock={(phaseId, branchGroupId, branchId) => setAddToBranch({ phaseId, branchGroupId, branchId })} />
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 14px' }}>
               <div style={{ width: 2, height: 24, background: 'var(--o-b1)', marginLeft: 12 }} />
-              <span style={{ fontSize: 10.5, color: 'var(--o-sub)', fontWeight: 300 }}>→ confirma data e hora</span>
+              <span style={{ fontSize: 'var(--o-fs-xs)', color: 'var(--o-sub)', fontWeight: 300 }}>→ confirma data e hora</span>
             </div>
             <PhaseSection phase={phases.find(p => p.id === 'p3b')!}
               onAddBlock={openAdd} onEditBlock={openEdit} onRemoveBlock={removeBlock}
@@ -1913,7 +1913,7 @@ export function CamadaFluxoVenda({ config, onUpdate }: Props) {
       {/* Aviso de regras legadas */}
       {legacyCount > 0 && (
         <div style={{
-          padding: '10px 14px', borderRadius: 8, fontSize: 12, color: 'var(--o-sub)', fontWeight: 300,
+          padding: '10px 14px', borderRadius: 8, fontSize: 'var(--o-fs-base)', color: 'var(--o-sub)', fontWeight: 300,
           background: 'var(--o-bg2)', border: '1px dashed var(--o-b1)', lineHeight: 1.6, marginBottom: 12,
         }}>
           <strong style={{ color: 'var(--o-warn)', fontWeight: 500 }}>⚠ {legacyCount} regra{legacyCount !== 1 ? 's' : ''} do sistema legado</strong>{' '}
@@ -1924,7 +1924,7 @@ export function CamadaFluxoVenda({ config, onUpdate }: Props) {
       {/* Info */}
       <div style={{
         padding: '12px 16px', borderRadius: 8, background: 'var(--o-bg2)', border: '1px solid var(--o-b1)',
-        fontSize: 12, color: 'var(--o-sub)', fontWeight: 300, lineHeight: 1.65,
+        fontSize: 'var(--o-fs-base)', color: 'var(--o-sub)', fontWeight: 300, lineHeight: 1.65,
       }}>
         <strong style={{ color: 'var(--o-text)', fontWeight: 500 }}>Como funciona:</strong>{' '}
         Os blocos de cada fase são avaliados quando o lead entra nessa fase. Blocos de <em>Orientação</em> injetam instruções no agente;
