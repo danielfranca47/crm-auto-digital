@@ -85,7 +85,7 @@ export function CustomVariablesManager({
             >
               <code
                 style={{
-                  fontSize: 11,
+                  fontSize: 'var(--o-fs-sm)',
                   padding: '2px 7px',
                   background: 'rgba(167,139,250,0.12)',
                   borderRadius: 4,
@@ -102,7 +102,7 @@ export function CustomVariablesManager({
                 <>
                   <input
                     className="o-input"
-                    style={{ flex: 1, fontSize: 12, minWidth: 0 }}
+                    style={{ flex: 1, fontSize: 'var(--o-fs-base)', minWidth: 0 }}
                     value={editValue}
                     onChange={(e) => setEditValue(e.target.value)}
                     onKeyDown={(e) => {
@@ -131,7 +131,7 @@ export function CustomVariablesManager({
                   <span
                     style={{
                       flex: 1,
-                      fontSize: 12,
+                      fontSize: 'var(--o-fs-base)',
                       color: val ? 'var(--o-text, #e2e8f0)' : 'var(--o-sub, #888)',
                       fontStyle: val ? 'normal' : 'italic',
                       overflow: 'hidden',
@@ -146,14 +146,14 @@ export function CustomVariablesManager({
                   <button
                     className="o-btn-sm o-btn-ghost"
                     onClick={() => startEdit(key, val)}
-                    style={{ flexShrink: 0, fontSize: 11 }}
+                    style={{ flexShrink: 0, fontSize: 'var(--o-fs-sm)' }}
                   >
                     Editar
                   </button>
                   <button
                     className="o-btn-sm o-btn-ghost"
                     onClick={() => handleDelete(key)}
-                    style={{ flexShrink: 0, fontSize: 11, color: 'var(--o-red, #f87171)' }}
+                    style={{ flexShrink: 0, fontSize: 'var(--o-fs-sm)', color: 'var(--o-red, #f87171)' }}
                   >
                     Remover
                   </button>
@@ -165,7 +165,7 @@ export function CustomVariablesManager({
       )}
 
       {entries.length === 0 && (
-        <p style={{ fontSize: 12, color: 'var(--o-sub, #888)', marginBottom: 12 }}>
+        <p style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-sub, #888)', marginBottom: 12 }}>
           Nenhuma variável personalizada ainda. Adicione abaixo.
         </p>
       )}
@@ -176,7 +176,7 @@ export function CustomVariablesManager({
           <div style={{ flex: '0 0 140px' }}>
             <input
               className="o-input"
-              style={{ width: '100%', fontSize: 12 }}
+              style={{ width: '100%', fontSize: 'var(--o-fs-base)' }}
               placeholder="chave (ex: link.cal)"
               value={newKey}
               onChange={(e) => {
@@ -189,7 +189,7 @@ export function CustomVariablesManager({
           <div style={{ flex: 1, minWidth: 0 }}>
             <input
               className="o-input"
-              style={{ width: '100%', fontSize: 12 }}
+              style={{ width: '100%', fontSize: 'var(--o-fs-base)' }}
               placeholder="valor (ex: https://cal.com/...)"
               value={newValue}
               onChange={(e) => setNewValue(e.target.value)}
@@ -206,16 +206,16 @@ export function CustomVariablesManager({
           </button>
         </div>
         {error && (
-          <p style={{ fontSize: 11, color: 'var(--o-red, #f87171)', margin: 0 }}>
+          <p style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-red, #f87171)', margin: 0 }}>
             {error}
           </p>
         )}
-        <p style={{ fontSize: 11, color: 'var(--o-sub, #888)', margin: 0 }}>
+        <p style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-sub, #888)', margin: 0 }}>
           Use a chave nos seus textos como{' '}
           <code
             style={{
               fontFamily: 'monospace',
-              fontSize: 11,
+              fontSize: 'var(--o-fs-sm)',
               background: 'rgba(167,139,250,0.1)',
               padding: '0 4px',
               borderRadius: 3,
@@ -228,7 +228,7 @@ export function CustomVariablesManager({
           <kbd
             style={{
               fontFamily: 'monospace',
-              fontSize: 10,
+              fontSize: 'var(--o-fs-xs)',
               padding: '0 3px',
               borderRadius: 2,
               background: 'var(--o-b1)',

@@ -14,7 +14,7 @@ export interface SliderFieldProps {
 
 /** Número dentro de um intervalo conhecido, sempre mostrado com a unidade. */
 export function SliderField({
-  label, value, min, max, step, format, onChange, valueWidth = 36,
+  label, value, min, max, step, format, onChange, valueWidth = 48,
 }: SliderFieldProps) {
   return (
     <div className="o-field">
@@ -27,8 +27,8 @@ export function SliderField({
           onChange={e => onChange(Number(e.target.value))}
         />
         <span
-          className="font-mono-orion"
-          style={{ fontSize: 11, color: 'var(--o-text)', minWidth: valueWidth, textAlign: 'right' }}
+          className="font-data-orion"
+          style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-text)', minWidth: valueWidth, textAlign: 'right' }}
         >
           {format(value)}
         </span>

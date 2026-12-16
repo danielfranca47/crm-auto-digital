@@ -227,7 +227,7 @@ export function AgentExportImportPanel({ config, onClose, onImportSuccess }: Pro
 
   const tabStyle = (tab: Tab): React.CSSProperties => ({
     padding: '8px 20px',
-    fontSize: 13,
+    fontSize: 'var(--o-fs-base)',
     fontWeight: activeTab === tab ? 600 : 400,
     color: activeTab === tab ? 'var(--o-text)' : 'var(--o-sub)',
     borderBottom: activeTab === tab ? '2px solid var(--o-accent)' : '2px solid transparent',
@@ -250,7 +250,7 @@ export function AgentExportImportPanel({ config, onClose, onImportSuccess }: Pro
             <div className="font-display" style={{ fontSize: 20, fontWeight: 400, color: 'var(--o-text)' }}>
               Exportar / Importar agente
             </div>
-            <div style={{ fontSize: 12, color: 'var(--o-sub)', marginTop: 2 }}>
+            <div style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-sub)', marginTop: 2 }}>
               Backup ou replicação da configuração completa
             </div>
           </div>
@@ -270,12 +270,12 @@ export function AgentExportImportPanel({ config, onClose, onImportSuccess }: Pro
           {/* ── Tab: Exportar ─────────────────────────────── */}
           {activeTab === 'export' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-              <p style={{ fontSize: 13, color: 'var(--o-sub)', margin: 0 }}>
+              <p style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-sub)', margin: 0 }}>
                 Gera um arquivo <code>.json</code> com toda a configuração do agente. Use para backup ou para replicar para outra conta.
               </p>
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                <label style={{ fontSize: 13, fontWeight: 500, color: 'var(--o-text)' }}>O que incluir no arquivo:</label>
+                <label style={{ fontSize: 'var(--o-fs-base)', fontWeight: 500, color: 'var(--o-text)' }}>O que incluir no arquivo:</label>
 
                 <label style={{ display: 'flex', alignItems: 'flex-start', gap: 10, cursor: 'pointer' }}>
                   <input
@@ -287,8 +287,8 @@ export function AgentExportImportPanel({ config, onClose, onImportSuccess }: Pro
                     style={{ marginTop: 3 }}
                   />
                   <div>
-                    <div style={{ fontSize: 13, fontWeight: 500, color: 'var(--o-text)' }}>Somente configuração</div>
-                    <div style={{ fontSize: 12, color: 'var(--o-sub)' }}>
+                    <div style={{ fontSize: 'var(--o-fs-base)', fontWeight: 500, color: 'var(--o-text)' }}>Somente configuração</div>
+                    <div style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-sub)' }}>
                       Identidade, qualificação, pipeline, apresentação e oferta do agente.
                     </div>
                   </div>
@@ -304,8 +304,8 @@ export function AgentExportImportPanel({ config, onClose, onImportSuccess }: Pro
                     style={{ marginTop: 3 }}
                   />
                   <div>
-                    <div style={{ fontSize: 13, fontWeight: 500, color: 'var(--o-text)' }}>Configuração + treinamento</div>
-                    <div style={{ fontSize: 12, color: 'var(--o-sub)' }}>
+                    <div style={{ fontSize: 'var(--o-fs-base)', fontWeight: 500, color: 'var(--o-text)' }}>Configuração + treinamento</div>
+                    <div style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-sub)' }}>
                       Inclui também os exemplos de feedback do Playground (few-shot). Recomendado para replicação completa.
                     </div>
                   </div>
@@ -313,7 +313,7 @@ export function AgentExportImportPanel({ config, onClose, onImportSuccess }: Pro
               </div>
 
               {exportError && (
-                <div style={{ fontSize: 12, color: 'var(--o-danger, #e53e3e)', padding: '8px 12px', background: 'var(--o-danger-bg, #fff5f5)', borderRadius: 6 }}>
+                <div style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-danger, #e53e3e)', padding: '8px 12px', background: 'var(--o-danger-bg, #fff5f5)', borderRadius: 6 }}>
                   {exportError}
                 </div>
               )}
@@ -323,7 +323,7 @@ export function AgentExportImportPanel({ config, onClose, onImportSuccess }: Pro
           {/* ── Tab: Importar ─────────────────────────────── */}
           {activeTab === 'import' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-              <p style={{ fontSize: 13, color: 'var(--o-sub)', margin: 0 }}>
+              <p style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-sub)', margin: 0 }}>
                 Selecione um arquivo <code>.json</code> exportado por este sistema para aplicar a configuração nesta conta.
               </p>
 
@@ -337,7 +337,7 @@ export function AgentExportImportPanel({ config, onClose, onImportSuccess }: Pro
               />
               <button
                 className="o-btn"
-                style={{ alignSelf: 'flex-start', fontSize: 13 }}
+                style={{ alignSelf: 'flex-start', fontSize: 'var(--o-fs-base)' }}
                 onClick={() => fileInputRef.current?.click()}
               >
                 Selecionar arquivo .json
@@ -345,7 +345,7 @@ export function AgentExportImportPanel({ config, onClose, onImportSuccess }: Pro
 
               {/* Validation error */}
               {importError && (
-                <div style={{ fontSize: 12, color: 'var(--o-danger, #e53e3e)', padding: '8px 12px', background: 'var(--o-danger-bg, #fff5f5)', borderRadius: 6 }}>
+                <div style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-danger, #e53e3e)', padding: '8px 12px', background: 'var(--o-danger-bg, #fff5f5)', borderRadius: 6 }}>
                   {importError}
                 </div>
               )}
@@ -353,14 +353,14 @@ export function AgentExportImportPanel({ config, onClose, onImportSuccess }: Pro
               {/* Preview card */}
               {importPayload && !importError && (
                 <div style={{ border: '1px solid var(--o-b1)', borderRadius: 8, padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 6 }}>
-                  <div style={{ fontSize: 11, textTransform: 'uppercase', letterSpacing: 1, color: 'var(--o-sub)', marginBottom: 4 }}>Agente detectado</div>
+                  <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-sub)', marginBottom: 4 }}>Agente detectado</div>
                   <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--o-text)' }}>{importPayload.agent_name}</div>
-                  <div style={{ fontSize: 12, color: 'var(--o-sub)' }}>
+                  <div style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-sub)' }}>
                     {importPayload.includes_training
                       ? `Inclui treinamento · ${importPayload.training.length} exemplo(s)`
                       : 'Somente configuração (sem treinamento)'}
                   </div>
-                  <div style={{ fontSize: 11, color: 'var(--o-sub)', opacity: 0.7 }}>
+                  <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-sub)', opacity: 0.7 }}>
                     Exportado em: {new Date(importPayload.exported_at).toLocaleString('pt-BR')}
                   </div>
                 </div>
@@ -369,7 +369,7 @@ export function AgentExportImportPanel({ config, onClose, onImportSuccess }: Pro
               {/* Training choice — só quando o arquivo inclui treinamento */}
               {importPayload && importPayload.includes_training && importPayload.training.length > 0 && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                  <label style={{ fontSize: 13, fontWeight: 500, color: 'var(--o-text)' }}>Treinamento do arquivo:</label>
+                  <label style={{ fontSize: 'var(--o-fs-base)', fontWeight: 500, color: 'var(--o-text)' }}>Treinamento do arquivo:</label>
 
                   <label style={{ display: 'flex', alignItems: 'flex-start', gap: 10, cursor: 'pointer' }}>
                     <input
@@ -381,8 +381,8 @@ export function AgentExportImportPanel({ config, onClose, onImportSuccess }: Pro
                       style={{ marginTop: 3 }}
                     />
                     <div>
-                      <div style={{ fontSize: 13, fontWeight: 500, color: 'var(--o-text)' }}>Substituir treinamento atual</div>
-                      <div style={{ fontSize: 12, color: 'var(--o-sub)' }}>
+                      <div style={{ fontSize: 'var(--o-fs-base)', fontWeight: 500, color: 'var(--o-text)' }}>Substituir treinamento atual</div>
+                      <div style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-sub)' }}>
                         Remove o treinamento existente e aplica o do arquivo.
                       </div>
                     </div>
@@ -398,8 +398,8 @@ export function AgentExportImportPanel({ config, onClose, onImportSuccess }: Pro
                       style={{ marginTop: 3 }}
                     />
                     <div>
-                      <div style={{ fontSize: 13, fontWeight: 500, color: 'var(--o-text)' }}>Manter treinamento atual</div>
-                      <div style={{ fontSize: 12, color: 'var(--o-sub)' }}>
+                      <div style={{ fontSize: 'var(--o-fs-base)', fontWeight: 500, color: 'var(--o-text)' }}>Manter treinamento atual</div>
+                      <div style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-sub)' }}>
                         Aplica só a configuração do arquivo; o treinamento existente não é alterado.
                       </div>
                     </div>
@@ -409,7 +409,7 @@ export function AgentExportImportPanel({ config, onClose, onImportSuccess }: Pro
 
               {/* Warning */}
               {importPayload && (
-                <div style={{ fontSize: 12, color: 'var(--o-warning-text, #7b4f12)', background: 'var(--o-warning-bg, #fffbeb)', border: '1px solid var(--o-warning-border, #f6e05e)', borderRadius: 6, padding: '8px 12px' }}>
+                <div style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-warning-text, #7b4f12)', background: 'var(--o-warning-bg, #fffbeb)', border: '1px solid var(--o-warning-border, #f6e05e)', borderRadius: 6, padding: '8px 12px' }}>
                   ⚠️ A importação vai substituir a configuração atual do agente. Esta ação não pode ser desfeita.
                   {importPayload.includes_training && importPayload.training.length > 0 && trainingImportChoice === 'replace' && (
                     <> O treinamento existente também será substituído.</>
@@ -419,14 +419,14 @@ export function AgentExportImportPanel({ config, onClose, onImportSuccess }: Pro
 
               {/* Partial error (training failed after profile saved) */}
               {importPartialError && (
-                <div style={{ fontSize: 12, color: 'var(--o-warning-text, #7b4f12)', background: 'var(--o-warning-bg, #fffbeb)', border: '1px solid var(--o-warning-border, #f6e05e)', borderRadius: 6, padding: '8px 12px' }}>
+                <div style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-warning-text, #7b4f12)', background: 'var(--o-warning-bg, #fffbeb)', border: '1px solid var(--o-warning-border, #f6e05e)', borderRadius: 6, padding: '8px 12px' }}>
                   {importPartialError}
                 </div>
               )}
 
               {/* Success */}
               {importSuccess && (
-                <div style={{ fontSize: 13, color: 'var(--o-success-text, #276749)', background: 'var(--o-success-bg, #f0fff4)', border: '1px solid var(--o-success-border, #9ae6b4)', borderRadius: 6, padding: '8px 12px' }}>
+                <div style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-success-text, #276749)', background: 'var(--o-success-bg, #f0fff4)', border: '1px solid var(--o-success-border, #9ae6b4)', borderRadius: 6, padding: '8px 12px' }}>
                   ✓ {importSuccess}
                 </div>
               )}
@@ -436,11 +436,11 @@ export function AgentExportImportPanel({ config, onClose, onImportSuccess }: Pro
           {/* ── Tab: Zerar treinamento ─────────────────────── */}
           {activeTab === 'reset' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-              <p style={{ fontSize: 13, color: 'var(--o-sub)', margin: 0 }}>
+              <p style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-sub)', margin: 0 }}>
                 Remove todos os exemplos de treinamento (feedback do Playground) desta conta, sem alterar a configuração do agente. Use para recomeçar o aprendizado do zero.
               </p>
 
-              <div style={{ fontSize: 12, color: 'var(--o-warning-text, #7b4f12)', background: 'var(--o-warning-bg, #fffbeb)', border: '1px solid var(--o-warning-border, #f6e05e)', borderRadius: 6, padding: '8px 12px' }}>
+              <div style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-warning-text, #7b4f12)', background: 'var(--o-warning-bg, #fffbeb)', border: '1px solid var(--o-warning-border, #f6e05e)', borderRadius: 6, padding: '8px 12px' }}>
                 ⚠️ Esta ação não pode ser desfeita. Recomendamos exportar o treinamento atual (aba "Exportar") antes de zerar, caso queira recuperá-lo depois.
               </div>
 
@@ -452,19 +452,19 @@ export function AgentExportImportPanel({ config, onClose, onImportSuccess }: Pro
                   onChange={e => setResetAcknowledged(e.target.checked)}
                   style={{ cursor: 'pointer' }}
                 />
-                <label htmlFor="reset-training-ack" style={{ cursor: 'pointer', fontSize: 12.5 }}>
+                <label htmlFor="reset-training-ack" style={{ cursor: 'pointer', fontSize: 'var(--o-fs-base)' }}>
                   Estou ciente que essa ação não pode ser desfeita
                 </label>
               </div>
 
               {resetError && (
-                <div style={{ fontSize: 12, color: 'var(--o-danger, #e53e3e)', padding: '8px 12px', background: 'var(--o-danger-bg, #fff5f5)', borderRadius: 6 }}>
+                <div style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-danger, #e53e3e)', padding: '8px 12px', background: 'var(--o-danger-bg, #fff5f5)', borderRadius: 6 }}>
                   {resetError}
                 </div>
               )}
 
               {resetSuccess && (
-                <div style={{ fontSize: 13, color: 'var(--o-success-text, #276749)', background: 'var(--o-success-bg, #f0fff4)', border: '1px solid var(--o-success-border, #9ae6b4)', borderRadius: 6, padding: '8px 12px' }}>
+                <div style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-success-text, #276749)', background: 'var(--o-success-bg, #f0fff4)', border: '1px solid var(--o-success-border, #9ae6b4)', borderRadius: 6, padding: '8px 12px' }}>
                   ✓ {resetSuccess}
                 </div>
               )}

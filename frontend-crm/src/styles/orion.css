@@ -28,7 +28,11 @@
   --o-b2:      rgba(255,255,255,0.15);
   --o-text:    #ddddf0;
   --o-sub:     #9090b8;
-  --o-dim:     #4a4a68;
+  /* Terceiro nivel de texto. 5.10-5.97 de contraste nos quatro fundos (AA). */
+  --o-dim:     #8a8aa8;
+  /* So para glifos decorativos que nao carregam informacao (a seta >, separadores).
+     Nenhum texto com significado usa isto: nao passa o minimo de contraste. */
+  --o-faint:   #4a4a68;
 
   --o-active:  #7ecfb8;
   --o-act-dim: rgba(126,207,184,0.10);
@@ -48,6 +52,16 @@
   --o-purple:   #9878d8;
   --o-mp-dim:   rgba(152,120,216,0.10);
   --o-mp-b:     rgba(152,120,216,0.22);
+
+  /* ── Escala tipografica ──
+     Piso rigido de 12px: nada abaixo disto, em lado nenhum. A pagina e uma
+     grelha de auditoria — o valor do campo domina, o rotulo recolhe. */
+  --o-fs-display: 26px;  /* titulo do painel, um por ecra */
+  --o-fs-xl:      19px;  /* reservado */
+  --o-fs-lg:      16px;  /* valor do card, titulo de seccao */
+  --o-fs-base:    14px;  /* corpo, descricoes, rotulo de interruptor */
+  --o-fs-sm:      13px;  /* linha secundaria */
+  --o-fs-xs:      12px;  /* PISO: selos, tags */
 
   /* Tipografia base */
   font-family: 'Literata', Georgia, serif;
@@ -82,19 +96,25 @@
   --o-b2:      rgba(28,28,46,0.16);
   --o-text:    #1c1c2e;
   --o-sub:     #5c5c78;
-  --o-dim:     #a4a4bc;
+  /* 4.71-5.73 de contraste nos quatro fundos (AA). */
+  --o-dim:     #64647e;
+  --o-faint:   #a4a4bc;
 
   --o-active:  #0c6e52;
   --o-act-dim: rgba(12,110,82,0.10);
   --o-act-b:   rgba(12,110,82,0.28);
 
-  --o-warn:     #8f6309;
-  --o-warn-dim: rgba(143,99,9,0.10);
-  --o-warn-b:   rgba(143,99,9,0.28);
+  /* Fundos mais escuros do que no tema escuro: o texto do selo assenta no seu
+     proprio fundo tingido, e o card passa a --o-s2 no hover. Com os valores
+     anteriores (#8f6309 / #c1432a) os selos "Parcial", "Pendente" e "Critico"
+     caiam a 3.98-4.44 nessa composicao. Mesma matiz, so mais fundos. */
+  --o-warn:     #855c08;
+  --o-warn-dim: rgba(133,92,8,0.10);
+  --o-warn-b:   rgba(133,92,8,0.28);
 
-  --o-hot:      #c1432a;
-  --o-hot-dim:  rgba(193,67,42,0.10);
-  --o-hot-b:    rgba(193,67,42,0.28);
+  --o-hot:      #b03d26;
+  --o-hot-dim:  rgba(176,61,38,0.10);
+  --o-hot-b:    rgba(176,61,38,0.28);
 
   --o-cold:     #2f5bb8;
   --o-cold-dim: rgba(47,91,184,0.10);
@@ -106,8 +126,23 @@
 
 /* ── Utilitários de fonte ── */
 .font-display  { font-family: 'Playfair Display', Georgia, serif; }
-.font-mono-orion { font-family: 'DM Mono', monospace; }
 .font-serif-orion { font-family: 'Literata', Georgia, serif; }
+
+/* Tudo o que e dado ou controlo: rotulos, selos, botoes, contagens.
+   Algarismos tabulares para as contagens alinharem ("3 de 7 preenchidas"). */
+.font-data-orion {
+  font-family: 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+/* Nome antigo. A mono saiu: a 8px, monoespacada com maiusculas e entreletra
+   larga era parte do problema de legibilidade e nao acrescentava nada a um
+   rotulo. Em /ai-profile ja nao ha nenhum uso — so TiposAgentes.tsx (2) e
+   DebugAiProfile.tsx (6) e que ainda chamam este nome, e por isso o alias
+   fica. Ao passar essas duas paginas para a escala, apagar este bloco. */
+.font-mono-orion {
+  font-family: 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
 
 /* ── Scrollbar global do shell ── */
 .orion-shell *::-webkit-scrollbar       { width: 4px; height: 4px; }
@@ -161,10 +196,8 @@
   padding: 12px 16px;
   cursor: pointer;
   transition: color 0.15s;
-  font-family: 'DM Mono', monospace;
-  font-size: 9px;
-  letter-spacing: 1.5px;
-  text-transform: uppercase;
+  font-family: 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
+  font-size: var(--o-fs-xs);
   color: var(--o-dim);
   border-bottom: 2px solid transparent;
   white-space: nowrap;
@@ -181,10 +214,9 @@
 
 /* ══ BOTÕES ═════════════════════════════════════════════════════ */
 .o-btn {
-  font-family: 'DM Mono', monospace;
-  font-size: 9px;
-  letter-spacing: 2px;
-  text-transform: uppercase;
+  font-family: 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
+  font-size: var(--o-fs-xs);
+  font-weight: 500;
   padding: 8px 16px;
   border-radius: 3px;
   border: 1px solid var(--o-b1);
@@ -241,13 +273,14 @@
 }
 .o-edit-card:hover             { border-color: var(--o-b2); background: var(--o-s2); }
 .o-edit-card:hover .o-edit-arrow { color: var(--o-active); }
-.o-edit-arrow { position: absolute; top: 16px; right: 16px; color: var(--o-dim); transition: color 0.15s; font-size: 11px; }
+/* Glifo decorativo: o proprio card e um <button> com foco visivel e muda de
+   borda no hover, por isso a seta e so um reforco. Dai usar --o-faint. */
+.o-edit-arrow { position: absolute; top: 16px; right: 16px; color: var(--o-faint); transition: color 0.15s; font-size: var(--o-fs-base); }
 
 /* Rótulo de campo dentro de um card (o-edit-card). */
 .o-card-label {
-  font-size: 8px;
-  letter-spacing: 2px;
-  text-transform: uppercase;
+  font-family: 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
+  font-size: var(--o-fs-xs);
   color: var(--o-dim);
   margin-bottom: 6px;
   display: flex;
@@ -256,14 +289,13 @@
 
 /* Cabeçalho de um painel de camada. */
 .o-panel-eyebrow {
-  font-size: 9px;
-  letter-spacing: 3px;
-  text-transform: uppercase;
+  font-family: 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
+  font-size: var(--o-fs-xs);
   color: var(--o-purple);
   margin-bottom: 8px;
 }
 .o-panel-title {
-  font-size: 28px;
+  font-size: var(--o-fs-display);
   font-weight: 400;
   color: var(--o-text);
   margin-bottom: 6px;
@@ -271,10 +303,10 @@
 
 /* Rótulo de um grupo de campos (o-section-hdr). */
 .o-eyebrow {
-  font-size: 9px;
-  letter-spacing: 2.5px;
-  text-transform: uppercase;
-  color: var(--o-sub);
+  font-family: 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
+  font-size: var(--o-fs-lg);
+  font-weight: 500;
+  color: var(--o-text);
 }
 
 /* ── Cards e interruptores operáveis por teclado ──
@@ -313,7 +345,7 @@ button.o-focusable { font: inherit; color: inherit; text-align: left; appearance
   padding: 11px 14px;
   border-radius: 4px;
   margin-bottom: 8px;
-  font-size: 12px;
+  font-size: var(--o-fs-base);
   line-height: 1.55;
 }
 .o-alert-danger { background: var(--o-hot-dim);  border: 1px solid var(--o-hot-b);  color: var(--o-hot); }
@@ -322,10 +354,9 @@ button.o-focusable { font: inherit; color: inherit; text-align: left; appearance
 
 /* ══ BADGES ═════════════════════════════════════════════════════ */
 .o-badge {
-  font-family: 'DM Mono', monospace;
-  font-size: 8px;
-  letter-spacing: 1px;
-  text-transform: uppercase;
+  font-family: 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
+  font-size: var(--o-fs-xs);
+  font-weight: 500;
   padding: 2px 7px;
   border-radius: 2px;
   white-space: nowrap;
@@ -338,8 +369,10 @@ button.o-focusable { font: inherit; color: inherit; text-align: left; appearance
 .o-badge-cold { background: var(--o-cold-dim); color: var(--o-cold);   border: 1px solid rgba(104,152,232,0.22); }
 
 .o-num-badge {
-  font-family: 'DM Mono', monospace;
-  font-size: 8px;
+  font-family: 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
+  font-variant-numeric: tabular-nums;
+  font-size: var(--o-fs-xs);
+  font-weight: 500;
   background: var(--o-hot-dim);
   color: var(--o-hot);
   border: 1px solid var(--o-hot-b);
@@ -349,10 +382,8 @@ button.o-focusable { font: inherit; color: inherit; text-align: left; appearance
 
 /* ══ CHIPS / META ════════════════════════════════════════════════ */
 .o-chip {
-  font-family: 'DM Mono', monospace;
-  font-size: 9px;
-  letter-spacing: 1.5px;
-  text-transform: uppercase;
+  font-family: 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
+  font-size: var(--o-fs-xs);
   padding: 3px 9px;
   border-radius: 2px;
   border: 1px solid var(--o-b1);
@@ -361,10 +392,9 @@ button.o-focusable { font: inherit; color: inherit; text-align: left; appearance
 .o-chip-active { color: var(--o-active); background: var(--o-act-dim); border-color: var(--o-act-b); }
 
 .o-status-pill {
-  font-family: 'DM Mono', monospace;
-  font-size: 9px;
-  letter-spacing: 2px;
-  text-transform: uppercase;
+  font-family: 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
+  font-size: var(--o-fs-xs);
+  font-weight: 500;
   padding: 4px 10px;
   border-radius: 2px;
   display: inline-flex;
@@ -392,7 +422,7 @@ button.o-focusable { font: inherit; color: inherit; text-align: left; appearance
   gap: 10px;
   padding: 8px 0;
   border-bottom: 1px solid var(--o-b0);
-  font-size: 12px;
+  font-size: var(--o-fs-sm);
 }
 .o-log-row:last-child { border-bottom: none; }
 
@@ -438,16 +468,15 @@ button.o-focusable { font: inherit; color: inherit; text-align: left; appearance
 /* ══ FORMULÁRIOS (drawer/modal) ══════════════════════════════════ */
 .o-field        { margin-bottom: 20px; }
 .o-field-label  {
-  font-family: 'DM Mono', monospace;
-  font-size: 9px;
-  letter-spacing: 2px;
-  text-transform: uppercase;
-  color: var(--o-sub);
+  font-family: 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
+  font-size: var(--o-fs-sm);
+  font-weight: 500;
+  color: var(--o-text);
   margin-bottom: 8px;
   display: block;
 }
-.o-field-hint { font-size: 11.5px; color: var(--o-dim); margin-bottom: 8px; line-height: 1.5; }
-.o-char-count { font-family: 'DM Mono', monospace; font-size: 9px; color: var(--o-dim); text-align: right; margin-top: 4px; }
+.o-field-hint { font-size: var(--o-fs-sm); color: var(--o-dim); margin-bottom: 8px; line-height: 1.5; }
+.o-char-count { font-family: 'IBM Plex Sans', system-ui, -apple-system, sans-serif; font-variant-numeric: tabular-nums; font-size: var(--o-fs-xs); color: var(--o-dim); text-align: right; margin-top: 4px; }
 
 .o-input, .o-select, .o-textarea {
   width: 100%;
@@ -455,7 +484,7 @@ button.o-focusable { font: inherit; color: inherit; text-align: left; appearance
   border: 1px solid var(--o-b1);
   border-radius: 6px;
   padding: 10px 14px;
-  font-size: 13.5px;
+  font-size: var(--o-fs-base);
   color: var(--o-text);
   font-family: 'Literata', Georgia, serif;
   outline: none;
@@ -466,7 +495,7 @@ button.o-focusable { font: inherit; color: inherit; text-align: left; appearance
 .o-textarea { resize: vertical; min-height: 100px; line-height: 1.65; }
 .o-select {
   appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%234a4a68' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%238a8aa8' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 12px center;
   padding-right: 32px;
@@ -551,7 +580,7 @@ button.o-focusable { font: inherit; color: inherit; text-align: left; appearance
   background: transparent;
   border: none;
   outline: none;
-  font-size: 13px;
+  font-size: var(--o-fs-base);
   color: var(--o-text);
   font-family: 'Literata', Georgia, serif;
   line-height: 1.55;
@@ -567,7 +596,7 @@ button.o-focusable { font: inherit; color: inherit; text-align: left; appearance
   background: transparent;
   color: var(--o-dim);
   cursor: pointer;
-  font-size: 11px;
+  font-size: var(--o-fs-base);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -582,7 +611,7 @@ button.o-focusable { font: inherit; color: inherit; text-align: left; appearance
   border-radius: 6px;
   background: transparent;
   color: var(--o-dim);
-  font-size: 12.5px;
+  font-size: var(--o-fs-base);
   cursor: pointer;
   font-family: 'Literata', Georgia, serif;
   display: flex;
@@ -607,8 +636,8 @@ button.o-focusable { font: inherit; color: inherit; text-align: left; appearance
 }
 .o-tag-wrap:focus-within { border-color: var(--o-active); }
 .o-kw-tag {
-  font-family: 'DM Mono', monospace;
-  font-size: 10px;
+  font-family: 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
+  font-size: var(--o-fs-xs);
   padding: 3px 8px 3px 10px;
   border-radius: 3px;
   background: var(--o-hot-dim);
@@ -618,13 +647,13 @@ button.o-focusable { font: inherit; color: inherit; text-align: left; appearance
   align-items: center;
   gap: 5px;
 }
-.o-kw-tag button { background: none; border: none; color: var(--o-hot); cursor: pointer; font-size: 11px; padding: 0; line-height: 1; opacity: 0.7; }
+.o-kw-tag button { background: none; border: none; color: var(--o-hot); cursor: pointer; font-size: var(--o-fs-base); padding: 0; line-height: 1; opacity: 0.7; }
 .o-kw-tag button:hover { opacity: 1; }
 .o-tag-input {
   border: none;
   background: transparent;
   outline: none;
-  font-size: 12.5px;
+  font-size: var(--o-fs-base);
   color: var(--o-text);
   font-family: 'Literata', Georgia, serif;
   min-width: 100px;
@@ -752,7 +781,7 @@ button.o-focusable { font: inherit; color: inherit; text-align: left; appearance
   display: flex;
   align-items: center;
   gap: 12px;
-  font-size: 12px;
+  font-size: var(--o-fs-base);
   color: var(--o-warn);
 }
 
@@ -782,6 +811,19 @@ button.o-focusable { font: inherit; color: inherit; text-align: left; appearance
 .o-layer-l1::before { background: var(--o-active); }
 .o-layer-l2::before { background: var(--o-warn); }
 .o-layer-l3::before { background: var(--o-purple); }
+
+/* ══ MOVIMENTO REDUZIDO ═════════════════════════════════════════ */
+/* A o-fade-in dispara a cada troca de painel: responde a uma accao do
+   utilizador, mas quem pediu menos movimento ao sistema nao a deve apanhar. */
+@media (prefers-reduced-motion: reduce) {
+  .orion-shell *,
+  .orion-shell *::before,
+  .orion-shell *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
 
 /* ══ RESPONSIVO ═════════════════════════════════════════════════ */
 @media (max-width: 768px) {

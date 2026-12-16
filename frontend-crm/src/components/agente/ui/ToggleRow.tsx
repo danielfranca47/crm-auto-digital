@@ -12,8 +12,8 @@ export function ToggleRow({ label, desc, value, onChange }: ToggleRowProps) {
   return (
     <div className="o-toggle-row">
       <div>
-        <div style={{ fontSize: 13, fontWeight: 500, color: 'var(--o-text)' }}>{label}</div>
-        <div style={{ fontSize: 11, color: 'var(--o-sub)', fontWeight: 300, marginTop: 2 }}>{desc}</div>
+        <div style={{ fontSize: 'var(--o-fs-base)', fontWeight: 500, color: 'var(--o-text)' }}>{label}</div>
+        <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-sub)', marginTop: 2, lineHeight: 1.5 }}>{desc}</div>
       </div>
       <button
         type="button"

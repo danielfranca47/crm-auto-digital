@@ -28,9 +28,9 @@ export function OptCard({ selected, onClick, label, desc, sub }: OptCardProps) {
         {selected && <div style={{ width: 5, height: 5, borderRadius: '50%', background: '#fff' }} />}
       </div>
       <div>
-        <div style={{ fontSize: 13.5, fontWeight: 500, marginBottom: 3, color: 'var(--o-text)' }}>{label}</div>
-        <div style={{ fontSize: 12, color: 'var(--o-sub)', fontWeight: 300, lineHeight: 1.55 }}>{desc}</div>
-        {sub && <div style={{ fontSize: 11, color: 'var(--o-dim)', marginTop: 4, fontStyle: 'italic' }}>{sub}</div>}
+        <div style={{ fontSize: 'var(--o-fs-base)', fontWeight: 500, marginBottom: 3, color: 'var(--o-text)' }}>{label}</div>
+        <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-sub)', lineHeight: 1.55 }}>{desc}</div>
+        {sub && <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-dim)', marginTop: 4, fontStyle: 'italic' }}>{sub}</div>}
       </div>
     </button>
   );

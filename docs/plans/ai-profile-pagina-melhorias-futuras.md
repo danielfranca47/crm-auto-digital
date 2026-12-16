@@ -51,3 +51,38 @@ mal, mas muda o formato que a LLM recebe.
 Exige decidir primeiro, com o backend, se a serialização do construtor é
 convertida para a mesma frase em texto, ou se o prompt passa a receber uma
 estrutura — e medir o efeito nas respostas antes de trocar a UI.
+
+## M4 — Tipos de Agentes e Debug ficaram a meio da escala tipográfica
+
+**Prioridade: MÉDIA**
+
+`frontend-crm/src/pages/TiposAgentes.tsx` e `DebugAiProfile.tsx` são as outras
+duas páginas montadas sobre o `OrionShell`, logo partilham
+`frontend-crm/src/styles/orion.css`. Quando `/ai-profile` passou para a escala
+com piso de 12px, estas herdaram a parte que vem das classes — `.o-btn` nas duas
+e `.o-field-label` no Debug — mas os tamanhos escritos inline continuam como
+estavam: 10–11px no Tipos de Agentes e 8–9px no Debug, com `letterSpacing` de
+1.5–3px e `textTransform: 'uppercase'`.
+
+É o mesmo trabalho já feito em `/ai-profile`, e no mesmo mapa:
+
+```
+7  8  9  9.5  10  10.5   ->  --o-fs-xs    (12px)  rótulos, selos
+11  11.5                 ->  --o-fs-sm    (13px)  linha secundária
+12  12.5  13  13.5       ->  --o-fs-base  (14px)  corpo
+14 e acima               ->  inalterado
+```
+
+Mais: trocar `.font-mono-orion` por `.font-data-orion` nos 8 sítios (2 no Tipos
+de Agentes, 6 no Debug) e tirar as maiúsculas forçadas — os textos de origem já
+estão em caixa normal, é só a CSS que os converte.
+
+**Quando isto fechar, apagar o bloco `.font-mono-orion` de `orion.css`:** existe
+só porque estas duas páginas ainda o chamam. As regras de tipografia e cor estão
+em [`docs/architecture/agents.md`](../architecture/agents.md), secção "UI de
+`/ai-profile` — primitivas partilhadas e regras de campo".
+
+> Atenção ao mexer no Tipos de Agentes: o CLAUDE.md obriga a rever
+> `docs/architecture/agentes/` e as skills `agente-0X-*` sempre que essa página
+> muda. Uma alteração só de tipografia não muda o comportamento de nenhum
+> agente, mas convém confirmar que nenhum doc descreve o aspeto da página.

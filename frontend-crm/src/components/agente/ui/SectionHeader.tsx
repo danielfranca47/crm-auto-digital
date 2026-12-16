@@ -12,7 +12,7 @@ export interface SectionHeaderProps {
 export function SectionHeader({ title, aside, style }: SectionHeaderProps) {
   return (
     <div className="o-section-hdr" style={style}>
-      <span className="font-mono-orion o-eyebrow">{title}</span>
+      <span className="font-data-orion o-eyebrow">{title}</span>
       {aside}
     </div>
   );
@@ -22,10 +22,10 @@ export function SectionHeader({ title, aside, style }: SectionHeaderProps) {
 export function SectionTag({ children, tone }: { children: ReactNode; tone?: 'hot' }) {
   return (
     <span
-      className="font-mono-orion"
+      className="font-data-orion"
       style={{
-        fontSize: 8,
-        padding: '1px 6px',
+        fontSize: 'var(--o-fs-xs)',
+        padding: '2px 8px',
         borderRadius: 2,
         border: `1px solid ${tone === 'hot' ? 'var(--o-hot-b)' : 'var(--o-b1)'}`,
         color: tone === 'hot' ? 'var(--o-hot)' : 'var(--o-dim)',

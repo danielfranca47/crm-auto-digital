@@ -74,15 +74,15 @@ function DrawerFollowupAvancado({ config, onSave, onClose }: {
           placeholder="60,1440,4320"
         />
         {cadenceError
-          ? <div style={{ fontSize: 11, color: 'var(--o-hot)', marginTop: 4 }}>{cadenceError}</div>
-          : cadencePreview && <div style={{ fontSize: 11, color: 'var(--o-sub)', marginTop: 4 }}>{cadencePreview} depois do silêncio</div>}
+          ? <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-hot)', marginTop: 4 }}>{cadenceError}</div>
+          : cadencePreview && <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-sub)', marginTop: 4 }}>{cadencePreview} depois do silêncio</div>}
       </div>
       <div className="o-field">
         <label className="o-field-label">Horário permitido para enviar</label>
         <div className="o-field-hint">Fuso horário: {config.timezone}, o configurado na Camada 1. Fora desta janela, a mensagem espera pela abertura seguinte.</div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <input type="time" className="o-input" style={{ width: 110 }} value={start} onChange={e => setStart(e.target.value)} />
-          <span style={{ fontSize: 12, color: 'var(--o-sub)' }}>até</span>
+          <span style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-sub)' }}>até</span>
           <input type="time" className="o-input" style={{ width: 110 }} value={end} onChange={e => setEnd(e.target.value)} />
         </div>
       </div>
@@ -100,7 +100,7 @@ function DrawerLembretes({ h1, h2, onSave, onClose }: {
     <DrawerBase title="Lembretes de reunião" sub="Mensagens automáticas enviadas antes da reunião agendada" onClose={onClose} onSave={() => onSave(localH1, localH2)}>
       <SliderField label="1º lembrete — horas antes" value={localH1} min={1} max={72} step={1} format={v => `${v}h antes`} onChange={setH1} />
       <SliderField label="2º lembrete — horas antes" value={localH2} min={1} max={24} step={1} format={v => `${v}h antes`} onChange={setH2} />
-      <div className="o-alert" style={{ marginTop: 12, padding: '10px 12px', background: 'var(--o-b0)', borderRadius: 4, border: '1px solid var(--o-b1)', display: 'flex', gap: 8, fontSize: 12, color: 'var(--o-sub)' }}>
+      <div className="o-alert" style={{ marginTop: 12, padding: '10px 12px', background: 'var(--o-b0)', borderRadius: 4, border: '1px solid var(--o-b1)', display: 'flex', gap: 8, fontSize: 'var(--o-fs-base)', color: 'var(--o-sub)' }}>
         <span style={{ flexShrink: 0 }}>ℹ</span>
         <span>Os lembretes são enviados pelo WhatsApp conectado ao agente no horário configurado. O fuso horário é o definido na Camada 1.</span>
       </div>
@@ -388,8 +388,8 @@ export function CamadaFollowup({ config, onUpdate }: CamadaFollowupProps) {
         />
         <div className="o-edit-card" style={{ cursor: 'default', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 10 }}>
           <div>
-            <div className="font-mono-orion o-card-label">Leads abaixo do score mínimo</div>
-            <div style={{ fontSize: 11, color: 'var(--o-sub)', fontWeight: 300 }}>
+            <div className="font-data-orion o-card-label">Leads abaixo do score mínimo</div>
+            <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-sub)', fontWeight: 300 }}>
               O score mínimo é o da Camada 2 · Qualificação.
             </div>
           </div>

@@ -48,14 +48,17 @@ export function EditCard({
 
   const content = (
     <>
-      <div className="font-mono-orion o-card-label">
+      <div className="font-data-orion o-card-label">
         {label}{help && <FieldHelp text={help} />}
       </div>
-      <div style={{ fontSize: 13, color: valueColor, marginBottom: 4, fontStyle: italic ? 'italic' : 'normal' }}>
+      {/* O valor e dado: sans, com algarismos tabulares para as contagens
+          alinharem. A linha `sub` por baixo fica na serifada, por ser
+          explicacao e nao dado. */}
+      <div className={italic ? undefined : 'font-data-orion'} style={{ fontSize: 'var(--o-fs-lg)', fontWeight: 500, color: valueColor, marginBottom: 4, fontStyle: italic ? 'italic' : 'normal' }}>
         {value}
       </div>
       {sub !== undefined && (
-        <div style={{ fontSize: 11, color: 'var(--o-sub)', fontWeight: 300, marginBottom: status ? 8 : 0 }}>
+        <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-sub)', marginBottom: status ? 8 : 0 }}>
           {sub}
         </div>
       )}

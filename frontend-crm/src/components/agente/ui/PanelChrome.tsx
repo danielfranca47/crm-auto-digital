@@ -35,10 +35,10 @@ export function PanelHeader({ title, description, eyebrow }: {
   return (
     <>
       {eyebrow && (
-        <div className="font-mono-orion o-panel-eyebrow">{eyebrow}</div>
+        <div className="font-data-orion o-panel-eyebrow">{eyebrow}</div>
       )}
       <div className="font-display o-panel-title">{title}</div>
-      <div style={{ fontSize: 12.5, color: 'var(--o-sub)', fontWeight: 300, marginBottom: 24 }}>
+      <div style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-sub)', marginBottom: 24, maxWidth: '68ch', lineHeight: 1.6 }}>
         {description}
       </div>
     </>

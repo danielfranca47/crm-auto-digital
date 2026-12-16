@@ -143,7 +143,7 @@ export function ConexaoNumero() {
   if (loading) {
     return (
       <div style={{ padding: 32, textAlign: 'center' }}>
-        <span style={{ fontFamily: '"DM Mono", monospace', fontSize: 10, color: 'var(--o-dim)' }}>
+        <span className="font-data-orion" style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-sub)' }}>
           Verificando conexão…
         </span>
       </div>
@@ -162,7 +162,7 @@ export function ConexaoNumero() {
         >
           Conexão do número
         </div>
-        <div style={{ fontSize: 13, color: 'var(--o-sub)', fontWeight: 300, marginBottom: 28 }}>
+        <div style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-sub)', fontWeight: 300, marginBottom: 28 }}>
           API não oficial via sessão WhatsApp Web (QR). O agente só opera enquanto a sessão estiver ativa.
         </div>
       </div>
@@ -196,7 +196,7 @@ export function ConexaoNumero() {
 
         {/* Info */}
         <div>
-          <div style={{ fontSize: 13.5, fontWeight: 500, color: 'var(--o-text)', marginBottom: 3 }}>
+          <div style={{ fontSize: 'var(--o-fs-base)', fontWeight: 500, color: 'var(--o-text)', marginBottom: 3 }}>
             {phone}
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
@@ -208,16 +208,15 @@ export function ConexaoNumero() {
               }}
             />
             <span
-              className="font-mono-orion"
+              className="font-data-orion"
               style={{
-                fontSize: 9, letterSpacing: '1.5px', textTransform: 'uppercase',
-                color: isConnected ? 'var(--o-active)' : 'var(--o-hot)',
+                fontSize: 'var(--o-fs-xs)', color: isConnected ? 'var(--o-active)' : 'var(--o-hot)',
               }}
             >
               {isConnected ? 'Conectado' : 'Desconectado'}
             </span>
           </div>
-          <div className="font-mono-orion" style={{ fontSize: 9, color: 'var(--o-dim)' }}>
+          <div className="font-data-orion" style={{ fontSize: 'var(--o-fs-xs)', color: 'var(--o-dim)' }}>
             {status?.last_updated
               ? `Última atividade: ${new Date(status.last_updated).toLocaleString('pt-BR')}`
               : 'Status desconhecido'}
@@ -243,7 +242,7 @@ export function ConexaoNumero() {
                 onChange={(e) => setPhoneInput(e.target.value)}
                 placeholder="Ex: 5511999999999"
                 className="o-input"
-                style={{ fontSize: 12, padding: '6px 10px', width: 180, textAlign: 'right' }}
+                style={{ fontSize: 'var(--o-fs-base)', padding: '6px 10px', width: 180, textAlign: 'right' }}
               />
               <button
                 className="o-btn"
@@ -258,7 +257,7 @@ export function ConexaoNumero() {
             <button
               className="o-btn o-btn-ghost"
               onClick={handleCancelQr}
-              style={{ fontSize: 11 }}
+              style={{ fontSize: 'var(--o-fs-sm)' }}
             >
               Cancelar
             </button>
@@ -267,7 +266,7 @@ export function ConexaoNumero() {
             <button
               className="o-btn o-btn-ghost"
               onClick={toggleModo}
-              style={{ fontSize: 10.5, color: 'var(--o-dim)', textDecoration: 'underline' }}
+              style={{ fontSize: 'var(--o-fs-xs)', color: 'var(--o-dim)', textDecoration: 'underline' }}
             >
               {modo === 'qr' ? 'Não tem outro aparelho? Conectar com código' : 'Voltar para QR code'}
             </button>
@@ -290,13 +289,13 @@ export function ConexaoNumero() {
             gap: 16,
           }}
         >
-          <div className="font-mono-orion" style={{ fontSize: 9, letterSpacing: 2, textTransform: 'uppercase', color: 'var(--o-sub)' }}>
+          <div className="font-data-orion" style={{ fontSize: 'var(--o-fs-xs)', color: 'var(--o-sub)' }}>
             {qrPayload.pair_code ? 'Código de pareamento' : 'Escaneie com o WhatsApp'}
           </div>
 
           {qrExpired ? (
             <div style={{ textAlign: 'center' }}>
-              <div style={{ fontSize: 13, color: 'var(--o-hot)', marginBottom: 12 }}>
+              <div style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-hot)', marginBottom: 12 }}>
                 {qrPayload.pair_code ? 'Código expirado' : 'QR code expirado'}
               </div>
               <button
@@ -310,12 +309,12 @@ export function ConexaoNumero() {
           ) : qrPayload.pair_code ? (
             <>
               <div
-                className="font-mono-orion"
+                className="font-data-orion"
                 style={{ fontSize: 28, letterSpacing: 4, color: '#111', background: '#fff', padding: '12px 20px', borderRadius: 8 }}
               >
                 {qrPayload.pair_code}
               </div>
-              <div style={{ fontSize: 11, color: 'var(--o-dim)', textAlign: 'center' }}>
+              <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-dim)', textAlign: 'center' }}>
                 No WhatsApp do celular → Aparelhos conectados → Conectar um aparelho → Conectar com número de telefone
                 <br />
                 <span style={{ color: 'var(--o-warn)' }}>Expira em 5 minutos</span>
@@ -328,14 +327,14 @@ export function ConexaoNumero() {
                 alt="QR code WhatsApp"
                 style={{ width: 200, height: 200, borderRadius: 8, background: '#fff', padding: 8 }}
               />
-              <div style={{ fontSize: 11, color: 'var(--o-dim)', textAlign: 'center' }}>
+              <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-dim)', textAlign: 'center' }}>
                 Abra o WhatsApp → Dispositivos vinculados → Vincular dispositivo
                 <br />
                 <span style={{ color: 'var(--o-warn)' }}>Expira em 90 segundos</span>
               </div>
             </>
           ) : (
-            <div style={{ fontSize: 12, color: 'var(--o-dim)' }}>Formato de QR não suportado</div>
+            <div style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-dim)' }}>Formato de QR não suportado</div>
           )}
         </div>
       )}
@@ -378,8 +377,8 @@ export function ConexaoNumero() {
       <div className="o-card">
         <div className="o-card-header">
           <span
-            className="font-mono-orion"
-            style={{ fontSize: 9, letterSpacing: '2.5px', textTransform: 'uppercase', color: 'var(--o-sub)' }}
+            className="font-data-orion"
+            style={{ fontSize: 'var(--o-fs-xs)', color: 'var(--o-sub)' }}
           >
             Histórico de sessões
           </span>
@@ -387,7 +386,7 @@ export function ConexaoNumero() {
         <div className="o-card-body">
           {history.map((entry, i) => (
             <div key={i} className="o-log-row">
-              <span className="font-mono-orion" style={{ fontSize: 9, color: 'var(--o-dim)', flexShrink: 0, minWidth: 40, paddingTop: 2 }}>
+              <span className="font-data-orion" style={{ fontSize: 'var(--o-fs-xs)', color: 'var(--o-dim)', flexShrink: 0, minWidth: 40, paddingTop: 2 }}>
                 {entry.date}
               </span>
               <div style={{ width: 6, height: 6, borderRadius: '50%', background: entry.color, flexShrink: 0, marginTop: 4 }} />
@@ -403,13 +402,13 @@ export function ConexaoNumero() {
 function StatCard({ label, value, delta, color }: { label: string; value: string; delta: string; color: string }) {
   return (
     <div className="o-stat-card">
-      <div className="font-mono-orion" style={{ fontSize: 8, letterSpacing: '2.5px', textTransform: 'uppercase', color: 'var(--o-dim)', marginBottom: 10 }}>
+      <div className="font-data-orion" style={{ fontSize: 'var(--o-fs-xs)', color: 'var(--o-dim)', marginBottom: 10 }}>
         {label}
       </div>
       <div className="font-display" style={{ fontSize: 22, fontWeight: 400, lineHeight: 1, marginBottom: 4, color }}>
         {value}
       </div>
-      <div className="font-mono-orion" style={{ fontSize: 9, color: 'var(--o-active)' }}>{delta}</div>
+      <div className="font-data-orion" style={{ fontSize: 'var(--o-fs-xs)', color: 'var(--o-active)' }}>{delta}</div>
     </div>
   );
 }
