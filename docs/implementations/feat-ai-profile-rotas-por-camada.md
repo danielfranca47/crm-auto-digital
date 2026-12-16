@@ -189,7 +189,7 @@ dentro de nenhuma caixa com `overflow`, e mantêm o anel por fora.
 
 | # | Commit | O que foi implementado |
 |---|---|---|
-| 1 | `cc4e20a1` | anel de foco do subnav desenhado por dentro do item |
+| 1 | `bb81edf4` | anel de foco do subnav desenhado por dentro do item |
 
 ### Relatório da Fase 3 (linguagem simples)
 
