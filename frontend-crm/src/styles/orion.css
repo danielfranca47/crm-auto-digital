@@ -203,6 +203,7 @@
   white-space: nowrap;
   user-select: none;
 }
+a.o-subnav-item { text-decoration: none; }
 .o-subnav-item:hover { color: var(--o-sub); }
 .o-subnav-item.o-active { color: var(--o-text); border-bottom-color: var(--o-active); }
 

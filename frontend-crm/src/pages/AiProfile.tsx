@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from 'react';
 import type { ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Sun, Moon } from 'lucide-react';
 import { useTheme } from '@/contexts/ThemeContext';
 import { OrionShell } from '@/components/agente/OrionShell';
@@ -26,6 +26,31 @@ interface KnowledgeSummary { criticalFilled: number; criticalTotal: number; }
 
 // ─── Tipos de painel ─────────────────────────────────────────
 type PanelId = 'overview' | 'c1' | 'c2' | 'c3' | 'c4' | 'c5' | 'c6' | 'fluxo' | 'followup' | 'conexao';
+
+// ─── Rotas: um endereço por painel ───────────────────────────
+// Cada painel vive em `/ai-profile/<slug>`. Sem isto a troca de aba não
+// escrevia nada no histórico e o voltar do browser saía da página inteira,
+// levando o rascunho por publicar com ele.
+const SLUG_BY_PANEL: Record<PanelId, string> = {
+  overview: 'resumo',
+  c1:       'identidade',
+  c2:       'qualificacao',
+  c3:       'pipeline',
+  c4:       'conhecimento',
+  c5:       'apresentacao',
+  c6:       'oferta',
+  fluxo:    'fluxo-de-venda',
+  followup: 'follow-up',
+  conexao:  'conexao',
+};
+
+const PANEL_BY_SLUG: Record<string, PanelId> = Object.fromEntries(
+  Object.entries(SLUG_BY_PANEL).map(([panel, slug]) => [slug, panel as PanelId]),
+);
+
+function aiProfilePath(panel: PanelId) {
+  return `/ai-profile/${SLUG_BY_PANEL[panel]}`;
+}
 
 // ─── CTA Agente Espião ───────────────────────────────────────
 function SpyAgentCTA() {
@@ -267,7 +292,11 @@ function LayerPanel({
 export default function AiProfile() {
   const { toast } = useToast();
   const { theme, toggleTheme } = useTheme();
-  const [activePanel, setActivePanel]     = useState<PanelId>('overview');
+  const { secao }                         = useParams<{ secao: string }>();
+  const routerNavigate                    = useNavigate();
+  // O painel ativo vem do endereço, não de estado: é isso que põe cada aba no
+  // histórico do browser. `null` = slug que não corresponde a painel nenhum.
+  const activePanel: PanelId | null       = PANEL_BY_SLUG[secao ?? ''] ?? null;
   const [config, setConfig]               = useState<AgentConfig>(DEFAULT_AGENT_CONFIG);
   const [savedConfig, setSavedConfig]     = useState<AgentConfig>(DEFAULT_AGENT_CONFIG);
   const [loading, setLoading]             = useState(true);
@@ -340,6 +369,28 @@ export default function AiProfile() {
     setConfig(prev => ({ ...prev, ...partial }));
   }, []);
 
+  // Topo do painel ao trocar de secção — vale também para o voltar/avançar do
+  // browser e para quem abre uma secção por link direto.
+  useEffect(() => { window.scrollTo(0, 0); }, [activePanel]);
+
+  // Endereço que não corresponde a painel nenhum (ex.: /ai-profile/xpto):
+  // volta ao Resumo com `replace` para o voltar não ficar preso nele.
+  useEffect(() => {
+    if (activePanel === null) routerNavigate(aiProfilePath('overview'), { replace: true });
+  }, [activePanel, routerNavigate]);
+
+  // As camadas 5 e 6 são exclusivas de um modo de agente e agora têm endereço
+  // público, logo dá para chegar à mão a uma que esta conta não tem — sem isto
+  // o painel ficava em branco. Só depois de carregar: o default local é
+  // `sdr_scheduler` e expulsaria quem abrisse /ai-profile/oferta numa conta de
+  // modo direto antes da configuração chegar.
+  useEffect(() => {
+    if (loading) return;
+    const indisponivel =
+      (activePanel === 'c5' && !isScheduleMode) || (activePanel === 'c6' && !isDirectMode);
+    if (indisponivel) routerNavigate(aiProfilePath('overview'), { replace: true });
+  }, [loading, activePanel, isScheduleMode, isDirectMode, routerNavigate]);
+
   const isDirty = JSON.stringify(config) !== JSON.stringify(savedConfig);
 
   async function handleSave() {
@@ -364,8 +415,7 @@ export default function AiProfile() {
   }
 
   function navigate(panel: PanelId) {
-    setActivePanel(panel);
-    window.scrollTo(0, 0);
+    routerNavigate(aiProfilePath(panel));
   }
 
   if (loading) {
@@ -429,18 +479,22 @@ export default function AiProfile() {
 
       {/* Subnav */}
       <nav className="o-subnav">
-        {navItems.map(item => (
-          <div
-            key={item.id}
-            className={`o-subnav-item ${activePanel === item.id ? 'o-active' : ''}`}
-            onClick={() => navigate(item.id)}
-          >
-            {item.label}
-            {item.badge != null && item.badge > 0 && (
-              <span className="o-num-badge">{item.badge}</span>
-            )}
-          </div>
-        ))}
+        {navItems.map(item => {
+          const ativo = activePanel === item.id;
+          return (
+            <Link
+              key={item.id}
+              to={aiProfilePath(item.id)}
+              className={`o-subnav-item o-focusable ${ativo ? 'o-active' : ''}`}
+              aria-current={ativo ? 'page' : undefined}
+            >
+              {item.label}
+              {item.badge != null && item.badge > 0 && (
+                <span className="o-num-badge">{item.badge}</span>
+              )}
+            </Link>
+          );
+        })}
       </nav>
 
       {/* Conteúdo por painel */}

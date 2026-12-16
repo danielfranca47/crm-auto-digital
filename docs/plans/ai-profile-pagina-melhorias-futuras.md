@@ -5,24 +5,6 @@
 > `/ai-profile` do `frontend-crm`: primitivas partilhadas, selos honestos e o
 > controlo certo em cada campo).
 
-## M1 — Navegação lateral da página alcançável por teclado
-
-**Prioridade: MÉDIA**
-
-Os 9 itens de navegação do topo da página (`Resumo`, `①`–`⑧`, `Conexão`) são
-`div.o-subnav-item` com `onClick` em `frontend-crm/src/pages/AiProfile.tsx`:
-0 dos 9 é alcançável por `Tab`, medido com o browser automatizado em `main` e
-na branch da revisão. Depois dessa revisão, todos os cards, opções e
-interruptores das camadas são `<button>` com foco visível — a navegação entre
-painéis é o único caminho da página que ainda exige rato, o que a torna
-intransponível para quem não o usa.
-
-A correção é a mesma que foi feita nos cards: `<button type="button">` com
-`aria-current` no item ativo, mantendo as classes `o-subnav-item`/`o-active` e
-o estilo de foco já definido em `src/styles/orion.css`. Ver
-[`docs/architecture/agents.md`](../architecture/agents.md), secção "UI de
-`/ai-profile` — primitivas partilhadas e regras de campo".
-
 ## M2 — Selo verde quando o modelo de agente é desconhecido
 
 **Prioridade: MÉDIA**
