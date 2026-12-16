@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState } from 'react';
-import type { RefObject } from 'react';
 
 /** De que lado é que a caixa continua para lá do que se vê. */
 export type ScrollEdges = 'none' | 'start' | 'end' | 'both';
@@ -12,35 +11,45 @@ export type ScrollEdges = 'none' | 'start' | 'end' | 'both';
  * deslocamento escondida: sem isto, os separadores que não cabem no ecrã não
  * deixavam sinal nenhum de que existiam.
  *
- * Reage ao deslocamento, ao redimensionar a janela e à própria caixa mudar de
- * tamanho — o que acontece nesta página quando o modo do agente troca e dois
- * separadores entram ou saem.
+ * Devolve uma função para pôr em `ref=`, e não um objeto de referência: a
+ * página mostra um estado de carregamento antes da barra, por isso no primeiro
+ * render o elemento ainda não existe. Com um `useRef` a medição corria uma vez,
+ * com `current` a null, e nunca mais voltava a correr. Assim é a própria
+ * chegada do elemento que dispara a medição.
  */
-export function useScrollEdges(ref: RefObject<HTMLElement>): ScrollEdges {
+export function useScrollEdges(): {
+  ref: (el: HTMLElement | null) => void;
+  edges: ScrollEdges;
+} {
+  const [node, setNode]   = useState<HTMLElement | null>(null);
   const [edges, setEdges] = useState<ScrollEdges>('none');
 
   const measure = useCallback(() => {
-    const el = ref.current;
-    if (!el) return;
+    if (!node) return;
     // Uma folga de 1px: com zoom do browser, scrollLeft e as larguras ficam
     // fracionários e um `=== 0` nunca dava verdadeiro no início da barra.
-    const atStart = el.scrollLeft <= 1;
-    const atEnd   = el.scrollLeft + el.clientWidth >= el.scrollWidth - 1;
+    const atStart = node.scrollLeft <= 1;
+    const atEnd   = node.scrollLeft + node.clientWidth >= node.scrollWidth - 1;
     setEdges(atStart && atEnd ? 'none' : atStart ? 'end' : atEnd ? 'start' : 'both');
-  }, [ref]);
+  }, [node]);
 
   useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
+    if (!node) return;
     measure();
-    el.addEventListener('scroll', measure, { passive: true });
+    node.addEventListener('scroll', measure, { passive: true });
     const observer = new ResizeObserver(measure);
-    observer.observe(el);
+    observer.observe(node);
     return () => {
-      el.removeEventListener('scroll', measure);
+      node.removeEventListener('scroll', measure);
       observer.disconnect();
     };
-  }, [ref, measure]);
+  }, [node, measure]);
 
-  return edges;
+  // Sem lista de dependências, de propósito: o ResizeObserver vê a caixa mudar
+  // de tamanho, mas não vê o conteúdo dela crescer dentro de uma caixa que
+  // continua com a mesma largura — que é o que acontece aqui quando o modo do
+  // agente troca e um separador entra ou sai.
+  useEffect(measure);
+
+  return { ref: setNode, edges };
 }

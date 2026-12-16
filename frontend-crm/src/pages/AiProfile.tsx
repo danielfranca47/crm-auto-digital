@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState, useCallback } from 'react';
+import { Fragment, useEffect, useState, useCallback } from 'react';
 import type { ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, ArrowUpDown, HelpCircle, Moon, Sun } from 'lucide-react';
@@ -323,10 +323,8 @@ export default function AiProfile() {
   const [error, setError]                 = useState<string | null>(null);
   const [knowledgeSummary, setKnowledgeSummary] = useState<KnowledgeSummary | null>(null);
   const [showExportImport, setShowExportImport] = useState(false);
-  // Dez separadores não cabem num portátil: a barra desloca-se e precisa de
-  // mostrar de que lado continua.
-  const subnavRef   = useRef<HTMLElement>(null);
-  const subnavEdges = useScrollEdges(subnavRef);
+  // Em ecrãs estreitos a barra desloca-se: tem de mostrar de que lado continua.
+  const { ref: subnavRef, edges: subnavEdges } = useScrollEdges();
 
   function handleImportSuccess() {
     api.agente.getConfig().then(reloaded => {

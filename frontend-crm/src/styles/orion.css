@@ -67,9 +67,12 @@
   --o-fs-nav:     14px;  /* itens da subnav — a navegacao nao vive no piso */
 
   /* ── Entrelinha ──
-     Sem isto nada tinha line-height declarada e tudo herdava o `normal` do
-     browser (~1.2 numa serifada): era essa a causa do cansaco a ler os
-     paineis, nao o tamanho da letra. */
+     Medido a 16/12/2026: antes disto o shell nao declarava line-height
+     nenhuma e herdava o 1.5 que o preflight do Tailwind poe no <html>. Nao
+     era o `normal` do browser — era pior de outra maneira: o mesmo racio
+     para todos os tamanhos. Um titulo de 26px ficava com 39px de entrelinha
+     (solto de mais para uma linha de display) e um rotulo de 12px com 18px.
+     Agora cada papel declara o seu. */
   --o-lh-tight: 1.2;   /* titulos */
   --o-lh-snug:  1.4;   /* linhas curtas, rotulos */
   --o-lh-body:  1.6;   /* corpo — uma serifada pede mais do que uma sem serifas */
