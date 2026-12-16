@@ -367,6 +367,8 @@ button.o-focusable { font: inherit; color: inherit; text-align: left; appearance
 .o-badge-miss { background: var(--o-hot-dim);  color: var(--o-hot);    border: 1px solid var(--o-hot-b); }
 .o-badge-hot  { background: var(--o-hot-dim);  color: var(--o-hot);    border: 1px solid var(--o-hot-b); }
 .o-badge-cold { background: var(--o-cold-dim); color: var(--o-cold);   border: 1px solid rgba(104,152,232,0.22); }
+/* Selo sem cor de estado: o valor e neutro mas tem de se ler como selo. */
+.o-badge-neutral { background: var(--o-s3); color: var(--o-text); border: 1px solid var(--o-b2); }
 
 .o-num-badge {
   font-family: 'IBM Plex Sans', system-ui, -apple-system, sans-serif;

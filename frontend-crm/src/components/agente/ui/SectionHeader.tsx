@@ -18,19 +18,23 @@ export function SectionHeader({ title, aside, style }: SectionHeaderProps) {
   );
 }
 
-/** Contagem/estado ao lado de um `SectionHeader`, com a moldura fina do Orion. */
-export function SectionTag({ children, tone }: { children: ReactNode; tone?: 'hot' }) {
+/** Tom do selo de estado ao lado do titulo da seccao. */
+export type SectionTagTone = 'ok' | 'warn' | 'hot';
+
+const TAG_CLASS: Record<SectionTagTone, string> = {
+  ok: 'o-badge-ok',
+  warn: 'o-badge-warn',
+  hot: 'o-badge-miss',
+};
+
+/**
+ * Contagem/estado ao lado de um `SectionHeader`, com o mesmo selo cheio dos
+ * cards. Sem `tone` fica neutro (contagens); com `tone` ganha a cor do estado
+ * — so passar quando reflete o estado real do grupo, nunca fixo.
+ */
+export function SectionTag({ children, tone }: { children: ReactNode; tone?: SectionTagTone }) {
   return (
-    <span
-      className="font-data-orion"
-      style={{
-        fontSize: 'var(--o-fs-xs)',
-        padding: '2px 8px',
-        borderRadius: 2,
-        border: `1px solid ${tone === 'hot' ? 'var(--o-hot-b)' : 'var(--o-b1)'}`,
-        color: tone === 'hot' ? 'var(--o-hot)' : 'var(--o-dim)',
-      }}
-    >
+    <span className={`o-badge ${tone ? TAG_CLASS[tone] : 'o-badge-neutral'}`}>
       {children}
     </span>
   );

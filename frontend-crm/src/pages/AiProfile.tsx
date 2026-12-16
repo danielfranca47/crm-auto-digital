@@ -103,7 +103,7 @@ function PainelResumo({
       {/* Camada 1 */}
       <SectionHeader
         title="Camada 1 — Identidade e estratégia"
-        aside={<SectionTag>{layer1Complete ? 'Completa' : 'Incompleta'}</SectionTag>}
+        aside={<SectionTag tone={layer1Complete ? 'ok' : 'warn'}>{layer1Complete ? 'Completa' : 'Incompleta'}</SectionTag>}
       />
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 14, marginBottom: 24 }}>
         <EditCard label="Nome do agente"  value={config.name || '—'}                               onClick={() => onNavigate('c1')} />
@@ -118,7 +118,7 @@ function PainelResumo({
       {/* Camada 2 */}
       <SectionHeader
         title="Camada 2 — Qualificação"
-        aside={<SectionTag>{layer2Progress}% preenchida</SectionTag>}
+        aside={<SectionTag tone={layer2Progress === 100 ? 'ok' : layer2Progress === 0 ? 'hot' : 'warn'}>{layer2Progress}% preenchida</SectionTag>}
       />
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 14, marginBottom: 24 }}>
         <EditCard label="Produto / Serviço"  value={config.offer_description || '—'} onClick={() => onNavigate('c2')} />
@@ -179,7 +179,7 @@ function PainelResumo({
       <SectionHeader
         title="Camada 7 — Fluxo de venda"
         style={{ marginTop: 24 }}
-        aside={<SectionTag>{config.sales_flow?.enabled ? 'Ativo' : 'Inativo'}</SectionTag>}
+        aside={<SectionTag tone={config.sales_flow?.enabled ? 'ok' : undefined}>{config.sales_flow?.enabled ? 'Ativo' : 'Inativo'}</SectionTag>}
       />
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 14, marginTop: 8 }}>
         <EditCard
