@@ -347,6 +347,60 @@ genuinamente não têm coluna própria (ver "Campos do `offer_pack`" acima).
 
 ---
 
+### UI de `/ai-profile` — primitivas partilhadas e regras de campo
+
+A página é `frontend-crm/src/pages/AiProfile.tsx` (casca: navegação, banner de
+rascunho, cabeçalho e rodapé de cada painel) mais um componente por camada em
+`frontend-crm/src/components/agente/` (`CamadaIdentidade`, `CamadaQualificacao`,
+`CamadaPipeline`, `CamadaConhecimento`, `CamadaApresentacao`, `CamadaOferta`,
+`CamadaFluxoVenda`, `CamadaFollowup`).
+
+**Todas as peças visuais vêm de `frontend-crm/src/components/agente/ui/`:**
+`EditCard`, `DrawerBase`, `ModalBase`, `OptCard`, `SliderField`, `ToggleRow`,
+`TagField`, `SectionHeader`/`SectionTag`, `PanelChrome` (`DraftBanner`,
+`PanelHeader`, `PanelFooter`) e `preview.ts`. Uma camada nova, ou um card novo
+numa camada existente, usa estas — nunca uma cópia local. Uma variação entra por
+prop.
+
+**Que controlo usar em cada campo:**
+
+| Tipo de dado | Controlo |
+|---|---|
+| Hora | `<input type="time">` |
+| Número com intervalo | `SliderField` (com unidade) |
+| Número livre | `<input type="number">` com `min`/`max` |
+| URL | `<input type="url">` |
+| Booleano | `ToggleRow` |
+| 2–4 opções com explicação | `OptCard` |
+| Lista de palavras | `TagField` |
+| Lista fechada longa | `<select className="o-select">` |
+| Texto de várias linhas | `<textarea className="o-textarea">` |
+
+`o-input` é só para campos de uma linha: um `<select>` com `o-input` perde a
+seta e o espaço à direita, e um `<textarea>` perde a altura mínima e o
+redimensionamento.
+
+**Regras da página:**
+
+- **Selo só quando diz algo.** O `status` do `EditCard` deriva do valor real do
+  campo; `status` indefinido não desenha selo. Nunca passar `status="ok"` fixo —
+  um selo que está sempre verde não informa e esconde o que falta preencher.
+- **Uma explicação por campo.** O subtítulo do drawer diz o que o campo faz; o
+  `o-field-hint` diz como preencher (formato/exemplo); o tooltip `FieldHelp` só
+  fica quando acrescenta algo que não cabe nos outros dois.
+- **Cabeçalho de secção só quando agrupa mais do que um card.**
+- **Teclado.** `EditCard`, `OptCard` e os interruptores são `<button>` (o
+  interruptor com `role="switch"` e `aria-checked` booleano), com foco visível
+  dado por `.o-edit-card:focus-visible` e irmãs em `src/styles/orion.css`. Um
+  card sem `onClick` continua a ser `<div>`, por não ter ação própria.
+- **O controlo muda, o formato gravado não.** O horário de follow-up é editado
+  por dois relógios mas continua a ser gravado como `"HH:MM-HH:MM"`; a cadência
+  continua a ser a lista de minutos separada por vírgulas; as palavras-chave do
+  gatilho continuam a ser a mesma string com vírgulas. Ver a regra de coluna de
+  topo vs. `offer_pack` acima.
+
+---
+
 ## Exportar / Importar / Zerar Treinamento do Agente
 
 `AgentExportImportPanel.tsx` (`frontend-crm/src/components/agente/`), acessível pelo
