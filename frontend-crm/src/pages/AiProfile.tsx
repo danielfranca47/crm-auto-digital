@@ -20,7 +20,7 @@ import { useToast } from '@/hooks/use-toast';
 import { api } from '@/services/api';
 import { DEFAULT_AGENT_CONFIG, KNOWLEDGE_CATEGORIES_BY_TEMPLATE } from '@/types/agente';
 import type { AgentConfig } from '@/types/agente';
-import { AGENT_MODE_LABELS, IDENTITY_MODE_LABELS, MEDIA_FALLBACK_LABELS } from '@/types/agente';
+import { AGENT_MODE_LABELS, IDENTITY_MODE_LABELS, MEDIA_FALLBACK_LABELS, TEMPLATE_KEY_LABELS, getActivePreset } from '@/types/agente';
 
 interface KnowledgeSummary { criticalFilled: number; criticalTotal: number; }
 
@@ -76,6 +76,15 @@ function PainelResumo({
     : config.qualification_fields.filter(f => f.mode !== 'off').length;
   const layer2Progress  = Math.min(100, Math.round((layer2Questions / 8) * 100));
   const followupAutoOn  = config.followup_auto_trigger_enabled || config.followup_checkin_auto_trigger_enabled;
+  // O template_key e um slug interno (ex.: `hybrid_scheduler`). No resumo
+  // mostra-se o mesmo nome que o utilizador escolheu na Camada 1.
+  const activePreset = getActivePreset(config.template_key, config.agent_mode);
+  const templateValue = activePreset
+    ? activePreset.title
+    : (TEMPLATE_KEY_LABELS[config.template_key] || '—');
+  const templateSub = activePreset
+    ? activePreset.chip
+    : (config.template_key ? 'Combinação personalizada' : undefined);
 
   return (
     <div className="o-panel o-fade-in">
@@ -108,7 +117,7 @@ function PainelResumo({
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 14, marginBottom: 24 }}>
         <EditCard label="Nome do agente"  value={config.name || '—'}                               onClick={() => onNavigate('c1')} />
         <EditCard label="Empresa"         value={config.brand_name || '—'}                         onClick={() => onNavigate('c1')} />
-        <EditCard label="Tipo de agente"  value={config.template_key || '—'}                       onClick={() => onNavigate('c1')} />
+        <EditCard label="Tipo de agente"  value={templateValue} sub={templateSub}                  onClick={() => onNavigate('c1')} />
         <EditCard label="Modo de identidade" value={IDENTITY_MODE_LABELS[config.identity_mode] || '—'} onClick={() => onNavigate('c1')} />
         <EditCard label="Forma de vender" value={AGENT_MODE_LABELS[config.agent_mode] || '—'}     onClick={() => onNavigate('c1')} />
         <EditCard label="Perfil gerado"   value={config.custom_instructions ? config.custom_instructions.slice(0, 50) + '…' : 'Não configurado'}
