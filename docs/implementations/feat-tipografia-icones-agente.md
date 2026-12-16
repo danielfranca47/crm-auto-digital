@@ -256,7 +256,7 @@ intercetados.
 | 2 | `8fe2f713` | feat: ícones por camada, em vez dos glifos ①–⑧ |
 | 3 | `306d7bc7` | feat: barra em grupos, e com esbatido nas pontas |
 | 4 | `d311e90d` | feat: duas vozes tipográficas — a Playfair sai dos painéis |
-| 5 | `f8020d85` | fix: `data-overflow` preso em `none` + correção do diagnóstico |
+| 5 | `176ba052` | fix: `data-overflow` preso em `none` + correção do diagnóstico |
 
 **Desvio ao plano, na Fase 4.** O plano dizia tirar a Playfair Display do `index.html`.
 Ao implementar apareceu o que o plano não tinha visto: a `TiposAgentes.tsx` fixa a
