@@ -380,6 +380,59 @@ prop.
 seta e o espaço à direita, e um `<textarea>` perde a altura mínima e o
 redimensionamento.
 
+**Tipografia e cor (`src/styles/orion.css`, escopo `.orion-shell`):**
+
+O ecrã é uma grelha de auditoria: quem entra quer ler o que o agente está
+configurado para fazer e o que falta preencher. Por isso **o valor do campo
+domina e o rótulo recolhe** — nunca o contrário.
+
+| Papel | Face | Onde |
+|---|---|---|
+| Título do painel | Playfair Display (`.font-display`) | um por ecrã, 26px |
+| Dado e controlo | IBM Plex Sans (`.font-data-orion`) | valor do card, rótulos, selos, botões, contagens |
+| Prosa | Literata (base do `.orion-shell`) | descrições de painel, `o-field-hint`, texto escrito pelo utilizador |
+
+Regra curta: **o dado é sans, a explicação é serifada.** `.font-data-orion` traz
+`font-variant-numeric: tabular-nums`, para as contagens alinharem.
+
+Escala, em variáveis de `.orion-shell` — **piso rígido de 12px, nada abaixo
+disso em lado nenhum**:
+
+```
+--o-fs-display  26px   título do painel      --o-fs-base  14px   corpo
+--o-fs-xl       19px   (sem uso)             --o-fs-sm    13px   linha secundária
+--o-fs-lg       16px   valor do card,        --o-fs-xs    12px   PISO: selos, tags
+                       título de secção
+```
+
+Dois tokens de cinzento, com papéis que não se trocam:
+
+- **`--o-dim`** — texto de terceiro nível (rótulos de card, dicas, contadores).
+  Passa AA (≥4.5) contra `--o-bg`, `--o-s1` e `--o-s2` nos dois temas.
+- **`--o-faint`** — **só glifos decorativos sem informação** (a seta `›` do
+  `.o-edit-card`). Não passa contraste de texto: nenhum texto com significado o
+  pode usar.
+
+Ao mexer nas cores semânticas do **tema claro**, medir o texto do selo sobre o
+**seu próprio fundo tingido** (`--o-*-dim` composto sobre o card), não só sobre
+a superfície — e com o card em `--o-s2`, que é o estado de `:hover`. É aí que
+`--o-warn` e `--o-hot` ficam mais apertados; os valores actuais são o mínimo que
+passa AA nessa composição.
+
+Sem maiúsculas forçadas nem entreletra larga em rótulos: a 12px, 2px de
+entreletra é um sexto do corpo e as palavras deixam de se ler como palavras.
+Duas excepções deliberadas — o logotipo "Orion CRM" da topbar (é marca, não
+rótulo) e o código de emparelhamento do WhatsApp em `ConexaoNumero`, esticado
+para se conseguir transcrever caractere a caractere.
+
+`.font-mono-orion` é o nome antigo de `.font-data-orion` e aponta para a mesma
+sans. Só `TiposAgentes.tsx` e `DebugAiProfile.tsx` ainda o chamam — ao passar
+essas duas páginas para a escala, apagar o bloco.
+
+As grelhas de cards usam `repeat(auto-fit, minmax(300px, 1fr))`: dá 3 colunas no
+painel de 1128px, 2 a 700px e 1 em ecrã estreito. Abaixo de 300px de mínimo o
+desktop ganha uma quarta coluna.
+
 **Regras da página:**
 
 - **Selo só quando diz algo.** O `status` do `EditCard` deriva do valor real do
