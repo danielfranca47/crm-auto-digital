@@ -15,6 +15,7 @@ import {
   SALES_FLOW_BLOCK_CATEGORIES,
   SALES_FLOW_PHASES_BY_AGENT_MODE,
   SALES_FLOW_PHASE_COLORS,
+  mediaTypeLabel,
 } from '@/types/agente';
 import { buildVariableList } from '@/types/variables';
 import { ToggleRow, OptCard, TagField } from './ui';
@@ -122,7 +123,7 @@ function blockSummary(block: SalesFlowBlock): string {
     case 'block_trigger':    return block.label || 'Depende de bloco anterior';
     case 'orientacao':       return (block.content || '').slice(0, 60) || '—';
     case 'mensagem':         return `"${(block.content || '').slice(0, 55)}"`;
-    case 'midia':            return block.media_type ? `${block.media_type}${block.caption ? ': ' + block.caption.slice(0, 30) : ''}` : '—';
+    case 'midia':            return block.media_type ? `${mediaTypeLabel(block.media_type)}${block.caption ? ': ' + block.caption.slice(0, 30) : ''}` : '—';
     case 'avancar_fase':     return block.target_phase ? `→ ${SALES_FLOW_PHASE_ID_LABELS[block.target_phase]}` : '—';
     case 'webhook':          return (block.url || '').slice(0, 50) || '—';
     case 'condicao':         return block.branches?.length
@@ -494,7 +495,7 @@ function BlockForm({ block, setBlock, knowledgeItems, customVars, phaseBlocks }:
               }}>
                 <MediaPreviewChip media={{ media_url: block.media_url!, media_type: block.media_type || 'image' }} />
                 <span style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-text)', flex: 1 }}>
-                  {block.media_type} · carregado
+                  {mediaTypeLabel(block.media_type)} · carregado
                 </span>
                 <button
                   onClick={() => setBlock({ ...block, media_url: undefined, media_type: undefined })}
@@ -552,7 +553,7 @@ function BlockForm({ block, setBlock, knowledgeItems, customVars, phaseBlocks }:
                             {item.title || 'Sem título'}
                           </span>
                           <span style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-sub)' }}>
-                            {media.media_type} · {item.category || 'sem categoria'}
+                            {mediaTypeLabel(media.media_type)} · {item.category || 'sem categoria'}
                           </span>
                         </div>
                         {selected && <span style={{ marginLeft: 'auto', fontSize: 16, color: 'var(--o-active)' }}>✓</span>}

@@ -1079,6 +1079,25 @@ export const OFFER_MEDIA_TYPE_LABELS: Record<string, string> = {
   audio: 'Áudio',
 };
 
+/** Todos os media_type aceites pela base de conhecimento e pelos blocos de
+ *  midia do Fluxo de Venda (CHECK de `knowledge_item_media.media_type`).
+ *  `myaudio`/`ptt` sao enviados como bolha de voz, nao como ficheiro. */
+export const MEDIA_TYPE_LABELS: Record<string, string> = {
+  image:   'Imagem',
+  video:   'Vídeo',
+  audio:   'Áudio',
+  pdf:     'PDF',
+  myaudio: 'Mensagem de voz',
+  ptt:     'Mensagem de voz',
+};
+
+/** Rótulo legível de um media_type, com recurso ao próprio valor se for
+ *  um tipo novo ainda não mapeado. */
+export function mediaTypeLabel(t: string | undefined | null): string {
+  if (!t) return '—';
+  return MEDIA_TYPE_LABELS[t] || t;
+}
+
 export const BRIEFING_CHANNEL_LABELS: Record<string, string> = {
   whatsapp: 'WhatsApp',
   internal: 'Interno (CRM)',
