@@ -15,4 +15,6 @@ export type { TagFieldProps } from './TagField';
 export { SectionHeader, SectionTag } from './SectionHeader';
 export type { SectionHeaderProps } from './SectionHeader';
 export { DraftBanner, PanelHeader, PanelFooter } from './PanelChrome';
+export { useScrollEdges } from './useScrollEdges';
+export type { ScrollEdges } from './useScrollEdges';
 export { preview } from './preview';

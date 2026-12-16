@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from 'react';
+import { Fragment, useEffect, useRef, useState, useCallback } from 'react';
 import type { ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, ArrowUpDown, HelpCircle, Moon, Sun } from 'lucide-react';
@@ -16,7 +16,7 @@ import { CamadaFluxoVenda } from '@/components/agente/CamadaFluxoVenda';
 import { AgentExportImportPanel } from '@/components/agente/AgentExportImportPanel';
 import { LAYER_META, LayerIcon, layerEyebrow } from '@/components/agente/layerMeta';
 import type { PanelId } from '@/components/agente/layerMeta';
-import { DraftBanner, EditCard, PanelFooter, PanelHeader, SectionHeader, SectionTag } from '@/components/agente/ui';
+import { DraftBanner, EditCard, PanelFooter, PanelHeader, SectionHeader, SectionTag, useScrollEdges } from '@/components/agente/ui';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { useToast } from '@/hooks/use-toast';
 import { api } from '@/services/api';
@@ -323,6 +323,10 @@ export default function AiProfile() {
   const [error, setError]                 = useState<string | null>(null);
   const [knowledgeSummary, setKnowledgeSummary] = useState<KnowledgeSummary | null>(null);
   const [showExportImport, setShowExportImport] = useState(false);
+  // Dez separadores não cabem num portátil: a barra desloca-se e precisa de
+  // mostrar de que lado continua.
+  const subnavRef   = useRef<HTMLElement>(null);
+  const subnavEdges = useScrollEdges(subnavRef);
 
   function handleImportSuccess() {
     api.agente.getConfig().then(reloaded => {
@@ -512,13 +516,16 @@ export default function AiProfile() {
         />
       )}
 
-      {/* Subnav */}
-      <nav className="o-subnav">
+      {/* Subnav — três grupos: o Resumo, as oito camadas por ordem, a Conexão.
+          `data-overflow` diz de que lado a barra continua para lá do ecrã. */}
+      <nav className="o-subnav" ref={subnavRef} data-overflow={subnavEdges}>
         {navItems.map(item => {
           const ativo = activePanel === item.id;
+          const abreGrupo = item.id === 'c1' || item.id === 'conexao';
           return (
+            <Fragment key={item.id}>
+              {abreGrupo && <span className="o-subnav-sep" aria-hidden="true" />}
             <Link
-              key={item.id}
               to={aiProfilePath(item.id)}
               className={`o-subnav-item o-focusable ${ativo ? 'o-active' : ''}`}
               aria-current={ativo ? 'page' : undefined}
@@ -529,6 +536,7 @@ export default function AiProfile() {
                 <span className="o-num-badge">{item.badge}</span>
               )}
             </Link>
+            </Fragment>
           );
         })}
       </nav>

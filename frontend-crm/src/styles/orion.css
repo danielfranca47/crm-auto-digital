@@ -202,6 +202,27 @@
 }
 .o-subnav::-webkit-scrollbar { display: none; }
 
+/* ── A barra admite que continua ──
+   A barra de deslocamento está escondida: sem isto, os separadores fora do
+   ecrã não deixavam sinal nenhum. O `data-overflow` vem do useScrollEdges e
+   diz de que lado há mais, para só essa ponta esbater. */
+.o-subnav[data-overflow='end'] {
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 52px), transparent);
+          mask-image: linear-gradient(to right, #000 calc(100% - 52px), transparent);
+}
+.o-subnav[data-overflow='start'] {
+  -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 52px), transparent);
+          mask-image: linear-gradient(to left, #000 calc(100% - 52px), transparent);
+}
+.o-subnav[data-overflow='both'] {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 52px, #000 calc(100% - 52px), transparent);
+          mask-image: linear-gradient(to right, transparent, #000 52px, #000 calc(100% - 52px), transparent);
+}
+/* Ao chegar a um separador pelo teclado, o browser rola-o para dentro do ecrã:
+   sem esta folga ele parava debaixo do esbatido, com o anel de foco meio
+   apagado. */
+.o-subnav { scroll-padding-inline: 52px; }
+
 /* A navegacao e o texto mais lido da pagina: nao usa o piso da escala nem o
    terceiro nivel de cor, que existe para dados secundarios. */
 .o-subnav-item {
@@ -229,7 +250,10 @@ a.o-subnav-item:focus-visible { outline-offset: -2px; }
    A cor, o sublinhado e (na fase 2) o traco mais grosso do icone bastam. */
 .o-subnav-item.o-active { color: var(--o-text); border-bottom-color: var(--o-active); }
 
-.o-subnav-sep { width: 1px; height: 20px; background: var(--o-b0); margin: 0 4px; flex-shrink: 0; }
+/* Separa os três grupos da barra: o Resumo, as oito camadas, a Conexão. Diz ao
+   olho que o meio é uma sequência e as pontas não. A --o-b0 (0.05 de alfa) não
+   se via o suficiente para ler como estrutura. */
+.o-subnav-sep { width: 1px; height: 18px; background: var(--o-b1); margin: 0 10px; flex-shrink: 0; }
 
 /* ══ CONTEÚDO / PAINÉIS ═════════════════════════════════════════ */
 .o-content { background: var(--o-bg); }
