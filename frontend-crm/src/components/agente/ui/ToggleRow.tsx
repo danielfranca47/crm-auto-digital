@@ -18,7 +18,8 @@ export function ToggleRow({ label, desc, value, onChange }: ToggleRowProps) {
       <button
         type="button"
         role="switch"
-        aria-checked={value}
+        /* O campo chega do backend como 0/1; aria-checked só aceita true/false. */
+        aria-checked={!!value}
         aria-label={label}
         className={`o-toggle ${value ? 'on' : ''}`}
         onClick={() => onChange(!value)}

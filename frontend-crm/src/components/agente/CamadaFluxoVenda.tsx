@@ -1773,8 +1773,14 @@ export function CamadaFluxoVenda({ config, onUpdate }: Props) {
             {sf.enabled ? 'Avaliando blocos em cada turno' : 'Desabilitado — nenhum bloco será avaliado'}
           </div>
         </div>
-        <div className={`o-toggle ${sf.enabled ? 'on' : ''}`}
-          onClick={() => onUpdate({ sales_flow: { ...sf, enabled: !sf.enabled } })} />
+        <button
+          type="button"
+          role="switch"
+          aria-checked={!!sf.enabled}
+          aria-label="Fluxo de venda"
+          className={`o-toggle ${sf.enabled ? 'on' : ''}`}
+          onClick={() => onUpdate({ sales_flow: { ...sf, enabled: !sf.enabled } })}
+        />
       </div>
 
       {/* Fases p0, p1, p2 — sempre visíveis */}
