@@ -360,18 +360,18 @@ rascunho, cabeçalho e rodapé de cada painel) mais um componente por camada em
 e o voltar percorra as abas visitadas em vez de sair da página. Os slugs estão
 em `SLUG_BY_PANEL`/`PANEL_BY_SLUG`, no topo de `AiProfile.tsx`:
 
-| Painel | Rota |
-|---|---|
-| Resumo | `/ai-profile/resumo` |
-| ① Identidade | `/ai-profile/identidade` |
-| ② Qualificação | `/ai-profile/qualificacao` |
-| ③ Pipeline | `/ai-profile/pipeline` |
-| ④ Conhecimento | `/ai-profile/conhecimento` |
-| ⑤ Apresentação | `/ai-profile/apresentacao` |
-| ⑥ Oferta | `/ai-profile/oferta` |
-| ⑦ Fluxo de venda | `/ai-profile/fluxo-de-venda` |
-| ⑧ Follow-up | `/ai-profile/follow-up` |
-| Conexão | `/ai-profile/conexao` |
+| Painel | Rota | Camada | Ícone |
+|---|---|---|---|
+| Resumo | `/ai-profile/resumo` | — | `LayoutGrid` |
+| Identidade | `/ai-profile/identidade` | 1 | `Fingerprint` |
+| Qualificação | `/ai-profile/qualificacao` | 2 | `Filter` |
+| Pipeline | `/ai-profile/pipeline` | 3 | `Kanban` |
+| Conhecimento | `/ai-profile/conhecimento` | 4 | `BookOpen` |
+| Apresentação | `/ai-profile/apresentacao` | 5 | `Presentation` |
+| Oferta | `/ai-profile/oferta` | 6 | `Tag` |
+| Fluxo de venda | `/ai-profile/fluxo-de-venda` | 7 | `Route` |
+| Follow-up | `/ai-profile/follow-up` | 8 | `CalendarClock` |
+| Conexão | `/ai-profile/conexao` | — | `Smartphone` |
 
 Três redirects, todos com `replace` para não empilharem histórico:
 
@@ -391,12 +391,46 @@ Os itens do subnav são `<Link>` com `aria-current="page"` no ativo e as classes
 `o-subnav-item`/`o-focusable`: alcançáveis por `Tab`, com o mesmo anel de foco
 dos cards, e abríveis em separador novo.
 
+**Nome, ícone e número de cada secção vêm de um só sítio**, o `LAYER_META` de
+`frontend-crm/src/components/agente/layerMeta.tsx`, que também exporta o tipo
+`PanelId`. O mesmo mapa serve a barra de navegação **e** os cabeçalhos de camada
+do Resumo, para que um glifo signifique sempre a mesma camada — um ícone que
+aparece em dois sítios com significados diferentes deixa de ser atalho e passa a
+decoração. Uma camada nova entra aí, não no `navItems`.
+
+`LayerIcon` desenha-o a 15px na barra (16px nos cabeçalhos, com `muted` para ir a
+`--o-sub`), `aria-hidden` sempre, porque o rótulo ao lado já o nomeia. O traço vai
+a 2 no item ativo e 1.75 no resto: o estado não depende só da cor.
+
+**O número da camada não vive na navegação.** Aparece por extenso onde há espaço
+para o ler — `layerEyebrow()` dá o `Camada N de 8` do cabeçalho do painel, e os
+títulos do Resumo dizem `Camada N — <nome>`. Nunca voltar a pôr os glifos
+`①`–`⑧` num rótulo: o IBM Plex Sans não traz U+2460–2467, o Windows cai para a
+Segoe UI Symbol (outro peso, outra linha de base) e o algarismo dentro do anel
+fica com ~6px.
+
+A barra é um `overflow-x: auto` com a barra de deslocamento escondida, dividida
+em três grupos por `.o-subnav-sep` (Resumo | as oito camadas | Conexão). O hook
+`useScrollEdges` (`ui/useScrollEdges.ts`) põe `data-overflow` em `start`/`end`/
+`both`/`none` e o CSS esbate só a ponta que tem mais — sem isso, os separadores
+fora do ecrã não deixavam sinal nenhum. O hook devolve **uma função de
+referência**, não um `RefObject`: a página mostra um estado de carregamento antes
+da barra, e com `useRef` a medição corria uma vez com `current` a `null` e nunca
+mais. Tem ainda um efeito sem lista de dependências, porque o `ResizeObserver` vê
+a caixa mudar de tamanho mas não vê o conteúdo crescer dentro de uma caixa com a
+mesma largura — que é o que acontece quando o `agent_mode` troca e a camada 5 ou
+a 6 entra ou sai.
+
 **Todas as peças visuais vêm de `frontend-crm/src/components/agente/ui/`:**
 `EditCard`, `DrawerBase`, `ModalBase`, `OptCard`, `SliderField`, `ToggleRow`,
 `TagField`, `SectionHeader`/`SectionTag`, `PanelChrome` (`DraftBanner`,
-`PanelHeader`, `PanelFooter`) e `preview.ts`. Uma camada nova, ou um card novo
-numa camada existente, usa estas — nunca uma cópia local. Uma variação entra por
-prop.
+`PanelHeader`, `PanelFooter`), `useScrollEdges` e `preview.ts`. Uma camada nova,
+ou um card novo numa camada existente, usa estas — nunca uma cópia local. Uma
+variação entra por prop.
+
+O `icon?` do `SectionHeader` é opcional e só se usa quando o glifo identifica o
+mesmo grupo noutro sítio do ecrã — é o caso dos cabeçalhos de camada do Resumo,
+que repetem o ícone da barra. Um ícone que só aparece ali é decoração.
 
 **Que controlo usar em cada campo:**
 
@@ -422,32 +456,63 @@ O ecrã é uma grelha de auditoria: quem entra quer ler o que o agente está
 configurado para fazer e o que falta preencher. Por isso **o valor do campo
 domina e o rótulo recolhe** — nunca o contrário.
 
+**Duas vozes, não três:**
+
 | Papel | Face | Onde |
 |---|---|---|
-| Título do painel | Playfair Display (`.font-display`) | um por ecrã, 26px |
-| Dado e controlo | IBM Plex Sans (`.font-data-orion`) | valor do card, rótulos, selos, botões, contagens |
-| Prosa | Literata (base do `.orion-shell`) | descrições de painel, `o-field-hint`, texto escrito pelo utilizador |
+| Conteúdo | Literata (base do `.orion-shell`, e `.font-display` nos títulos) | título do painel, descrições, valores de campo, `o-field-hint`, texto escrito pelo utilizador |
+| Controlo | IBM Plex Sans (`.font-data-orion`) | navegação, rótulos, selos, botões, contagens |
 
 Regra curta: **o dado é sans, a explicação é serifada.** `.font-data-orion` traz
 `font-variant-numeric: tabular-nums`, para as contagens alinharem.
 
+`.font-display` é Literata com `letter-spacing: -0.01em` — o ajuste que uma
+serifada pede em tamanho de título. Era Playfair Display, que os 17 sítios que
+chamam a classe usam a 17–22px: tamanhos em que os traços finos de um Didone se
+perdem sobre `#080810`. A Playfair continua a ser carregada no `index.html`
+(só `wght@400`) porque `TiposAgentes.tsx` a fixa no código, a 22–40px, onde o
+contraste alto dela funciona.
+
 Escala, em variáveis de `.orion-shell` — **piso rígido de 12px, nada abaixo
-disso em lado nenhum**:
+disso em lado nenhum**, e o piso é só para selos, tags e contagens: um rótulo
+que diz o que um campo é, ou um botão que diz o que faz, vive em `--o-fs-sm`.
 
 ```
---o-fs-display  26px   título do painel      --o-fs-base  14px   corpo
---o-fs-xl       19px   (sem uso)             --o-fs-sm    13px   linha secundária
---o-fs-lg       16px   valor do card,        --o-fs-xs    12px   PISO: selos, tags
-                       título de secção
+--o-fs-display  28px   título do painel      --o-fs-base  15px   corpo, valores
+--o-fs-xl       18px   valor grande          --o-fs-sm    13px   linha secundária,
+--o-fs-lg       16px   título de secção                          rótulo, botão
+--o-fs-nav      14px   item da navegação     --o-fs-xs    12px   PISO: selos, tags,
+                                                                 contagens
 ```
+
+**A entrelinha é um token, por papel.** O `.orion-shell` declara
+`line-height: var(--o-lh-body)`; sem isso herdava o `1.5` que o preflight do
+Tailwind põe no `<html>` — o mesmo rácio para um título de display e para um
+rótulo de 12px, que dava 39px de entrelinha a um título de 26px.
+
+```
+--o-lh-tight 1.2   títulos          --o-lh-body  1.6   corpo (a serifada pede
+--o-lh-snug  1.4   rótulos                             mais do que uma sans)
+                                    --o-lh-long  1.7   textarea, blocos longos
+```
+
+Os controlos de caixa de altura fixa (`.o-btn`, `.o-badge`, `.o-num-badge`,
+`.o-chip`, `.o-status-pill`, `.o-kw-tag`, `.o-subnav-item`) declaram o seu
+`line-height` — sem isso a entrelinha global cresce-lhes a caixa.
+
+**A navegação não vive no piso.** É o texto mais lido da página: `--o-fs-nav`
+(14px) e `--o-sub`, não `--o-fs-xs` e `--o-dim`. O item ativo fica a `--o-text`
+com o sublinhado `--o-active` e o ícone de traço mais grosso — **sem mudança de
+peso**: a barra tem `nowrap` e deslocamento horizontal, e um `500` alargava o
+item o suficiente para empurrar os vizinhos a cada troca de separador.
 
 Dois tokens de cinzento, com papéis que não se trocam:
 
 - **`--o-dim`** — texto de terceiro nível (rótulos de card, dicas, contadores).
   Passa AA (≥4.5) contra `--o-bg`, `--o-s1` e `--o-s2` nos dois temas.
-- **`--o-faint`** — **só glifos decorativos sem informação** (a seta `›` do
-  `.o-edit-card`). Não passa contraste de texto: nenhum texto com significado o
-  pode usar.
+- **`--o-faint`** — **só glifos decorativos sem informação** (a seta do
+  `.o-edit-card`, o `›` que separa o breadcrumb da topbar). Não passa contraste
+  de texto: nenhum texto com significado o pode usar.
 
 Ao mexer nas cores semânticas do **tema claro**, medir o texto do selo sobre o
 **seu próprio fundo tingido** (`--o-*-dim` composto sobre o card), não só sobre
@@ -457,9 +522,17 @@ passa AA nessa composição.
 
 Sem maiúsculas forçadas nem entreletra larga em rótulos: a 12px, 2px de
 entreletra é um sexto do corpo e as palavras deixam de se ler como palavras.
-Duas excepções deliberadas — o logotipo "Orion CRM" da topbar (é marca, não
-rótulo) e o código de emparelhamento do WhatsApp em `ConexaoNumero`, esticado
-para se conseguir transcrever caractere a caractere.
+Uma excepção só — o código de emparelhamento do WhatsApp em `ConexaoNumero`,
+esticado para se conseguir transcrever caractere a caractere. O logotipo "Orion
+CRM" da topbar era a outra e deixou de ser: em caixa de frase lê-se mais depressa
+e não perdeu nada por isso.
+
+**Ícones são do `lucide-react`**, que já é dependência do `frontend-crm`. Nos
+glifos de interface não entra texto a fazer de ícone: a seta do `EditCard` é
+`ChevronRight`, o "Voltar" do `PanelFooter` e os botões da topbar levam
+`ArrowLeft`/`ArrowUpDown`/`HelpCircle`. Um caractere tipográfico num botão vem de
+uma fonte diferente da do rótulo ao lado, com outro peso e outra linha de base —
+e, quando a fonte não o tem (foi o caso dos `①`–`⑧`), de uma fonte do sistema.
 
 `.font-mono-orion` é o nome antigo de `.font-data-orion` e aponta para a mesma
 sans. Só `TiposAgentes.tsx` e `DebugAiProfile.tsx` ainda o chamam — ao passar

@@ -49,11 +49,19 @@ estavam: 10–11px no Tipos de Agentes e 8–9px no Debug, com `letterSpacing` d
 É o mesmo trabalho já feito em `/ai-profile`, e no mesmo mapa:
 
 ```
-7  8  9  9.5  10  10.5   ->  --o-fs-xs    (12px)  rótulos, selos
-11  11.5                 ->  --o-fs-sm    (13px)  linha secundária
-12  12.5  13  13.5       ->  --o-fs-base  (14px)  corpo
+7  8  9  9.5  10  10.5   ->  --o-fs-xs    (12px)  PISO: selos, tags, contagens
+11  11.5                 ->  --o-fs-sm    (13px)  linha secundária, rótulo, botão
+12  12.5  13  13.5       ->  --o-fs-base  (15px)  corpo, valores
 14 e acima               ->  inalterado
 ```
+
+A escala mudou depois de isto ter sido escrito (graduação de
+`feat-tipografia-icones-agente.md`): `--o-fs-base` passou de 14px para 15px,
+`--o-fs-display` de 26 para 28, o `--o-fs-xl` deixou de estar sem uso (18px) e
+há `--o-fs-nav` (14px) para navegação. O piso de 12px ficou só com selos, tags e
+contagens — um rótulo ou um botão sobe para `--o-fs-sm`. Há também tokens de
+entrelinha (`--o-lh-tight/snug/body/long`); um controlo de caixa de altura fixa
+declara o seu, senão a entrelinha global cresce-lhe a caixa.
 
 Mais: trocar `.font-mono-orion` por `.font-data-orion` nos 8 sítios (2 no Tipos
 de Agentes, 6 no Debug) e tirar as maiúsculas forçadas — os textos de origem já
@@ -95,3 +103,30 @@ Só vale a pena se alguém sentir mesmo essa falta — esse é o gatilho. O padr
 a seguir é o mesmo: `SLUG_BY_PANEL`/`PANEL_BY_SLUG` e um nível a mais na rota,
 documentado em [`docs/architecture/agents.md`](../architecture/agents.md),
 secção "UI de `/ai-profile`".
+
+## M7 — A Camada 7 usa emoji como ícones dos blocos
+
+**Prioridade: BAIXA**
+
+> Contexto: item deixado de fora da graduação de
+> `feat-tipografia-icones-agente.md`, que deu um ícone `lucide-react` a cada
+> camada e tirou os glifos `①`–`⑧` escritos no texto.
+
+`frontend-crm/src/components/agente/CamadaFluxoVenda.tsx` tem 21 sítios a
+desenhar `BLOCK_META[...].icon` — emoji — como texto, entre 14 e 20px. São dois
+problemas:
+
+- **É um segundo vocabulário de ícones** a viver ao lado do `LAYER_META`, com
+  outro desenho, outro peso e outro alinhamento vertical.
+- **Um emoji não é desenhado pela aplicação.** Quem o desenha é o sistema
+  operativo: o mesmo bloco não se parece no Windows do cliente, no Mac e no
+  telemóvel. Nenhum token do Orion lhe toca — nem cor, nem traço.
+
+O trabalho é o mesmo padrão do `layerMeta.tsx`: um ícone `lucide-react` por tipo
+de bloco, num mapa só, a 15–16px e `aria-hidden`, com o rótulo ao lado a dizer o
+nome. As regras de ícone estão em
+[`docs/architecture/agents.md`](../architecture/agents.md), secção
+"Tipografia e cor".
+
+O gatilho natural é mexer na Camada 7 por outro motivo — fazer as duas coisas na
+mesma passagem evita um segundo ciclo de validação visual no mesmo ecrã.
