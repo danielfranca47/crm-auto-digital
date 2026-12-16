@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { FieldHelp } from './FieldHelp';
+import { EditCard, DrawerBase, ModalBase, OptCard, SectionHeader, preview } from './ui';
 import { SuggestInput, SuggestTextarea } from './SuggestField';
 import type { AgentConfig } from '@/types/agente';
 import {
@@ -28,8 +29,8 @@ function DrawerNome({ value, onSave, onClose }: { value: string; onSave: (v: str
   return (
     <DrawerBase title="Nome do agente" sub="Como o agente se apresenta ao lead" onClose={onClose} onSave={() => onSave(local)}>
       <div className="o-field">
-        <label className="o-field-label">Nome <FieldHelp text="Este nome aparece em todas as mensagens. Escolha um nome que combine com a personalidade e o posicionamento da marca." /></label>
-        <div className="o-field-hint">Este nome aparecerá em todas as mensagens enviadas.</div>
+        <label className="o-field-label">Nome</label>
+        <div className="o-field-hint">Aparece em todas as mensagens. Escolha um nome que combine com a personalidade da marca.</div>
         <SuggestInput className="o-input" value={local} maxLength={40} onChange={e => setLocal(e.target.value)} placeholder="Ex: Sofia, Max, Atendente…" />
         <div className="o-char-count">{local.length}/40</div>
       </div>
@@ -44,7 +45,7 @@ function DrawerEmpresa({ value, onSave, onClose }: { value: string; onSave: (v: 
     <DrawerBase title="Nome da empresa" sub="Usado no perfil do agente e nas mensagens" onClose={onClose} onSave={() => onSave(local)}>
       <div className="o-field">
         <label className="o-field-label">Empresa</label>
-        <input className="o-input" value={local} maxLength={60} onChange={e => setLocal(e.target.value)} />
+        <SuggestInput className="o-input" value={local} maxLength={60} onChange={e => setLocal(e.target.value)} placeholder="Ex: Clínica Vitalis, Studio Aurora…" />
         <div className="o-char-count">{local.length}/60</div>
       </div>
     </DrawerBase>
@@ -83,6 +84,7 @@ function DrawerTimezone({ value, onSave, onClose }: { value: string; onSave: (v:
       <div className="o-field">
         <label className="o-field-label">Fuso horário</label>
         <select className="o-select" value={local} onChange={e => setLocal(e.target.value)}>
+          {!opts.some(o => o.v === local) && <option value={local}>{local || '— selecionar —'}</option>}
           {opts.map(o => <option key={o.v} value={o.v}>{o.label}</option>)}
         </select>
       </div>
@@ -96,7 +98,7 @@ function DrawerGoals({ value, onSave, onClose }: { value: string; onSave: (v: st
   return (
     <DrawerBase title="Prioridades do atendimento" sub="Objetivos que o agente deve ter em toda conversa" onClose={onClose} onSave={() => onSave(local)}>
       <div className="o-field">
-        <label className="o-field-label">Prioridades (uma por linha) <FieldHelp text="Liste as prioridades em ordem de importância. O agente usa essas instruções para decidir como conduzir cada conversa." /></label>
+        <label className="o-field-label">Prioridades, em ordem de importância</label>
         <div className="o-field-hint">Ex: "1. Qualificar em até 5 mensagens" · "2. Sempre perguntar sobre urgência"</div>
         <SuggestTextarea className="o-textarea" style={{ minHeight: 140 }} value={local} maxLength={600} onChange={e => setLocal(e.target.value)} placeholder="1. Identificar a dor principal&#10;2. Apresentar a solução de forma consultiva&#10;3. Conduzir para o agendamento" />
         <div className="o-char-count">{local.length}/600</div>
@@ -134,7 +136,7 @@ function DrawerHandoff({ policy, text, customVars, onSave, onClose }: {
       saveDisabled={isRisky && !acknowledged}
     >
       <div className="o-field">
-        <label className="o-field-label">Comportamento ao fazer handoff <FieldHelp text="Define o que o bot faz quando um humano assume: desabilitar para não atrapalhar, manter ativo notificando o lead, ou não tomar ação alguma." /></label>
+        <label className="o-field-label">Comportamento ao fazer handoff</label>
         <select className="o-select" value={localPolicy} onChange={e => handlePolicyChange(e.target.value)}>
           <option value="keep_active_notify">Manter bot ativo e notificar operador</option>
           <option value="disable_bot">Desabilitar bot imediatamente</option>
@@ -142,7 +144,7 @@ function DrawerHandoff({ policy, text, customVars, onSave, onClose }: {
         </select>
       </div>
       <div className="o-field">
-        <label className="o-field-label">Mensagem personalizada de handoff <FieldHelp text="Enviada ao lead no momento da transferência para humano. Use variáveis como {{agente.nome}} para personalizar." /></label>
+        <label className="o-field-label">Mensagem personalizada de handoff</label>
         <div className="o-field-hint">Enviada ao lead quando o bot encaminha para humano. Deixe em branco para usar o padrão do sistema.</div>
         <VariableTextarea
           value={localText}
@@ -278,45 +280,6 @@ function DrawerVariaveis({ variables, onSave, onClose }: {
   );
 }
 
-// ─── Drawer: Modo de resposta ─────────────────────────────────
-function DrawerResponseStyle({ value, onSave, onClose }: { value: string; onSave: (v: string) => void; onClose: () => void }) {
-  const [local, setLocal] = useState(value || 'active');
-  const options = [
-    {
-      v: 'active',
-      label: 'Ativo — faz perguntas',
-      desc: 'O agente qualifica o lead fazendo perguntas estruturadas antes de responder sobre serviços ou preços. Ideal para funis consultivos onde é importante entender o perfil do cliente.',
-    },
-    {
-      v: 'passive',
-      label: 'Passivo — responde primeiro',
-      desc: 'O agente responde primeiro às perguntas directas do cliente (serviços, preços, localização) e depois, de forma natural, recolhe as informações de qualificação. Ideal para negócios onde o cliente já chegou com dúvidas concretas.',
-    },
-  ];
-  return (
-    <DrawerBase title="Modo de resposta" sub="Como o agente reage às perguntas do cliente" onClose={onClose} onSave={() => onSave(local)}>
-      {options.map(o => (
-        <div
-          key={o.v}
-          onClick={() => setLocal(o.v)}
-          style={{
-            padding: '12px 14px',
-            borderRadius: 6,
-            border: `1px solid ${local === o.v ? 'var(--o-purple)' : 'var(--o-b1)'}`,
-            background: local === o.v ? 'rgba(139,92,246,0.06)' : 'transparent',
-            cursor: 'pointer',
-            marginBottom: 10,
-          }}
-        >
-          <div style={{ fontWeight: 500, fontSize: 13, color: local === o.v ? 'var(--o-purple)' : 'var(--o-text)', marginBottom: 4 }}>
-            {o.label}
-          </div>
-          <div style={{ fontSize: 12, color: 'var(--o-sub)', lineHeight: 1.4 }}>{o.desc}</div>
-        </div>
-      ))}
-    </DrawerBase>
-  );
-}
 
 // ─── Drawer: Tom ─────────────────────────────────────────────
 function DrawerTom({ value, onSave, onClose }: { value: string; onSave: (v: string) => void; onClose: () => void }) {
@@ -465,16 +428,14 @@ function ModalPerfil({ value, name, brand, agentMode, tone, onSave, onClose }: {
 // Componente principal
 // ─────────────────────────────────────────────────────────────
 
-type DrawerKey = 'nome' | 'empresa' | 'nicho' | 'timezone' | 'tom' | 'goals' | 'handoff' | 'inbound_opener' | 'outbound_opener' | 'social_proof' | 'session_preview' | 'response_style' | 'variaveis' | null;
+type DrawerKey = 'nome' | 'empresa' | 'nicho' | 'timezone' | 'tom' | 'goals' | 'handoff' | 'inbound_opener' | 'outbound_opener' | 'social_proof' | 'session_preview' | 'variaveis' | null;
 type ModalKey  = 'identidade' | 'perfil' | 'llm_provider' | 'criatividade' | null;
 
 export function CamadaIdentidade({ config, onUpdate, resumo }: CamadaIdentidadeProps) {
   const [drawer, setDrawer] = useState<DrawerKey>(null);
   const [modal, setModal]   = useState<ModalKey>(null);
 
-  const profilePreview = config.custom_instructions
-    ? config.custom_instructions.slice(0, 60) + '…'
-    : 'Ainda não configurado';
+  const profilePreview = preview(config.custom_instructions, 'Ainda não configurado', 60);
 
   const showHandoff = config.identity_mode !== 'virtual_assistant';
   const activePreset = getActivePreset(config.template_key, config.agent_mode);
@@ -542,7 +503,7 @@ export function CamadaIdentidade({ config, onUpdate, resumo }: CamadaIdentidadeP
         <EditCard
           label="Modo de identidade"
           value={IDENTITY_MODE_LABELS[config.identity_mode] || config.identity_mode || '—'}
-          sub="Como se apresenta ao lead"
+          sub="Assistente virtual, humano ou clone de você"
           onClick={() => setModal('identidade')}
           help="Como o agente se apresenta: Assistente Virtual (transparente sobre ser IA), Agente Humano (persona humana) ou Clone do Usuário (imita você mesmo). Afeta confiança e tom da conversa."
         />
@@ -577,16 +538,19 @@ export function CamadaIdentidade({ config, onUpdate, resumo }: CamadaIdentidadeP
       {/* Seção: Comunicação */}
       {!resumo && (
         <>
-          <div className="o-section-hdr">
-            <span className="font-mono-orion" style={{ fontSize: 9, letterSpacing: '2.5px', textTransform: 'uppercase', color: 'var(--o-sub)' }}>
-              Comunicação e prioridades
-            </span>
-          </div>
+          <SectionHeader title="Comunicação e prioridades" />
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 14, marginBottom: 24 }}>
             <EditCard label="Tom de comunicação" value={config.tone_of_voice || '—'} sub="Estilo de linguagem" onClick={() => setDrawer('tom')} help="Descreva o tom ideal: formal, descontraído, técnico, empático etc. O agente adapta o estilo de escrita de acordo." />
+            {config.template_key === 'hybrid_scheduler' && (
+              <EditCard
+                label="Modo de resposta"
+                value={config.response_style === 'passive' ? 'Passivo — responde primeiro' : 'Ativo — faz perguntas'}
+                sub="Escolhido na Camada 2 · Qualificação"
+              />
+            )}
             <EditCard
               label="Prioridades do atendimento"
-              value={config.goals ? config.goals.slice(0, 50) + '…' : 'Não configurado'}
+              value={preview(config.goals)}
               sub="Objetivos de cada conversa"
               onClick={() => setDrawer('goals')}
               italic
@@ -594,36 +558,12 @@ export function CamadaIdentidade({ config, onUpdate, resumo }: CamadaIdentidadeP
             />
           </div>
 
-          {/* Seção: Modo de resposta (só Agente 03 · Híbrido) */}
-          {config.template_key === 'hybrid_scheduler' && (
-            <>
-              <div className="o-section-hdr">
-                <span className="font-mono-orion" style={{ fontSize: 9, letterSpacing: '2.5px', textTransform: 'uppercase', color: 'var(--o-sub)' }}>
-                  Modo de resposta · Híbrido Agendador
-                </span>
-              </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 14, marginBottom: 24 }}>
-                <EditCard
-                  label="Modo de resposta"
-                  value={config.response_style === 'passive' ? 'Passivo — responde primeiro' : 'Ativo — faz perguntas'}
-                  sub={config.response_style === 'passive' ? 'Responde dúvidas antes de qualificar' : 'Qualifica antes de responder'}
-                  onClick={() => setDrawer('response_style')}
-                  help="Ativo: o agente faz perguntas diretas para qualificar. Passivo: responde primeiro às dúvidas do lead e captura dados de forma natural. Recomendado Passivo para alto ticket."
-                />
-              </div>
-            </>
-          )}
-
           {/* Seção: Contexto de abertura */}
-          <div className="o-section-hdr">
-            <span className="font-mono-orion" style={{ fontSize: 9, letterSpacing: '2.5px', textTransform: 'uppercase', color: 'var(--o-sub)' }}>
-              Contexto de abertura
-            </span>
-          </div>
+          <SectionHeader title="Contexto de abertura" />
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 14, marginBottom: 24 }}>
             <EditCard
               label="Abertura · Inbound"
-              value={config.origin_inbound_opener ? config.origin_inbound_opener.slice(0, 50) + '…' : 'Não configurado'}
+              value={preview(config.origin_inbound_opener)}
               sub="Lead entra em contato primeiro"
               onClick={() => setDrawer('inbound_opener')}
               italic
@@ -631,7 +571,7 @@ export function CamadaIdentidade({ config, onUpdate, resumo }: CamadaIdentidadeP
             />
             <EditCard
               label="Abertura · Outbound"
-              value={config.origin_outbound_opener ? config.origin_outbound_opener.slice(0, 50) + '…' : 'Não configurado'}
+              value={preview(config.origin_outbound_opener)}
               sub="Bot inicia o contato"
               onClick={() => setDrawer('outbound_opener')}
               italic
@@ -639,7 +579,7 @@ export function CamadaIdentidade({ config, onUpdate, resumo }: CamadaIdentidadeP
             />
             <EditCard
               label="Social proof"
-              value={config.warming_social_proof ? config.warming_social_proof.slice(0, 50) + '…' : 'Não configurado'}
+              value={preview(config.warming_social_proof)}
               sub="Prova social para aquecimento"
               onClick={() => setDrawer('social_proof')}
               italic
@@ -647,7 +587,7 @@ export function CamadaIdentidade({ config, onUpdate, resumo }: CamadaIdentidadeP
             />
             <EditCard
               label="Preview da sessão"
-              value={config.warming_session_preview ? config.warming_session_preview.slice(0, 50) + '…' : 'Não configurado'}
+              value={preview(config.warming_session_preview)}
               sub="O que o lead pode esperar"
               onClick={() => setDrawer('session_preview')}
               italic
@@ -655,12 +595,7 @@ export function CamadaIdentidade({ config, onUpdate, resumo }: CamadaIdentidadeP
             />
           </div>
 
-          {/* Seção: Variáveis personalizadas */}
-          <div className="o-section-hdr">
-            <span className="font-mono-orion" style={{ fontSize: 9, letterSpacing: '2.5px', textTransform: 'uppercase', color: 'var(--o-sub)' }}>
-              Variáveis dinâmicas
-            </span>
-          </div>
+          {/* Um card só: o cabeçalho de secção repetia o rótulo do card. */}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 14, marginBottom: 24 }}>
             <EditCard
               label="Variáveis personalizadas"
@@ -678,11 +613,7 @@ export function CamadaIdentidade({ config, onUpdate, resumo }: CamadaIdentidadeP
           {/* Seção: Handoff (condicional) */}
           {showHandoff && (
             <>
-              <div className="o-section-hdr">
-                <span className="font-mono-orion" style={{ fontSize: 9, letterSpacing: '2.5px', textTransform: 'uppercase', color: 'var(--o-sub)' }}>
-                  Atendimento humano (handoff)
-                </span>
-              </div>
+              <SectionHeader title="Atendimento humano (handoff)" />
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 14, marginBottom: 24 }}>
                 <EditCard
                   label="Política de handoff"
@@ -693,7 +624,7 @@ export function CamadaIdentidade({ config, onUpdate, resumo }: CamadaIdentidadeP
                 />
                 <EditCard
                   label="Mensagem de handoff"
-                  value={config.handoff_custom_text ? config.handoff_custom_text.slice(0, 50) + '…' : 'Usar mensagem padrão'}
+                  value={preview(config.handoff_custom_text, 'Usar mensagem padrão')}
                   sub="Texto enviado ao transferir"
                   onClick={() => setDrawer('handoff')}
                   italic
@@ -748,9 +679,6 @@ export function CamadaIdentidade({ config, onUpdate, resumo }: CamadaIdentidadeP
       {drawer === 'variaveis' && (
         <DrawerVariaveis variables={config.custom_variables || {}} onClose={() => setDrawer(null)} onSave={vars => { onUpdate({ custom_variables: vars }); setDrawer(null); }} />
       )}
-      {drawer === 'response_style' && (
-        <DrawerResponseStyle value={config.response_style} onClose={() => setDrawer(null)} onSave={v => { onUpdate({ response_style: v as AgentConfig['response_style'] }); setDrawer(null); }} />
-      )}
 
       {/* Modais */}
       {modal === 'identidade' && (
@@ -789,93 +717,5 @@ export function CamadaIdentidade({ config, onUpdate, resumo }: CamadaIdentidadeP
         />
       )}
     </>
-  );
-}
-
-// ─── Componentes internos reutilizáveis ───────────────────────
-
-function EditCard({ label, value, sub, onClick, italic, help }: {
-  label: string; value: string; sub: string; onClick: () => void; italic?: boolean; help?: string;
-}) {
-  return (
-    <div className="o-edit-card" onClick={onClick}>
-      <div className="font-mono-orion" style={{ fontSize: 8, letterSpacing: 2, textTransform: 'uppercase', color: 'var(--o-dim)', marginBottom: 6, display: 'flex', alignItems: 'center' }}>
-        {label}{help && <FieldHelp text={help} />}
-      </div>
-      <div style={{ fontSize: 13, color: 'var(--o-text)', marginBottom: 4, fontStyle: italic ? 'italic' : 'normal' }}>
-        {value}
-      </div>
-      <div style={{ fontSize: 11, color: 'var(--o-sub)', fontWeight: 300 }}>{sub}</div>
-      <span className="o-edit-arrow">›</span>
-    </div>
-  );
-}
-
-function DrawerBase({ title, sub, onClose, onSave, saveDisabled, children }: {
-  title: string; sub: string; onClose: () => void; onSave: () => void; saveDisabled?: boolean; children: React.ReactNode;
-}) {
-  return (
-    <>
-      <div className="o-drawer-overlay open" onClick={onClose} />
-      <div className="o-drawer open">
-        <div className="o-drawer-header">
-          <div>
-            <div className="font-display" style={{ fontSize: 20, fontWeight: 400, color: 'var(--o-text)' }}>{title}</div>
-            <div style={{ fontSize: 11.5, color: 'var(--o-sub)', marginTop: 4, fontWeight: 300 }}>{sub}</div>
-          </div>
-          <button className="o-close-btn" onClick={onClose}>✕</button>
-        </div>
-        <div className="o-drawer-body">{children}</div>
-        <div className="o-drawer-footer">
-          <button className="o-btn o-btn-primary" onClick={onSave} disabled={saveDisabled} style={saveDisabled ? { opacity: 0.5, cursor: 'not-allowed' } : undefined}>Salvar</button>
-          <button className="o-btn" onClick={onClose}>Cancelar</button>
-        </div>
-      </div>
-    </>
-  );
-}
-
-function ModalBase({ title, sub, onClose, onSave, children }: {
-  title: string; sub: string; onClose: () => void; onSave: () => void; children: React.ReactNode;
-}) {
-  return (
-    <div className="o-modal-overlay open" onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className="o-modal">
-        <div className="o-modal-header">
-          <div>
-            <div className="font-display" style={{ fontSize: 22, fontWeight: 400, color: 'var(--o-text)' }}>{title}</div>
-            <div style={{ fontSize: 12, color: 'var(--o-sub)', fontWeight: 300, marginTop: 3 }}>{sub}</div>
-          </div>
-          <button className="o-close-btn" onClick={onClose}>✕</button>
-        </div>
-        <div className="o-modal-body">{children}</div>
-        <div className="o-modal-footer">
-          <button className="o-btn o-btn-primary" onClick={onSave}>Salvar alterações</button>
-          <button className="o-btn" onClick={onClose}>Cancelar</button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function OptCard({ selected, onClick, label, desc, sub }: {
-  selected: boolean; onClick: () => void; label: string; desc: string; sub?: string;
-}) {
-  return (
-    <div className={`o-opt-card ${selected ? 'selected' : ''}`} onClick={onClick}>
-      <div style={{
-        width: 16, height: 16, borderRadius: '50%', flexShrink: 0, marginTop: 2,
-        border: `2px solid ${selected ? 'var(--o-active)' : 'var(--o-b1)'}`,
-        background: selected ? 'var(--o-active)' : 'transparent',
-        display: 'flex', alignItems: 'center', justifyContent: 'center',
-      }}>
-        {selected && <div style={{ width: 5, height: 5, borderRadius: '50%', background: '#fff' }} />}
-      </div>
-      <div>
-        <div style={{ fontSize: 13.5, fontWeight: 500, marginBottom: 3, color: 'var(--o-text)' }}>{label}</div>
-        <div style={{ fontSize: 12, color: 'var(--o-sub)', fontWeight: 300, lineHeight: 1.55 }}>{desc}</div>
-        {sub && <div style={{ fontSize: 11, color: 'var(--o-dim)', marginTop: 4, fontStyle: 'italic' }}>{sub}</div>}
-      </div>
-    </div>
   );
 }

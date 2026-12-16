@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { FieldHelp } from './FieldHelp';
+import { DrawerBase, EditCard, OptCard, SectionHeader, SliderField, ToggleRow } from './ui';
 import type { AgentConfig } from '@/types/agente';
 import { MEDIA_FALLBACK_LABELS } from '@/types/agente';
 import { buildVariableList } from '@/types/variables';
@@ -8,8 +9,6 @@ import { VariableTextarea } from './VariableTextarea';
 interface CamadaPipelineProps {
   config: AgentConfig;
   onUpdate: (partial: Partial<AgentConfig>) => void;
-  /** Número do agente conectado (exibido no card de conexão) */
-  phoneNumber?: string | null;
 }
 
 // ─── Presets de delay ─────────────────────────────────────────
@@ -71,9 +70,8 @@ function DrawerDelayResposta({ config, onSave, onClose }: {
       <div className="o-field">
         <label className="o-field-label">Absorção de mensagens consecutivas</label>
         <div className="o-field-hint">
-          Quando o lead envia várias mensagens em sequência, o agente aguarda este período antes de responder,
-          acumulando todas as mensagens em uma única resposta. Evita respostas fragmentadas e dá uma sensação mais natural.
-          Defina 0 para desabilitar.
+          O agente espera este tempo depois da última mensagem do lead e responde a todas de uma vez,
+          em vez de responder a cada uma. Zero desliga a espera.
         </div>
         <SliderField label={fmtBuf(bufSecs)} value={bufSecs} min={0} max={7200} step={30} format={fmtBuf} onChange={setBufSecs} />
       </div>
@@ -239,10 +237,9 @@ function DrawerHorarioTrabalho({ config, onSave, onClose }: {
 
 type DrawerKey = 'midia' | 'delay_resposta' | 'horario_trabalho' | null;
 
-export function CamadaPipeline({ config, onUpdate, phoneNumber }: CamadaPipelineProps) {
+export function CamadaPipeline({ config, onUpdate }: CamadaPipelineProps) {
   const [drawer, setDrawer] = useState<DrawerKey>(null);
 
-  const mediaConfigured    = !!config.media_fallback;
 
   const fmtDelayFirst = (v: number) => v === 0 ? 'imediato' : v < 60 ? `${v}s` : `${Math.round(v / 60)}min`;
   const delayFirstLabel = config.first_reply_delay_max_seconds > 0
@@ -268,50 +265,33 @@ export function CamadaPipeline({ config, onUpdate, phoneNumber }: CamadaPipeline
 
   return (
     <>
-      {/* Seção 0: Conexão */}
-      <div className="o-section-hdr">
-        <span className="font-mono-orion" style={{ fontSize: 9, letterSpacing: '2.5px', textTransform: 'uppercase', color: 'var(--o-sub)' }}>
-          Seção 0 · Conexão do número
-        </span>
-        <span style={{ fontSize: 8, color: 'var(--o-active)', fontFamily: '"DM Mono"', border: '1px solid var(--o-act-b)', padding: '1px 6px', borderRadius: 2 }}>
-          {phoneNumber ? 'Sessão ativa' : 'Verificar'}
-        </span>
-      </div>
+      <SectionHeader title="Ritmo e disponibilidade" />
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 14, marginBottom: 24 }}>
-        <InfoCard label="Número conectado" value={phoneNumber ?? '—'} sub="Sessão QR via WhatsApp Web" status="ok" />
         <EditCard
           label="Delay de resposta" sub="Tempo antes de responder o lead"
           value={`${bufferLabel} · 1ª msg: ${delayFirstLabel} · conversa: ${delayReplyLabel}`}
-          onClick={() => setDrawer('delay_resposta')} status="ok"
-          help="Buffer acumula mensagens consecutivas do lead antes de responder (evita respostas fragmentadas). Delays simulam tempo humano de leitura e digitação — o lead vê 'Digitando...' durante o período."
+          onClick={() => setDrawer('delay_resposta')}
+          help="Os delays imitam o tempo humano de ler e escrever — o lead vê 'Digitando…' durante o período."
         />
         <EditCard
           label="Janela de horário" sub="Período em que o agente responde"
           value={availabilityLabel}
-          onClick={() => setDrawer('horario_trabalho')} status="ok"
-          help="Controla quando o agente está disponível para responder. Mensagens recebidas fora do horário são agendadas para a próxima abertura da janela (não são descartadas). Não são os horários de atendimento do profissional — esses ficam em Apresentação."
+          onClick={() => setDrawer('horario_trabalho')}
+          help="Mensagens recebidas fora da janela são agendadas para a próxima abertura, não descartadas. Não confundir com os horários de atendimento do profissional, que ficam em Apresentação."
         />
       </div>
 
-      {/* Seção 1: Comportamento por evento */}
-      <div className="o-section-hdr">
-        <span className="font-mono-orion" style={{ fontSize: 9, letterSpacing: '2.5px', textTransform: 'uppercase', color: 'var(--o-sub)' }}>
-          Seção 1 · Comportamento por evento
-        </span>
-      </div>
+      <SectionHeader title="Comportamento por evento" />
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 14, marginBottom: 24 }}>
-        <div className="o-edit-card" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 10 }}>
+        <div className="o-edit-card" style={{ cursor: 'default', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 10 }}>
           <div>
-            <div className="font-mono-orion" style={{ fontSize: 8, letterSpacing: 2, textTransform: 'uppercase', color: 'var(--o-dim)', marginBottom: 6 }}>Receber áudio</div>
-            <div style={{ fontSize: 13, color: 'var(--o-text)', marginBottom: 4 }}>
-              {config.audio_transcription_enabled ? 'Transcrição ativa' : 'Desativado'}
-            </div>
-            <div style={{ fontSize: 11, color: 'var(--o-sub)', fontWeight: 300, marginBottom: 8 }}>
-              Transcreve o áudio do lead via IA e responde normalmente. Se desativado, segue Mídia inválida.
+            <div className="font-mono-orion o-card-label">Receber áudio</div>
+            <div style={{ fontSize: 11, color: 'var(--o-sub)', fontWeight: 300 }}>
+              Transcreve o áudio do lead e responde normalmente. Desligado, o áudio segue a regra de mídia inválida.
             </div>
           </div>
           <ToggleRow
-            label="Ativar transcrição de áudio"
+            label={config.audio_transcription_enabled ? 'Transcrição ativa' : 'Transcrição desligada'}
             desc="Usa Whisper (OpenAI) — requer OPENAI_API_KEY no servidor"
             value={config.audio_transcription_enabled ?? false}
             onChange={v => onUpdate({ audio_transcription_enabled: v })}
@@ -320,8 +300,8 @@ export function CamadaPipeline({ config, onUpdate, phoneNumber }: CamadaPipeline
         <EditCard
           label="Mídia inválida" sub="Vídeo, figurinha, reação e áudio sem transcrição"
           value={MEDIA_FALLBACK_LABELS[config.media_fallback] || config.media_fallback || '—'}
-          onClick={() => setDrawer('midia')} status={mediaConfigured ? 'ok' : 'warn'}
-          help="O que fazer quando o lead envia mídia não processável. Áudio com 'Receber áudio' ativo é transcrito e não cai neste fluxo."
+          onClick={() => setDrawer('midia')}
+          help="Áudio com 'Receber áudio' ativo é transcrito e não cai nesta regra."
         />
         <OptOutCard />
       </div>
@@ -341,7 +321,7 @@ function OptOutCard() {
   const text = { fontSize: 11, color: 'var(--o-sub)', fontWeight: 300, lineHeight: 1.55, marginBottom: 8 };
   return (
     <div className="o-edit-card" style={{ cursor: 'default' }}>
-      <div className="font-mono-orion" style={{ fontSize: 8, letterSpacing: 2, textTransform: 'uppercase', color: 'var(--o-dim)', marginBottom: 6 }}>Pedido para parar (opt-out)</div>
+      <div className="font-mono-orion o-card-label">Pedido para parar (opt-out)</div>
       <div style={{ fontSize: 13, color: 'var(--o-text)', marginBottom: 4 }}>Automático — não precisa configurar</div>
       <div style={text}>
         Quando o lead escreve “parar”, “pare”, “stop”, “sair” ou “descadastrar”, ou diz claramente que não quer
@@ -359,109 +339,3 @@ function OptOutCard() {
   );
 }
 
-function EditCard({ label, value, sub, onClick, status, help }: {
-  label: string; value: string; sub: string; onClick: () => void;
-  status: 'ok' | 'warn'; help?: string;
-}) {
-  const valueColor = status === 'warn' ? 'var(--o-warn)' : 'var(--o-text)';
-  return (
-    <div className="o-edit-card" style={{ borderColor: 'var(--o-b0)' }} onClick={onClick}>
-      <div className="font-mono-orion" style={{ fontSize: 8, letterSpacing: 2, textTransform: 'uppercase', color: 'var(--o-dim)', marginBottom: 6, display: 'flex', alignItems: 'center' }}>{label}{help && <FieldHelp text={help} />}</div>
-      <div style={{ fontSize: 13, color: valueColor, marginBottom: 4 }}>{value}</div>
-      <div style={{ fontSize: 11, color: 'var(--o-sub)', fontWeight: 300, marginBottom: 8 }}>{sub}</div>
-      <span className={`o-badge ${status === 'ok' ? 'o-badge-ok' : 'o-badge-warn'}`}>
-        {status === 'ok' ? 'Configurado' : 'Parcial'}
-      </span>
-      <span className="o-edit-arrow">›</span>
-    </div>
-  );
-}
-
-function InfoCard({ label, value, sub, status }: { label: string; value: string; sub: string; status: 'ok' | 'miss' }) {
-  return (
-    <div className="o-edit-card" style={{ borderColor: status === 'ok' ? 'var(--o-act-b)' : 'var(--o-b0)' }}>
-      <div className="font-mono-orion" style={{ fontSize: 8, letterSpacing: 2, textTransform: 'uppercase', color: 'var(--o-dim)', marginBottom: 6 }}>{label}</div>
-      <div style={{ fontSize: 13, color: 'var(--o-text)', marginBottom: 4 }}>{value}</div>
-      <div style={{ fontSize: 11, color: 'var(--o-sub)', fontWeight: 300, marginBottom: 8 }}>{sub}</div>
-      <span className={`o-badge ${status === 'ok' ? 'o-badge-ok' : 'o-badge-miss'}`}>
-        {status === 'ok' ? 'Conectado' : 'Desconectado'}
-      </span>
-    </div>
-  );
-}
-
-function SliderField({ label, value, min, max, step, format, onChange }: {
-  label: string; value: number; min: number; max: number; step: number;
-  format: (v: number) => string; onChange: (v: number) => void;
-}) {
-  return (
-    <div className="o-field">
-      {label && <label className="o-field-label">{label}</label>}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-        <input
-          type="range" className="o-slider"
-          min={min} max={max} step={step} value={value}
-          onChange={e => onChange(Number(e.target.value))}
-        />
-        <span className="font-mono-orion" style={{ fontSize: 11, color: 'var(--o-text)', minWidth: 36, textAlign: 'right' }}>
-          {format(value)}
-        </span>
-      </div>
-    </div>
-  );
-}
-
-function ToggleRow({ label, desc, value, onChange }: { label: string; desc: string; value: boolean; onChange: (v: boolean) => void }) {
-  return (
-    <div className="o-toggle-row">
-      <div>
-        <div style={{ fontSize: 13, fontWeight: 500, color: 'var(--o-text)' }}>{label}</div>
-        <div style={{ fontSize: 11, color: 'var(--o-sub)', fontWeight: 300, marginTop: 2 }}>{desc}</div>
-      </div>
-      <div className={`o-toggle ${value ? 'on' : ''}`} onClick={() => onChange(!value)} />
-    </div>
-  );
-}
-
-function OptCard({ selected, onClick, label, desc }: { selected: boolean; onClick: () => void; label: string; desc: string }) {
-  return (
-    <div className={`o-opt-card ${selected ? 'selected' : ''}`} onClick={onClick}>
-      <div style={{
-        width: 16, height: 16, borderRadius: '50%', flexShrink: 0, marginTop: 2,
-        border: `2px solid ${selected ? 'var(--o-active)' : 'var(--o-b1)'}`,
-        background: selected ? 'var(--o-active)' : 'transparent',
-        display: 'flex', alignItems: 'center', justifyContent: 'center',
-      }}>
-        {selected && <div style={{ width: 5, height: 5, borderRadius: '50%', background: '#fff' }} />}
-      </div>
-      <div>
-        <div style={{ fontSize: 13.5, fontWeight: 500, marginBottom: 3, color: 'var(--o-text)' }}>{label}</div>
-        <div style={{ fontSize: 12, color: 'var(--o-sub)', fontWeight: 300, lineHeight: 1.55 }}>{desc}</div>
-      </div>
-    </div>
-  );
-}
-
-function DrawerBase({ title, sub, onClose, onSave, children }: {
-  title: string; sub: string; onClose: () => void; onSave: () => void; children: React.ReactNode;
-}) {
-  return (
-    <>
-      <div className="o-drawer-overlay open" onClick={onClose} />
-      <div className="o-drawer open">
-        <div className="o-drawer-header">
-          <div>
-            <div className="font-display" style={{ fontSize: 20, fontWeight: 400, color: 'var(--o-text)' }}>{title}</div>
-            <div style={{ fontSize: 11.5, color: 'var(--o-sub)', marginTop: 4, fontWeight: 300 }}>{sub}</div>
-          </div>
-          <button className="o-close-btn" onClick={onClose}>✕</button>
-        </div>
-        <div className="o-drawer-body">{children}</div>
-        <div className="o-drawer-footer">
-          <button className="o-btn o-btn-primary" onClick={onSave}>Salvar</button>
-          <button className="o-btn" onClick={onClose}>Cancelar</button>
-        </div>
-      </div>
-    </>
-  );
-}

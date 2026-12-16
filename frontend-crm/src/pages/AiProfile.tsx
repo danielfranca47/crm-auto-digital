@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
+import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Sun, Moon } from 'lucide-react';
 import { useTheme } from '@/contexts/ThemeContext';
@@ -13,6 +14,7 @@ import { CamadaOferta } from '@/components/agente/CamadaOferta';
 import { ConexaoNumero } from '@/components/agente/ConexaoNumero';
 import { CamadaFluxoVenda } from '@/components/agente/CamadaFluxoVenda';
 import { AgentExportImportPanel } from '@/components/agente/AgentExportImportPanel';
+import { DraftBanner, EditCard, PanelFooter, PanelHeader, SectionHeader, SectionTag } from '@/components/agente/ui';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { useToast } from '@/hooks/use-toast';
 import { api } from '@/services/api';
@@ -61,7 +63,7 @@ function PainelResumo({
   config, onNavigate, onSave, onDiscard, saving, dirty, knowledgeSummary,
 }: {
   config: AgentConfig;
-  onNavigate: (p: PanelId) => void; onUpdate: (partial: Partial<AgentConfig>) => void;
+  onNavigate: (p: PanelId) => void;
   onSave: () => void; onDiscard: () => void; saving: boolean; dirty: boolean;
   knowledgeSummary: KnowledgeSummary | null;
 }) {
@@ -78,79 +80,70 @@ function PainelResumo({
   return (
     <div className="o-panel o-fade-in">
       {dirty && (
-        <div className="o-draft-banner">
-          <span>●</span>
-          <span><strong>Modo de edição.</strong> Alterações salvas como rascunho — aplicadas apenas em novas conversas.</span>
-          <button className="o-btn o-btn-primary" style={{ marginLeft: 'auto' }} onClick={onSave} disabled={saving}>
-            {saving ? 'Salvando…' : 'Publicar alterações'}
-          </button>
-          <button className="o-btn" onClick={onDiscard}>Descartar</button>
-        </div>
+        <DraftBanner
+          title="Modo de edição"
+          message="Alterações salvas como rascunho — aplicadas apenas em novas conversas."
+          saveLabel="Publicar alterações"
+          onSave={onSave}
+          saving={saving}
+          cancelLabel="Descartar"
+          onCancel={onDiscard}
+        />
       )}
 
-      <div className="font-mono-orion" style={{ fontSize: 9, letterSpacing: 3, textTransform: 'uppercase', marginBottom: 8, color: 'var(--o-purple)' }}>
-        Configuração · {config.name || '—'}
-      </div>
-      <div className="font-display" style={{ fontSize: 28, fontWeight: 400, marginBottom: 6, color: 'var(--o-text)' }}>Resumo do agente</div>
-      <div style={{ fontSize: 12.5, color: 'var(--o-sub)', fontWeight: 300, marginBottom: 24 }}>
-        Visão consolidada de todas as camadas. Clique em qualquer seção para editar.
-      </div>
+      <PanelHeader
+        eyebrow={`Configuração · ${config.name || '—'}`}
+        title="Resumo do agente"
+        description="Visão consolidada de todas as camadas. Clique em qualquer seção para editar."
+      />
 
       {/* CTA Agente Espião */}
       <SpyAgentCTA />
 
       {/* Camada 1 */}
-      <div className="o-section-hdr">
-        <span className="font-mono-orion" style={{ fontSize: 9, letterSpacing: '2.5px', textTransform: 'uppercase', color: 'var(--o-sub)' }}>
-          Camada 1 — Identidade e estratégia
-        </span>
-        <span className="font-mono-orion" style={{ fontSize: 8, color: 'var(--o-dim)', border: '1px solid var(--o-b1)', padding: '1px 6px', borderRadius: 2 }}>
-          {layer1Complete ? 'Completa' : 'Incompleta'}
-        </span>
-      </div>
+      <SectionHeader
+        title="Camada 1 — Identidade e estratégia"
+        aside={<SectionTag>{layer1Complete ? 'Completa' : 'Incompleta'}</SectionTag>}
+      />
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 14, marginBottom: 24 }}>
-        <SummaryCard label="Nome do agente"  value={config.name || '—'}                               onClick={() => onNavigate('c1')} />
-        <SummaryCard label="Empresa"         value={config.brand_name || '—'}                         onClick={() => onNavigate('c1')} />
-        <SummaryCard label="Tipo de agente"  value={config.template_key || '—'}                       onClick={() => onNavigate('c1')} />
-        <SummaryCard label="Modo de identidade" value={IDENTITY_MODE_LABELS[config.identity_mode] || '—'} onClick={() => onNavigate('c1')} />
-        <SummaryCard label="Forma de vender" value={AGENT_MODE_LABELS[config.agent_mode] || '—'}     onClick={() => onNavigate('c1')} />
-        <SummaryCard label="Perfil gerado"   value={config.custom_instructions ? config.custom_instructions.slice(0, 50) + '…' : 'Não configurado'}
+        <EditCard label="Nome do agente"  value={config.name || '—'}                               onClick={() => onNavigate('c1')} />
+        <EditCard label="Empresa"         value={config.brand_name || '—'}                         onClick={() => onNavigate('c1')} />
+        <EditCard label="Tipo de agente"  value={config.template_key || '—'}                       onClick={() => onNavigate('c1')} />
+        <EditCard label="Modo de identidade" value={IDENTITY_MODE_LABELS[config.identity_mode] || '—'} onClick={() => onNavigate('c1')} />
+        <EditCard label="Forma de vender" value={AGENT_MODE_LABELS[config.agent_mode] || '—'}     onClick={() => onNavigate('c1')} />
+        <EditCard label="Perfil gerado"   value={config.custom_instructions ? config.custom_instructions.slice(0, 50) + '…' : 'Não configurado'}
           onClick={() => onNavigate('c1')} italic />
       </div>
 
       {/* Camada 2 */}
-      <div className="o-section-hdr">
-        <span className="font-mono-orion" style={{ fontSize: 9, letterSpacing: '2.5px', textTransform: 'uppercase', color: 'var(--o-sub)' }}>
-          Camada 2 — Qualificação
-        </span>
-        <span className="font-mono-orion" style={{ fontSize: 8, color: 'var(--o-dim)', border: '1px solid var(--o-b1)', padding: '1px 6px', borderRadius: 2 }}>
-          {layer2Progress}%
-        </span>
-      </div>
+      <SectionHeader
+        title="Camada 2 — Qualificação"
+        aside={<SectionTag>{layer2Progress}% preenchida</SectionTag>}
+      />
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 14, marginBottom: 24 }}>
-        <SummaryCard label="Produto / Serviço"  value={config.offer_description || '—'} onClick={() => onNavigate('c2')} />
-        <SummaryCard label="Principal dor"       value={config.main_pain || '—'}          onClick={() => onNavigate('c2')} />
+        <EditCard label="Produto / Serviço"  value={config.offer_description || '—'} onClick={() => onNavigate('c2')} />
+        <EditCard label="Principal dor"       value={config.main_pain || '—'}          onClick={() => onNavigate('c2')} />
         {isSdrMode ? (
           <>
-            <SummaryCard label="Filtro 1 · F1" value={`${config.f1_questions.length} pergunta(s)`} onClick={() => onNavigate('c2')} />
-            <SummaryCard label="Filtro 2 · F2" value={`${config.f2_questions.length} pergunta(s)`} onClick={() => onNavigate('c2')} />
-            <SummaryCard label="Filtro 3 · F3" value={`${config.f3_questions.length} pergunta(s)`} onClick={() => onNavigate('c2')} />
+            <EditCard label="Filtro 1 · F1" value={`${config.f1_questions.length} pergunta(s)`} onClick={() => onNavigate('c2')} />
+            <EditCard label="Filtro 2 · F2" value={`${config.f2_questions.length} pergunta(s)`} onClick={() => onNavigate('c2')} />
+            <EditCard label="Filtro 3 · F3" value={`${config.f3_questions.length} pergunta(s)`} onClick={() => onNavigate('c2')} />
           </>
         ) : (
           <>
-            <SummaryCard
+            <EditCard
               label="Campos de qualificação"
               value={config.qualification_fields.length === 0
                 ? 'Não configurado'
                 : `${config.qualification_fields.filter(f => f.mode === 'required').length} obrig. · ${config.qualification_fields.filter(f => f.mode === 'optional').length} opcionais`}
               onClick={() => onNavigate('c2')}
             />
-            <SummaryCard
+            <EditCard
               label="Modo de coleta"
               value={config.response_style === 'passive' ? 'Passivo (persuasão)' : 'Ativo (pergunta)'}
               onClick={() => onNavigate('c2')}
             />
-            <SummaryCard
+            <EditCard
               label="Preço na qualificação"
               value={config.qualification_price_disclosure === 'on_request' ? 'Responde com a tabela' : 'Fica para a apresentação'}
               onClick={() => onNavigate('c2')}
@@ -160,41 +153,22 @@ function PainelResumo({
       </div>
 
       {/* Camada 3 */}
-      <div className="o-section-hdr">
-        <span className="font-mono-orion" style={{ fontSize: 9, letterSpacing: '2.5px', textTransform: 'uppercase', color: 'var(--o-sub)' }}>
-          Camada 3 — Pipeline e comportamento
-        </span>
-        <span className="font-mono-orion" style={{ fontSize: 8, color: 'var(--o-dim)', border: '1px solid var(--o-b1)', padding: '1px 6px', borderRadius: 2 }}>
-          {config.media_fallback ? 'Completa' : 'Incompleta'}
-        </span>
-      </div>
+      <SectionHeader title="Camada 3 — Pipeline e comportamento" />
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 14 }}>
-        <SummaryCard label="Opt-out"         value="Automático"                                                                 status="ok"                       onClick={() => onNavigate('c3')} />
-        <SummaryCard label="Mídia inválida"  value={MEDIA_FALLBACK_LABELS[config.media_fallback] || '—'}                         status="ok"                       onClick={() => onNavigate('c3')} />
+        <EditCard label="Opt-out"        value="Automático" sub="Reconhecido e aplicado pelo CRM" onClick={() => onNavigate('c3')} />
+        <EditCard label="Mídia inválida" value={MEDIA_FALLBACK_LABELS[config.media_fallback] || '—'} sub="Vídeo, figurinha e reação" onClick={() => onNavigate('c3')} />
       </div>
 
       {/* Camada 4 */}
       {knowledgeSummary !== null && (
         <>
-          <div className="o-section-hdr" style={{ marginTop: 24 }}>
-            <span className="font-mono-orion" style={{ fontSize: 9, letterSpacing: '2.5px', textTransform: 'uppercase', color: 'var(--o-sub)' }}>
-              Camada 4 — Base de conhecimento
-            </span>
-            <span className="font-mono-orion" style={{
-              fontSize: 8, padding: '1px 6px', borderRadius: 2,
-              border: `1px solid ${knowledgeSummary.criticalFilled < knowledgeSummary.criticalTotal ? 'var(--o-hot-b)' : 'var(--o-b1)'}`,
-              color: knowledgeSummary.criticalFilled < knowledgeSummary.criticalTotal ? 'var(--o-hot)' : 'var(--o-dim)',
-            }}>
-              {knowledgeSummary.criticalFilled} / {knowledgeSummary.criticalTotal} críticas preenchidas
-            </span>
-          </div>
+          <SectionHeader title="Camada 4 — Base de conhecimento" style={{ marginTop: 24 }} />
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 14, marginTop: 8 }}>
-            <SummaryCard
-              label="Conhecimento crítico"
-              value={knowledgeSummary.criticalFilled === knowledgeSummary.criticalTotal
-                ? 'Completo'
-                : `${knowledgeSummary.criticalTotal - knowledgeSummary.criticalFilled} seção(ões) pendente(s)`}
+            <EditCard
+              label="Seções críticas"
+              value={`${knowledgeSummary.criticalFilled} de ${knowledgeSummary.criticalTotal} preenchidas`}
               status={knowledgeSummary.criticalFilled === knowledgeSummary.criticalTotal ? 'ok' : 'miss'}
+              critical={knowledgeSummary.criticalFilled !== knowledgeSummary.criticalTotal}
               onClick={() => onNavigate('c4')}
             />
           </div>
@@ -202,16 +176,13 @@ function PainelResumo({
       )}
 
       {/* Fluxo de Venda */}
-      <div className="o-section-hdr" style={{ marginTop: 24 }}>
-        <span className="font-mono-orion" style={{ fontSize: 9, letterSpacing: '2.5px', textTransform: 'uppercase', color: 'var(--o-sub)' }}>
-          Fluxo de Venda
-        </span>
-        <span className="font-mono-orion" style={{ fontSize: 8, color: 'var(--o-dim)', border: '1px solid var(--o-b1)', padding: '1px 6px', borderRadius: 2 }}>
-          {config.sales_flow?.enabled ? 'Ativo' : 'Inativo'}
-        </span>
-      </div>
+      <SectionHeader
+        title="Camada 7 — Fluxo de venda"
+        style={{ marginTop: 24 }}
+        aside={<SectionTag>{config.sales_flow?.enabled ? 'Ativo' : 'Inativo'}</SectionTag>}
+      />
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 14, marginTop: 8 }}>
-        <SummaryCard
+        <EditCard
           label="Regras configuradas"
           value={!config.sales_flow || config.sales_flow.nodes.length === 0
             ? 'Nenhuma regra'
@@ -222,185 +193,60 @@ function PainelResumo({
       </div>
 
       {/* Follow-up */}
-      <div className="o-section-hdr" style={{ marginTop: 24 }}>
-        <span className="font-mono-orion" style={{ fontSize: 9, letterSpacing: '2.5px', textTransform: 'uppercase', color: 'var(--o-sub)' }}>
-          Follow-up
-        </span>
-      </div>
+      <SectionHeader title="Camada 8 — Follow-up" style={{ marginTop: 24 }} />
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 14, marginTop: 8 }}>
-        <SummaryCard
-          label="Follow-up"
+        <EditCard
+          label="Disparo e cadência"
           value={followupAutoOn ? 'Disparo automático ativo' : `Manual · máx. ${config.followup_max_attempts} tentativas`}
           status={followupAutoOn ? 'ok' : undefined}
           onClick={() => onNavigate('followup')}
         />
       </div>
-
-      <div style={{ marginTop: 24, display: 'flex', gap: 10 }}>
-        {dirty && (
-          <>
-            <button className="o-btn o-btn-primary" onClick={onSave} disabled={saving}>
-              {saving ? 'Salvando…' : 'Publicar alterações'}
-            </button>
-            <button className="o-btn" onClick={onDiscard}>Descartar rascunho</button>
-          </>
-        )}
-      </div>
     </div>
   );
 }
 
-// ─── Painel: Camada 1 ─────────────────────────────────────────
-function PainelCamada1({ config, onUpdate, onBack, onSave, saving, dirty }: {
-  config: AgentConfig; onUpdate: (p: Partial<AgentConfig>) => void;
-  onBack: () => void; onSave: () => void; saving: boolean; dirty: boolean;
+// ─── Moldura de um painel de camada ──────────────────────────
+/**
+ * Tudo o que é igual em todos os painéis: aviso de rascunho, cabeçalho e ações.
+ * Sem `onSave` o painel é de leitura (ex.: Conhecimento, Conexão).
+ */
+function LayerPanel({
+  title, description, children, dirty, saving, onSave, onBack, saveLabel,
+}: {
+  title: string;
+  description: string;
+  children: ReactNode;
+  dirty?: boolean;
+  saving?: boolean;
+  onSave?: () => void;
+  onBack?: () => void;
+  saveLabel?: string;
 }) {
   return (
     <div className="o-panel o-fade-in">
-      {dirty && (
-        <div className="o-draft-banner">
-          <span>●</span>
-          <span><strong>Editando Camada 1.</strong> Alterações aplicadas apenas em novas conversas.</span>
-          <button className="o-btn o-btn-primary" style={{ marginLeft: 'auto' }} onClick={onSave} disabled={saving}>
-            {saving ? 'Salvando…' : 'Salvar camada'}
-          </button>
-          <button className="o-btn" onClick={onBack}>Cancelar</button>
-        </div>
+      {dirty && onSave && onBack && (
+        <DraftBanner
+          title={`Editando ${title}`}
+          message="Alterações aplicadas apenas em novas conversas."
+          saveLabel="Salvar camada"
+          onSave={onSave}
+          saving={!!saving}
+          cancelLabel="Cancelar"
+          onCancel={onBack}
+        />
       )}
-      <div className="font-mono-orion" style={{ fontSize: 9, letterSpacing: 3, textTransform: 'uppercase', marginBottom: 8, color: 'var(--o-active)' }}>
-        Camada 1 · Identidade e estratégia
-      </div>
-      <div className="font-display" style={{ fontSize: 28, fontWeight: 400, marginBottom: 6, color: 'var(--o-text)' }}>Identidade e estratégia</div>
-      <div style={{ fontSize: 12.5, color: 'var(--o-sub)', fontWeight: 300, marginBottom: 24 }}>
-        Define quem é o agente, como ele se apresenta, com qual tom fala e como aborda vendas.
-      </div>
-
-      <div className="o-section-hdr">
-        <span className="font-mono-orion" style={{ fontSize: 9, letterSpacing: '2.5px', textTransform: 'uppercase', color: 'var(--o-sub)' }}>
-          Dados básicos e identidade
-        </span>
-      </div>
-      <CamadaIdentidade config={config} onUpdate={onUpdate} />
-
-      <div style={{ display: 'flex', gap: 10, marginTop: 24 }}>
-        {dirty && (
-          <button className="o-btn o-btn-primary" onClick={onSave} disabled={saving}>
-            {saving ? 'Salvando…' : 'Salvar Camada 1'}
-          </button>
-        )}
-        <button className="o-btn" onClick={onBack}>← Voltar</button>
-      </div>
-    </div>
-  );
-}
-
-// ─── Painel: Camada 2 ─────────────────────────────────────────
-function PainelCamada2({ config, onUpdate, onBack, onSave, saving, dirty }: {
-  config: AgentConfig; onUpdate: (p: Partial<AgentConfig>) => void;
-  onBack: () => void; onSave: () => void; saving: boolean; dirty: boolean;
-}) {
-  return (
-    <div className="o-panel o-fade-in">
-      {dirty && (
-        <div className="o-draft-banner">
-          <span>●</span>
-          <span><strong>Editando Camada 2.</strong> Alterações aplicadas apenas em novas conversas.</span>
-          <button className="o-btn o-btn-primary" style={{ marginLeft: 'auto' }} onClick={onSave} disabled={saving}>
-            {saving ? 'Salvando…' : 'Salvar camada'}
-          </button>
-          <button className="o-btn" onClick={onBack}>Cancelar</button>
-        </div>
+      <PanelHeader title={title} description={description} />
+      {children}
+      {onBack && (
+        <PanelFooter
+          saveLabel={saveLabel}
+          onSave={onSave}
+          saving={saving}
+          dirty={dirty}
+          onBack={onBack}
+        />
       )}
-      <div className="font-mono-orion" style={{ fontSize: 9, letterSpacing: 3, textTransform: 'uppercase', marginBottom: 8, color: 'var(--o-warn)' }}>
-        Camada 2 · Qualificação
-      </div>
-      <div className="font-display" style={{ fontSize: 28, fontWeight: 400, marginBottom: 6, color: 'var(--o-text)' }}>Qualificação</div>
-      <div style={{ fontSize: 12.5, color: 'var(--o-sub)', fontWeight: 300, marginBottom: 24 }}>
-        Define o contexto do negócio e as perguntas dos três filtros de qualificação.
-      </div>
-      <CamadaQualificacao config={config} onUpdate={onUpdate} />
-      <div style={{ display: 'flex', gap: 10, marginTop: 24 }}>
-        {dirty && (
-          <button className="o-btn o-btn-primary" onClick={onSave} disabled={saving}>
-            {saving ? 'Salvando…' : 'Salvar Camada 2'}
-          </button>
-        )}
-        <button className="o-btn" onClick={onBack}>← Voltar</button>
-      </div>
-    </div>
-  );
-}
-
-// ─── Painel: Camada 3 ─────────────────────────────────────────
-function PainelCamada3({ config, onUpdate, onBack, onSave, saving, dirty, phoneNumber }: {
-  config: AgentConfig; onUpdate: (p: Partial<AgentConfig>) => void;
-  onBack: () => void; onSave: () => void; saving: boolean; dirty: boolean;
-  phoneNumber?: string | null;
-}) {
-  return (
-    <div className="o-panel o-fade-in">
-      {dirty && (
-        <div className="o-draft-banner">
-          <span>●</span>
-          <span><strong>Editando Camada 3.</strong> Alterações aplicadas apenas em novas conversas.</span>
-          <button className="o-btn o-btn-primary" style={{ marginLeft: 'auto' }} onClick={onSave} disabled={saving}>
-            {saving ? 'Salvando…' : 'Salvar camada'}
-          </button>
-          <button className="o-btn" onClick={onBack}>Cancelar</button>
-        </div>
-      )}
-      <div className="font-mono-orion" style={{ fontSize: 9, letterSpacing: 3, textTransform: 'uppercase', marginBottom: 8, color: 'var(--o-purple)' }}>
-        Camada 3 · Pipeline e comportamento
-      </div>
-      <div className="font-display" style={{ fontSize: 28, fontWeight: 400, marginBottom: 6, color: 'var(--o-text)' }}>Pipeline e comportamento</div>
-      <div style={{ fontSize: 12.5, color: 'var(--o-sub)', fontWeight: 300, marginBottom: 24 }}>
-        Configura como o agente reage a eventos, gerencia a cadência e protege o número.
-      </div>
-      <CamadaPipeline config={config} onUpdate={onUpdate} phoneNumber={phoneNumber} />
-      <div style={{ display: 'flex', gap: 10, marginTop: 24 }}>
-        {dirty && (
-          <button className="o-btn o-btn-primary" onClick={onSave} disabled={saving}>
-            {saving ? 'Salvando…' : 'Salvar Camada 3'}
-          </button>
-        )}
-        <button className="o-btn" onClick={onBack}>← Voltar</button>
-      </div>
-    </div>
-  );
-}
-
-function PainelCamadaFollowup({ config, onUpdate, onBack, onSave, saving, dirty }: {
-  config: AgentConfig; onUpdate: (p: Partial<AgentConfig>) => void;
-  onBack: () => void; onSave: () => void; saving: boolean; dirty: boolean;
-}) {
-  return (
-    <div className="o-panel o-fade-in">
-      {dirty && (
-        <div className="o-draft-banner">
-          <span>●</span>
-          <span><strong>Editando Follow-up.</strong> Alterações aplicadas apenas em novas conversas.</span>
-          <button className="o-btn o-btn-primary" style={{ marginLeft: 'auto' }} onClick={onSave} disabled={saving}>
-            {saving ? 'Salvando…' : 'Salvar camada'}
-          </button>
-          <button className="o-btn" onClick={onBack}>Cancelar</button>
-        </div>
-      )}
-      <div className="font-mono-orion" style={{ fontSize: 9, letterSpacing: 3, textTransform: 'uppercase', marginBottom: 8, color: 'var(--o-purple)' }}>
-        Camada · Follow-up
-      </div>
-      <div className="font-display" style={{ fontSize: 28, fontWeight: 400, marginBottom: 6, color: 'var(--o-text)' }}>Follow-up</div>
-      <div style={{ fontSize: 12.5, color: 'var(--o-sub)', fontWeight: 300, marginBottom: 24 }}>
-        Lembrete de reunião, cadência, disparo automático e instruções de conteúdo para as mensagens de follow-up.
-      </div>
-      <CamadaFollowup config={config} onUpdate={onUpdate} />
-      <div style={{ display: 'flex', gap: 10, marginTop: 24 }}>
-        {dirty && (
-          <button className="o-btn o-btn-primary" onClick={onSave} disabled={saving}>
-            {saving ? 'Salvando…' : 'Salvar Follow-up'}
-          </button>
-        )}
-        <button className="o-btn" onClick={onBack}>← Voltar</button>
-      </div>
     </div>
   );
 }
@@ -513,8 +359,6 @@ export default function AiProfile() {
     window.scrollTo(0, 0);
   }
 
-  const phoneNumber = null;
-
   if (loading) {
     return (
       <OrionShell>
@@ -596,7 +440,6 @@ export default function AiProfile() {
           <PainelResumo
             config={config}
             onNavigate={navigate}
-            onUpdate={updateConfig}
             onSave={handleSave}
             onDiscard={handleDiscard}
             saving={saving}
@@ -605,190 +448,94 @@ export default function AiProfile() {
           />
         )}
         {activePanel === 'c1' && (
-          <PainelCamada1
-            config={config}
-            onUpdate={updateConfig}
-            onBack={() => navigate('overview')}
-            onSave={handleSave}
-            saving={saving}
-            dirty={isDirty}
-          />
+          <LayerPanel
+            title="Identidade e estratégia"
+            description="Define quem é o agente, como ele se apresenta, com qual tom fala e como aborda vendas."
+            dirty={isDirty} saving={saving} onSave={handleSave}
+            onBack={() => navigate('overview')} saveLabel="Salvar Camada 1"
+          >
+            <CamadaIdentidade config={config} onUpdate={updateConfig} />
+          </LayerPanel>
         )}
         {activePanel === 'c2' && (
-          <PainelCamada2
-            config={config}
-            onUpdate={updateConfig}
-            onBack={() => navigate('overview')}
-            onSave={handleSave}
-            saving={saving}
-            dirty={isDirty}
-          />
+          <LayerPanel
+            title="Qualificação"
+            description="Define o contexto do negócio e as perguntas dos três filtros de qualificação."
+            dirty={isDirty} saving={saving} onSave={handleSave}
+            onBack={() => navigate('overview')} saveLabel="Salvar Camada 2"
+          >
+            <CamadaQualificacao config={config} onUpdate={updateConfig} />
+          </LayerPanel>
         )}
         {activePanel === 'c3' && (
-          <PainelCamada3
-            config={config}
-            onUpdate={updateConfig}
-            onBack={() => navigate('overview')}
-            onSave={handleSave}
-            saving={saving}
-            dirty={isDirty}
-            phoneNumber={phoneNumber}
-          />
+          <LayerPanel
+            title="Pipeline e comportamento"
+            description="Configura como o agente reage a eventos, gerencia a cadência e protege o número."
+            dirty={isDirty} saving={saving} onSave={handleSave}
+            onBack={() => navigate('overview')} saveLabel="Salvar Camada 3"
+          >
+            <CamadaPipeline config={config} onUpdate={updateConfig} />
+          </LayerPanel>
         )}
         {activePanel === 'c4' && (
-          <div className="o-panel o-fade-in">
-            <div className="font-mono-orion" style={{ fontSize: 9, letterSpacing: 3, textTransform: 'uppercase', marginBottom: 8, color: 'var(--o-purple)' }}>
-              Camada 4 · Conhecimento
-            </div>
-            <div className="font-display" style={{ fontSize: 28, fontWeight: 400, marginBottom: 6, color: 'var(--o-text)' }}>Base de conhecimento</div>
-            <div style={{ fontSize: 12.5, color: 'var(--o-sub)', fontWeight: 300, marginBottom: 24 }}>
-              Documentos e textos que o agente consulta durante as conversas.
-            </div>
+          <LayerPanel
+            title="Base de conhecimento"
+            description="Documentos e textos que o agente consulta durante as conversas."
+            onBack={() => navigate('overview')}
+          >
             <CamadaConhecimento templateKey={config.template_key} agentConfig={config} />
-            <div style={{ marginTop: 24 }}>
-              <button className="o-btn" onClick={() => navigate('overview')}>← Voltar</button>
-            </div>
-          </div>
+          </LayerPanel>
         )}
         {activePanel === 'c5' && isScheduleMode && (
-          <div className="o-panel o-fade-in">
-            {isDirty && (
-              <div className="o-draft-banner">
-                <span>●</span>
-                <span><strong>Editando Apresentação.</strong> Alterações aplicadas apenas em novas conversas.</span>
-                <button className="o-btn o-btn-primary" style={{ marginLeft: 'auto' }} onClick={handleSave} disabled={saving}>
-                  {saving ? 'Salvando…' : 'Salvar'}
-                </button>
-                <button className="o-btn" onClick={() => navigate('overview')}>Cancelar</button>
-              </div>
-            )}
-            <div className="font-mono-orion" style={{ fontSize: 9, letterSpacing: 3, textTransform: 'uppercase', marginBottom: 8, color: 'var(--o-warn)' }}>
-              Camada 5 · Apresentação e agendamento
-            </div>
-            <div className="font-display" style={{ fontSize: 28, fontWeight: 400, marginBottom: 6, color: 'var(--o-text)' }}>Apresentação e agendamento</div>
-            <div style={{ fontSize: 12.5, color: 'var(--o-sub)', fontWeight: 300, marginBottom: 24 }}>
-              Dossiê pré-reunião, disponibilidade de horários e integração de calendário.
-            </div>
+          <LayerPanel
+            title="Apresentação e agendamento"
+            description="Dossiê pré-reunião, disponibilidade de horários e integração de calendário."
+            dirty={isDirty} saving={saving} onSave={handleSave}
+            onBack={() => navigate('overview')} saveLabel="Salvar Apresentação"
+          >
             <CamadaApresentacao config={config} onUpdate={updateConfig} />
-            <div style={{ display: 'flex', gap: 10, marginTop: 24 }}>
-              {isDirty && (
-                <button className="o-btn o-btn-primary" onClick={handleSave} disabled={saving}>
-                  {saving ? 'Salvando…' : 'Salvar Apresentação'}
-                </button>
-              )}
-              <button className="o-btn" onClick={() => navigate('overview')}>← Voltar</button>
-            </div>
-          </div>
+          </LayerPanel>
         )}
         {activePanel === 'c6' && isDirectMode && (
-          <div className="o-panel o-fade-in">
-            {isDirty && (
-              <div className="o-draft-banner">
-                <span>●</span>
-                <span><strong>Editando Oferta.</strong> Alterações aplicadas apenas em novas conversas.</span>
-                <button className="o-btn o-btn-primary" style={{ marginLeft: 'auto' }} onClick={handleSave} disabled={saving}>
-                  {saving ? 'Salvando…' : 'Salvar'}
-                </button>
-                <button className="o-btn" onClick={() => navigate('overview')}>Cancelar</button>
-              </div>
-            )}
-            <div className="font-mono-orion" style={{ fontSize: 9, letterSpacing: 3, textTransform: 'uppercase', marginBottom: 8, color: 'var(--o-active)' }}>
-              Camada 6 · Oferta e pagamento
-            </div>
-            <div className="font-display" style={{ fontSize: 28, fontWeight: 400, marginBottom: 6, color: 'var(--o-text)' }}>Oferta e pagamento</div>
-            <div style={{ fontSize: 12.5, color: 'var(--o-sub)', fontWeight: 300, marginBottom: 24 }}>
-              Mídia do pitch, detalhes da oferta e integração com gateway de pagamento.
-            </div>
+          <LayerPanel
+            title="Oferta e pagamento"
+            description="Mídia do pitch, detalhes da oferta e integração com gateway de pagamento."
+            dirty={isDirty} saving={saving} onSave={handleSave}
+            onBack={() => navigate('overview')} saveLabel="Salvar Oferta"
+          >
             <CamadaOferta config={config} onUpdate={updateConfig} />
-            <div style={{ display: 'flex', gap: 10, marginTop: 24 }}>
-              {isDirty && (
-                <button className="o-btn o-btn-primary" onClick={handleSave} disabled={saving}>
-                  {saving ? 'Salvando…' : 'Salvar Oferta'}
-                </button>
-              )}
-              <button className="o-btn" onClick={() => navigate('overview')}>← Voltar</button>
-            </div>
-          </div>
+          </LayerPanel>
         )}
         {activePanel === 'fluxo' && (
-          <div className="o-panel o-fade-in">
-            {isDirty && (
-              <div className="o-draft-banner">
-                <span>●</span>
-                <span><strong>Editando Fluxo de Venda.</strong> Alterações aplicadas apenas em novas conversas.</span>
-                <button className="o-btn o-btn-primary" style={{ marginLeft: 'auto' }} onClick={handleSave} disabled={saving}>
-                  {saving ? 'Salvando…' : 'Salvar'}
-                </button>
-                <button className="o-btn" onClick={() => navigate('overview')}>Cancelar</button>
-              </div>
-            )}
-            <div className="font-mono-orion" style={{ fontSize: 9, letterSpacing: 3, textTransform: 'uppercase', marginBottom: 8, color: 'var(--o-warn)' }}>
-              Camada 7
-            </div>
-            <div className="font-display" style={{ fontSize: 28, fontWeight: 400, marginBottom: 6, color: 'var(--o-text)' }}>Fluxo de Venda</div>
-            <div style={{ fontSize: 12.5, color: 'var(--o-sub)', fontWeight: 300, marginBottom: 24 }}>
-              Regras condicionais que ativam instruções específicas do agente em momentos cruciais da conversa.
-            </div>
+          <LayerPanel
+            title="Fluxo de Venda"
+            description="Regras condicionais que ativam instruções específicas do agente em momentos cruciais da conversa."
+            dirty={isDirty} saving={saving} onSave={handleSave}
+            onBack={() => navigate('overview')} saveLabel="Salvar Fluxo de Venda"
+          >
             <CamadaFluxoVenda config={config} onUpdate={updateConfig} />
-            <div style={{ display: 'flex', gap: 10, marginTop: 24 }}>
-              {isDirty && (
-                <button className="o-btn o-btn-primary" onClick={handleSave} disabled={saving}>
-                  {saving ? 'Salvando…' : 'Salvar Fluxo de Venda'}
-                </button>
-              )}
-              <button className="o-btn" onClick={() => navigate('overview')}>← Voltar</button>
-            </div>
-          </div>
+          </LayerPanel>
         )}
         {activePanel === 'followup' && (
-          <PainelCamadaFollowup
-            config={config}
-            onUpdate={updateConfig}
-            onBack={() => navigate('overview')}
-            onSave={handleSave}
-            saving={saving}
-            dirty={isDirty}
-          />
+          <LayerPanel
+            title="Follow-up"
+            description="Lembrete de reunião, cadência, disparo automático e instruções de conteúdo para as mensagens de follow-up."
+            dirty={isDirty} saving={saving} onSave={handleSave}
+            onBack={() => navigate('overview')} saveLabel="Salvar Follow-up"
+          >
+            <CamadaFollowup config={config} onUpdate={updateConfig} />
+          </LayerPanel>
         )}
         {activePanel === 'conexao' && (
-          <div className="o-panel o-fade-in">
-            <div className="font-mono-orion" style={{ fontSize: 9, letterSpacing: 3, textTransform: 'uppercase', marginBottom: 8, color: 'var(--o-active)' }}>
-              Conexão do número
-            </div>
-            <div className="font-display" style={{ fontSize: 28, fontWeight: 400, marginBottom: 6, color: 'var(--o-text)' }}>WhatsApp</div>
-            <div style={{ fontSize: 12.5, color: 'var(--o-sub)', fontWeight: 300, marginBottom: 24 }}>
-              Gerencie a conexão do número de WhatsApp vinculado a este agente.
-            </div>
+          <LayerPanel
+            title="Conexão do WhatsApp"
+            description="Gerencie a conexão do número de WhatsApp vinculado a este agente."
+          >
             <ConexaoNumero />
-          </div>
+          </LayerPanel>
         )}
       </div>
     </TooltipProvider>
     </OrionShell>
-  );
-}
-
-// ─── Componentes internos do resumo ──────────────────────────
-
-function SummaryCard({ label, value, sub, status, onClick, italic }: {
-  label: string; value: string; sub?: string; status?: 'ok' | 'warn' | 'miss'; onClick: () => void; italic?: boolean;
-}) {
-  const valueColor = status === 'miss' ? 'var(--o-hot)' : status === 'warn' ? 'var(--o-warn)' : 'var(--o-text)';
-  return (
-    <div className="o-edit-card" onClick={onClick}>
-      <div className="font-mono-orion" style={{ fontSize: 8, letterSpacing: 2, textTransform: 'uppercase', color: 'var(--o-dim)', marginBottom: 6 }}>
-        {label}
-      </div>
-      <div style={{ fontSize: 13, color: valueColor, marginBottom: 4, fontStyle: italic ? 'italic' : 'normal' }}>
-        {value}
-      </div>
-      {sub && <div style={{ fontSize: 11, color: 'var(--o-sub)', fontWeight: 300 }}>{sub}</div>}
-      {status && (
-        <span className={`o-badge ${status === 'ok' ? 'o-badge-ok' : status === 'miss' ? 'o-badge-miss' : 'o-badge-warn'}`} style={{ marginTop: 8 }}>
-          {status === 'ok' ? 'Configurado' : status === 'miss' ? 'Crítico' : 'Parcial'}
-        </span>
-      )}
-      <span className="o-edit-arrow">›</span>
-    </div>
   );
 }

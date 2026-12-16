@@ -218,11 +218,11 @@ aberta.
 | `requires_handoff` | boolean | Se o fluxo sempre exige handoff ao final |
 | `human_in_loop` | boolean | Se humano deve aprovar mensagens antes do envio |
 | `audio_transcription_enabled` | boolean | Se o agente transcreve áudios PTT via Whisper (padrão: `false`) |
-| `response_style` | string | `"active"` (pergunta proativamente) ou `"passive"` (infere silenciosamente) |
+| `response_style` | string | `"active"` (pergunta proativamente) ou `"passive"` (infere silenciosamente). Editável só na Camada 2 (`CamadaQualificacao.tsx`); a Camada 1 mostra-o em leitura |
 | `qualification_price_disclosure` | string (enum) | Preço perguntado na qualificação: `"after_qualification"` (padrão — diz que os valores vêm a seguir e continua a qualificar; categorias de preço fora do prompt) ou `"on_request"` (responde com a tabela da base de conhecimento). Editável na Camada 2 (`CamadaQualificacao.tsx`). Ver [`knowledge-base.md`](knowledge-base.md#base-de-conhecimento-de-referência--knowledge_reference) |
 | `qualification_fields` | list\|null | Campos de qualificação configurados via UI — substitui os defaults hardcoded quando presente. Cada entrada: `{key, label, question, passive_hint, mode, group?, qualify_if?, disqualify_if?}` |
 | `qualification_extraction_tolerance` | string (enum) | Calibra o quão literal o extractor de campos de qualificação (`field_extractor.py`) precisa ser (padrão: `"equilibrado"`). Ver enum abaixo e [`pipeline-phases.md`](pipeline-phases.md#extração-de-respostas--field_extractorpy-llm-dedicada) |
-| `nurture_vs_discard_rule` | string (enum)\|null | `"nurture"` (lead abaixo do score mínimo continua recebendo conteúdo, pode avançar depois) ou `"discard"` (arquivado imediatamente); padrão `"discard"` (`qualification_guardrails.py` trata `null`/ausente como `"discard"`). Editável em Camada Follow-up → "Nurture vs Descarte" (`CamadaFollowup.tsx`) |
+| `nurture_vs_discard_rule` | string (enum)\|null | `"nurture"` (lead abaixo do score mínimo continua recebendo conteúdo, pode avançar depois) ou `"discard"` (arquivado imediatamente); padrão `"discard"` (`qualification_guardrails.py` trata `null`/ausente como `"discard"`). Editável em Camada Follow-up → "Leads abaixo do score mínimo" (`CamadaFollowup.tsx`) |
 | `sales_flow` | object\|null | Fluxo de Venda — `{enabled, phases: [{id, blocks[]}]}`. Ver [`sales-flow.md`](sales-flow.md) |
 | `cold_outreach_channel` | string (enum)\|null | `whatsapp_only`\|`email_first`. **Não consumido por nenhum fluxo** — a escolha real de canal (WhatsApp/Email) da prospecção fria é por-lote, no agent-local (ver [`agent-local-app.md`](agent-local-app.md)), não uma preferência de perfil. Coluna mantida no schema e exposta em `admin-agents-contract.md` desde a v1 do cold outreach, sem UI de edição activa |
 | `offer_pack` | object\|null | JSON com configurações de oferta e comportamento de mídia (ver abaixo) |
@@ -344,6 +344,60 @@ genuinamente não têm coluna própria (ver "Campos do `offer_pack`" acima).
 
 `qualification_score_threshold` e `buying_signal_keywords` ainda têm este bug — ver
 `docs/plans/pipeline-configurable-fields.md`, Etapa J.
+
+---
+
+### UI de `/ai-profile` — primitivas partilhadas e regras de campo
+
+A página é `frontend-crm/src/pages/AiProfile.tsx` (casca: navegação, banner de
+rascunho, cabeçalho e rodapé de cada painel) mais um componente por camada em
+`frontend-crm/src/components/agente/` (`CamadaIdentidade`, `CamadaQualificacao`,
+`CamadaPipeline`, `CamadaConhecimento`, `CamadaApresentacao`, `CamadaOferta`,
+`CamadaFluxoVenda`, `CamadaFollowup`).
+
+**Todas as peças visuais vêm de `frontend-crm/src/components/agente/ui/`:**
+`EditCard`, `DrawerBase`, `ModalBase`, `OptCard`, `SliderField`, `ToggleRow`,
+`TagField`, `SectionHeader`/`SectionTag`, `PanelChrome` (`DraftBanner`,
+`PanelHeader`, `PanelFooter`) e `preview.ts`. Uma camada nova, ou um card novo
+numa camada existente, usa estas — nunca uma cópia local. Uma variação entra por
+prop.
+
+**Que controlo usar em cada campo:**
+
+| Tipo de dado | Controlo |
+|---|---|
+| Hora | `<input type="time">` |
+| Número com intervalo | `SliderField` (com unidade) |
+| Número livre | `<input type="number">` com `min`/`max` |
+| URL | `<input type="url">` |
+| Booleano | `ToggleRow` |
+| 2–4 opções com explicação | `OptCard` |
+| Lista de palavras | `TagField` |
+| Lista fechada longa | `<select className="o-select">` |
+| Texto de várias linhas | `<textarea className="o-textarea">` |
+
+`o-input` é só para campos de uma linha: um `<select>` com `o-input` perde a
+seta e o espaço à direita, e um `<textarea>` perde a altura mínima e o
+redimensionamento.
+
+**Regras da página:**
+
+- **Selo só quando diz algo.** O `status` do `EditCard` deriva do valor real do
+  campo; `status` indefinido não desenha selo. Nunca passar `status="ok"` fixo —
+  um selo que está sempre verde não informa e esconde o que falta preencher.
+- **Uma explicação por campo.** O subtítulo do drawer diz o que o campo faz; o
+  `o-field-hint` diz como preencher (formato/exemplo); o tooltip `FieldHelp` só
+  fica quando acrescenta algo que não cabe nos outros dois.
+- **Cabeçalho de secção só quando agrupa mais do que um card.**
+- **Teclado.** `EditCard`, `OptCard` e os interruptores são `<button>` (o
+  interruptor com `role="switch"` e `aria-checked` booleano), com foco visível
+  dado por `.o-edit-card:focus-visible` e irmãs em `src/styles/orion.css`. Um
+  card sem `onClick` continua a ser `<div>`, por não ter ação própria.
+- **O controlo muda, o formato gravado não.** O horário de follow-up é editado
+  por dois relógios mas continua a ser gravado como `"HH:MM-HH:MM"`; a cadência
+  continua a ser a lista de minutos separada por vírgulas; as palavras-chave do
+  gatilho continuam a ser a mesma string com vírgulas. Ver a regra de coluna de
+  topo vs. `offer_pack` acima.
 
 ---
 

@@ -13,6 +13,10 @@ import { CamadaConhecimentoWizard } from './CamadaConhecimentoWizard';
 import { KnowledgeIngestPanel } from './KnowledgeIngestPanel';
 import { BusinessInfo } from './BusinessInfo';
 import { GuidedMultiTableSection, ModalServiceTable } from './ServicePricingTables';
+import { ModalBase, SectionHeader, SectionTag } from './ui';
+
+// Re-exportado porque ServicePricingTables.tsx já importava ModalBase daqui.
+export { ModalBase };
 
 // ─── Cores de fase do funil ───────────────────────────────────
 const PHASE_COLORS: Record<string, { bg: string; text: string }> = {
@@ -47,28 +51,6 @@ export function PhaseTag({ phase }: { phase: string }) {
 }
 
 // ─── Modal base (shared) ──────────────────────────────────────
-export function ModalBase({ title, sub, onClose, onSave, children, saveLabel = 'Salvar', wide = false }: {
-  title: string; sub: string; onClose: () => void; onSave?: () => void; children: React.ReactNode; saveLabel?: string; wide?: boolean;
-}) {
-  return (
-    <div className="o-modal-overlay open" onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className="o-modal" style={{ maxWidth: wide ? 720 : 620 }}>
-        <div className="o-modal-header">
-          <div>
-            <div className="font-display" style={{ fontSize: 22, fontWeight: 400, color: 'var(--o-text)' }}>{title}</div>
-            <div style={{ fontSize: 12, color: 'var(--o-sub)', fontWeight: 300, marginTop: 3 }}>{sub}</div>
-          </div>
-          <button className="o-close-btn" onClick={onClose}>✕</button>
-        </div>
-        <div className="o-modal-body">{children}</div>
-        <div className="o-modal-footer">
-          {onSave && <button className="o-btn o-btn-primary" onClick={onSave}>{saveLabel}</button>}
-          <button className="o-btn" onClick={onClose}>{onSave ? 'Cancelar' : 'Fechar'}</button>
-        </div>
-      </div>
-    </div>
-  );
-}
 
 // ─── Helpers de mídia ────────────────────────────────────────
 const LANG_LABELS: Record<MediaLanguage, string> = { all: 'TODOS', pt: 'PT', en: 'EN', es: 'ES' };
@@ -469,6 +451,7 @@ function ModalAddExtra({ onClose, onAdded }: { onClose: () => void; onAdded: () 
       onClose={onClose}
       onSave={handleSave}
       saveLabel={saving ? 'Salvando…' : 'Adicionar'}
+      maxWidth={620}
     >
       <div style={{ display: 'flex', gap: 0, marginBottom: 16, borderBottom: '1px solid var(--o-b1)' }}>
         {TABS.map(t => (
@@ -759,8 +742,11 @@ function FunnelProgressBar({
         const isDimmed = hasFilter && !isSelected;
 
         return (
-          <div
+          <button
             key={phase}
+            type="button"
+            className="o-focusable"
+            aria-pressed={isSelected}
             onClick={() => onTogglePhase(phase)}
             style={{
               flex: '1 1 120px', minWidth: 100, cursor: 'pointer',
@@ -795,7 +781,7 @@ function FunnelProgressBar({
                 {filled - active} pausado{filled - active > 1 ? 's' : ''}
               </div>
             )}
-          </div>
+          </button>
         );
       })}
     </div>
@@ -872,12 +858,8 @@ function GuidedSectionCard({
   const filled = !!item;
   const isActive = activeOverride !== undefined ? activeOverride : (item ? item.active_in_funnel !== 0 : true);
   const isCritical = category.importance === 'critical';
-  const importanceColor = isCritical
-    ? (filled ? 'var(--o-active)' : 'var(--o-hot)')
-    : 'var(--o-dim)';
-  const importanceBorder = isCritical
-    ? (filled ? 'var(--o-active-b)' : 'var(--o-hot-b)')
-    : 'var(--o-b1)';
+  const importanceColor = isCritical ? 'var(--o-sub)' : 'var(--o-dim)';
+  const importanceBorder = isCritical ? 'var(--o-b2)' : 'var(--o-b1)';
 
   const showStaleBadge = filled && item && STALE_KEYS.has(category.key) && isStale(item);
   const dotColor = filled
@@ -1285,10 +1267,7 @@ export function CamadaConhecimento({
             onTogglePhase={handleTogglePhase}
           />
 
-          <div className="o-section-hdr" style={{ marginBottom: 12 }}>
-            <span className="font-mono-orion" style={{ fontSize: 9, letterSpacing: '2.5px', textTransform: 'uppercase', color: 'var(--o-sub)' }}>
-              Seções sugeridas para este agente
-            </span>
+          <SectionHeader title="Seções sugeridas para este agente" style={{ marginBottom: 12 }} aside={<>
             <button
               className="o-btn"
               onClick={() => setModalIngest(true)}
@@ -1309,7 +1288,7 @@ export function CamadaConhecimento({
                 limpar filtro ✕
               </button>
             )}
-          </div>
+          </>} />
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: guidedCommercialCategories.length > 0 ? 16 : 32 }}>
             {filteredGuidedCategories.length === 0 && (
@@ -1356,14 +1335,13 @@ export function CamadaConhecimento({
           {/* Seção comercial — somente para hybrid_scheduler em modo commercial */}
           {guidedCommercialCategories.length > 0 && filteredCommercialCategories.length > 0 && (
             <>
-              <div className="o-section-hdr" style={{ marginBottom: 12 }}>
-                <span className="font-mono-orion" style={{ fontSize: 9, letterSpacing: '2.5px', textTransform: 'uppercase', color: 'var(--o-sub)' }}>
-                  Compromisso comercial
-                </span>
-                <span style={{ fontSize: 11, color: 'var(--o-dim)', fontWeight: 300, marginLeft: 8 }}>
+              <SectionHeader
+                title="Compromisso comercial"
+                style={{ marginBottom: 12 }}
+                aside={<span style={{ fontSize: 11, color: 'var(--o-dim)', fontWeight: 300, marginLeft: 8 }}>
                   — preenchimento necessário para o modo comercial
-                </span>
-              </div>
+                </span>}
+              />
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 32 }}>
                 {filteredCommercialCategories.map(cat => {
                   const item = itemByCategory.get(cat.key) ?? null;
@@ -1447,14 +1425,11 @@ export function CamadaConhecimento({
       {/* ── Para mover (roteiros e duplicados fora da Camada 4) ── */}
       {moveItems.length > 0 && (
         <div style={{ marginBottom: 28 }}>
-          <div className="o-section-hdr" style={{ marginBottom: 12 }}>
-            <span className="font-mono-orion" style={{ fontSize: 9, letterSpacing: '2.5px', textTransform: 'uppercase', color: 'var(--o-sub)' }}>
-              Para mover
-            </span>
-            <span className="font-mono-orion" style={{ fontSize: 8, color: 'var(--o-dim)', border: '1px solid var(--o-b1)', padding: '1px 6px', borderRadius: 2 }}>
-              {moveItems.length} item(s)
-            </span>
-          </div>
+          <SectionHeader
+            title="Para mover"
+            style={{ marginBottom: 12 }}
+            aside={<SectionTag>{moveItems.length} item(s)</SectionTag>}
+          />
           <div style={{ fontSize: 12.5, color: 'var(--o-sub)', marginBottom: 14, fontWeight: 300 }}>
             Estes conteúdos descrevem o que o agente faz e quando — não são consultados como base de
             conhecimento. Copie o texto para o destino indicado e depois remova daqui.
@@ -1498,14 +1473,11 @@ export function CamadaConhecimento({
       )}
 
       {/* ── Conteúdo adicional ───────────────────────────────── */}
-      <div className="o-section-hdr" style={{ marginBottom: 12 }}>
-        <span className="font-mono-orion" style={{ fontSize: 9, letterSpacing: '2.5px', textTransform: 'uppercase', color: 'var(--o-sub)' }}>
-          Conteúdo adicional
-        </span>
-        <span className="font-mono-orion" style={{ fontSize: 8, color: 'var(--o-dim)', border: '1px solid var(--o-b1)', padding: '1px 6px', borderRadius: 2 }}>
-          {extraItems.length} item(s)
-        </span>
-      </div>
+      <SectionHeader
+        title="Conteúdo adicional"
+        style={{ marginBottom: 12 }}
+        aside={<SectionTag>{extraItems.length} item(s)</SectionTag>}
+      />
 
       <div style={{ fontSize: 12.5, color: 'var(--o-sub)', marginBottom: 14, fontWeight: 300 }}>
         FAQs, scripts, políticas ou catálogos adicionais que o agente pode consultar.
@@ -1579,11 +1551,7 @@ export function CamadaConhecimento({
 
       {/* ── Informações gerais do negócio ───────────────────── */}
       <div style={{ marginTop: 32, marginBottom: 8 }}>
-        <div className="o-section-hdr" style={{ marginBottom: 12 }}>
-          <span className="font-mono-orion" style={{ fontSize: 9, letterSpacing: '2.5px', textTransform: 'uppercase', color: 'var(--o-sub)' }}>
-            Informações gerais do negócio
-          </span>
-        </div>
+        <SectionHeader title="Informações gerais do negócio" style={{ marginBottom: 12 }} />
         <BusinessInfo />
       </div>
 

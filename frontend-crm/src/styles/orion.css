@@ -243,6 +243,68 @@
 .o-edit-card:hover .o-edit-arrow { color: var(--o-active); }
 .o-edit-arrow { position: absolute; top: 16px; right: 16px; color: var(--o-dim); transition: color 0.15s; font-size: 11px; }
 
+/* Rótulo de campo dentro de um card (o-edit-card). */
+.o-card-label {
+  font-size: 8px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--o-dim);
+  margin-bottom: 6px;
+  display: flex;
+  align-items: center;
+}
+
+/* Cabeçalho de um painel de camada. */
+.o-panel-eyebrow {
+  font-size: 9px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--o-purple);
+  margin-bottom: 8px;
+}
+.o-panel-title {
+  font-size: 28px;
+  font-weight: 400;
+  color: var(--o-text);
+  margin-bottom: 6px;
+}
+
+/* Rótulo de um grupo de campos (o-section-hdr). */
+.o-eyebrow {
+  font-size: 9px;
+  letter-spacing: 2.5px;
+  text-transform: uppercase;
+  color: var(--o-sub);
+}
+
+/* ── Cards e interruptores operáveis por teclado ──
+   Estes controlos são <button> para receberem foco; aqui repõe-se o que o
+   browser muda num botão e dá-se-lhes um foco visível. */
+button.o-edit-card,
+button.o-opt-card,
+button.o-toggle { font: inherit; color: inherit; }
+button.o-edit-card,
+button.o-opt-card { width: 100%; text-align: left; }
+/* Um <button> centra na vertical o que tem dentro; um <div> alinha em cima. Sem
+   isto, o texto de um card mais baixo do que a linha da grelha desce para o
+   meio. Com uma caixa só, esticada, o conteúdo volta a assentar em cima. */
+button.o-edit-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+}
+.o-edit-card-body { width: 100%; }
+button.o-toggle   { padding: 0; appearance: none; -webkit-appearance: none; }
+button.o-focusable { font: inherit; color: inherit; text-align: left; appearance: none; -webkit-appearance: none; }
+.o-edit-card:focus-visible,
+.o-opt-card:focus-visible,
+.o-toggle:focus-visible,
+.o-focusable:focus-visible {
+  outline: 2px solid var(--o-active);
+  outline-offset: 2px;
+}
+
 /* ══ ALERTS ═════════════════════════════════════════════════════ */
 .o-alert {
   display: flex;

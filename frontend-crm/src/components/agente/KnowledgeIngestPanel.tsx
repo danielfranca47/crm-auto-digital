@@ -411,7 +411,7 @@ export function KnowledgeIngestPanel({
 
         {uncovered.length > 0 && (
           <div style={{ marginBottom: 16 }}>
-            <div className="font-mono-orion" style={{ fontSize: 8, letterSpacing: 2, textTransform: 'uppercase', color: 'var(--o-dim)', marginBottom: 6 }}>
+            <div className="font-mono-orion o-card-label">
               Ficaram pendentes ({uncovered.length})
             </div>
             <div style={{ fontSize: 12, color: 'var(--o-sub)', lineHeight: 1.7 }}>

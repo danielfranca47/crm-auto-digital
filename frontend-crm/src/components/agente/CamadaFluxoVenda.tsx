@@ -17,6 +17,7 @@ import {
   SALES_FLOW_PHASE_COLORS,
 } from '@/types/agente';
 import { buildVariableList } from '@/types/variables';
+import { ToggleRow, OptCard, TagField } from './ui';
 import { VariableTextarea } from './VariableTextarea';
 
 interface Props {
@@ -27,14 +28,14 @@ interface Props {
 // ─── Constants ────────────────────────────────────────────────
 
 const BLOCK_META: Record<SalesFlowBlockTypeId, { icon: string; color: string; desc: string }> = {
-  kw_trigger:       { icon: '💬', color: '#fbbf24', desc: 'Dispara ao detetar palavra-chave do lead' },
+  kw_trigger:       { icon: '💬', color: '#fbbf24', desc: 'Dispara ao detectar palavra-chave do lead' },
   phase_trigger:    { icon: '🚀', color: '#fbbf24', desc: 'Dispara automaticamente ao entrar na fase' },
   no_reply_trigger: { icon: '🔕', color: '#fbbf24', desc: 'Dispara se o lead não responder em X tempo' },
-  intent_trigger:   { icon: '🧠', color: '#fbbf24', desc: 'Dispara quando a IA deteta uma intenção' },
+  intent_trigger:   { icon: '🧠', color: '#fbbf24', desc: 'Dispara quando a IA detecta uma intenção' },
   block_trigger:    { icon: '🔗', color: '#fbbf24', desc: 'Dispara automaticamente depois que outro bloco já disparou — sem precisar de palavra-chave ou intenção' },
   orientacao:       { icon: '🧭', color: '#6ee7b7', desc: 'Instrução injetada no contexto do agente' },
   mensagem:         { icon: '✉️', color: '#38bdf8', desc: 'Mensagem de texto fixo enviada ao lead' },
-  midia:            { icon: '🎵', color: '#a78bfa', desc: 'Envio real de ficheiro (áudio/imagem/doc)' },
+  midia:            { icon: '🎵', color: '#a78bfa', desc: 'Envio real de arquivo (áudio/imagem/doc)' },
   avancar_fase:     { icon: '➡️', color: '#34d399', desc: 'Move o lead para outra fase automaticamente' },
   webhook:          { icon: '🌐', color: '#f472b6', desc: 'Chamada HTTP a sistema externo' },
   condicao:         { icon: '🔀', color: '#fb923c', desc: 'Divide o fluxo em caminhos nomeados avaliados pela IA' },
@@ -57,6 +58,9 @@ const BLOCK_TYPE_LABELS: Record<SalesFlowBlockTypeId, string> = {
 };
 
 const PHASE_COLORS = SALES_FLOW_PHASE_COLORS;
+
+const WAIT_UNIT_LABELS: Record<string, string> = { minutes: 'minutos', hours: 'horas', days: 'dias' };
+const WAIT_UNIT_MAX: Record<string, number> = { minutes: 1440, hours: 720, days: 60 };
 
 const PHASE_LABEL_SHORT: Record<SalesFlowPhaseId, string> = {
   p0: 'Fase 0', p1: 'Fase 1', p2: 'Fase 2',
@@ -113,7 +117,7 @@ function blockSummary(block: SalesFlowBlock): string {
   switch (block.typeId) {
     case 'kw_trigger':       return block.label || (kws.length ? `"${kws.slice(0, 3).join('", "')}"` : '—');
     case 'phase_trigger':    return 'Auto ao entrar';
-    case 'no_reply_trigger': return block.wait_value ? `Sem resposta: ${block.wait_value} ${block.wait_unit || 'horas'}` : '—';
+    case 'no_reply_trigger': return block.wait_value ? `Sem resposta: ${block.wait_value} ${WAIT_UNIT_LABELS[block.wait_unit || 'hours']}` : '—';
     case 'intent_trigger':   return block.label || (block.intent || '').slice(0, 55) || '—';
     case 'block_trigger':    return block.label || 'Depende de bloco anterior';
     case 'orientacao':       return (block.content || '').slice(0, 60) || '—';
@@ -125,7 +129,7 @@ function blockSummary(block: SalesFlowBlock): string {
       ? `${block.label || 'Sem nome'} (${block.branches.length} caminhos)`
       : (block.condition ? 'Bloco desatualizado — reconfigure' : '—');
     case 'espera':           return block.wait_value
-      ? `${block.wait_value} ${block.wait_unit || 'horas'}${block.allow_llm_during_wait === false ? ' · pausa total' : ''}`
+      ? `${block.wait_value} ${WAIT_UNIT_LABELS[block.wait_unit || 'hours']}${block.allow_llm_during_wait === false ? ' · pausa total' : ''}`
       : '—';
     default:                 return '';
   }
@@ -155,22 +159,19 @@ function renderSequentialOrderControl(
   return (
     <div className="o-field">
       <label className="o-field-label">Ordem</label>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-        <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: 12.5 }}>
-          <input type="radio" name={`order-${block.id}`} checked={respectsOrder}
-            onChange={() => set('sequential', true)} style={{ cursor: 'pointer' }} />
-          Respeitar ordem cronológica
-        </label>
-        <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: 12.5 }}>
-          <input type="radio" name={`order-${block.id}`} checked={!respectsOrder}
-            onChange={() => set('sequential', false)} style={{ cursor: 'pointer' }} />
-          Pode ser acionado a qualquer momento
-        </label>
-      </div>
-      <div style={{ fontSize: 11, color: 'var(--o-sub)', marginTop: 4 }}>
-        Independente de "Disparar apenas uma vez por lead" abaixo — controla só se este
-        gatilho espera a vez dele na sequência da fase (trava os seguintes até disparar).
-      </div>
+      <div className="o-field-hint">É independente de "Disparar apenas uma vez por lead".</div>
+      <OptCard
+        selected={respectsOrder}
+        onClick={() => set('sequential', true)}
+        label="Respeitar ordem cronológica"
+        desc="Espera a vez dele na sequência da fase e trava os gatilhos seguintes até disparar."
+      />
+      <OptCard
+        selected={!respectsOrder}
+        onClick={() => set('sequential', false)}
+        label="A qualquer momento"
+        desc="Dispara assim que a condição acontecer, em qualquer ponto da fase."
+      />
     </div>
   );
 }
@@ -240,7 +241,7 @@ function BlockForm({ block, setBlock, knowledgeItems, customVars, phaseBlocks }:
       const result = await api.crm.uploadFluxoMedia(file);
       setBlock({ ...block, media_item_id: undefined, media_url: result.media_url, media_type: result.media_type as SalesFlowBlock['media_type'] });
     } catch {
-      setMediaUploadError('Erro ao carregar ficheiro. Tente novamente.');
+      setMediaUploadError('Erro ao enviar o arquivo. Tente novamente.');
     } finally {
       setMediaUploading(false);
     }
@@ -261,33 +262,35 @@ function BlockForm({ block, setBlock, knowledgeItems, customVars, phaseBlocks }:
       return (
         <>
           <div className="o-field">
-            <label className="o-field-label">Palavras-chave (separadas por vírgula) *</label>
-            <input className="o-input" placeholder="Ex: preço, valor, quanto custa"
-              value={block.keywords || ''} onChange={e => set('keywords', e.target.value)} />
+            <label className="o-field-label">Palavras-chave *</label>
+            <div className="o-field-hint">Escreva uma e pressione Enter. Ex: preço, valor, quanto custa.</div>
+            <TagField
+              value={(block.keywords || '').split(',').map(k => k.trim()).filter(Boolean)}
+              onChange={list => set('keywords', list.join(', '))}
+              placeholder="Adicionar palavra-chave…"
+            />
           </div>
           <div className="o-field">
             <label className="o-field-label">Tipo de correspondência</label>
-            <select className="o-input" value={block.match || 'contains'} onChange={e => set('match', e.target.value)}>
+            <select className="o-select" value={block.match || 'contains'} onChange={e => set('match', e.target.value)}>
               <option value="contains">Contém</option>
               <option value="exact">Exato</option>
               <option value="starts_with">Começa com</option>
             </select>
           </div>
           {renderSequentialOrderControl(block, set)}
-          <div className="o-field" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <input type="checkbox" id="kw-fire-once" checked={!!block.fire_once}
-              onChange={e => set('fire_once', e.target.checked)} style={{ cursor: 'pointer' }} />
-            <label htmlFor="kw-fire-once" style={{ cursor: 'pointer', fontSize: 12.5 }}>
-              Disparar apenas uma vez por lead
-            </label>
-          </div>
-          <div className="o-field" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <input type="checkbox" id="kw-suppress-llm" checked={!!block.suppress_llm_response}
-              onChange={e => set('suppress_llm_response', e.target.checked)} style={{ cursor: 'pointer' }} />
-            <label htmlFor="kw-suppress-llm" style={{ cursor: 'pointer', fontSize: 12.5 }}>
-              Não chamar a LLM — enviar apenas as ações automáticas deste gatilho
-            </label>
-          </div>
+          <ToggleRow
+            label="Disparar apenas uma vez por lead"
+            desc="Depois de disparar, este gatilho não volta a disparar para o mesmo lead."
+            value={!!block.fire_once}
+            onChange={v => set('fire_once', v)}
+          />
+          <ToggleRow
+            label="Não chamar a LLM"
+            desc="Envia só as ações automáticas deste gatilho, sem resposta gerada pela IA."
+            value={!!block.suppress_llm_response}
+            onChange={v => set('suppress_llm_response', v)}
+          />
           <div className="o-field">
             <label className="o-field-label">Nome do gatilho (opcional)</label>
             <input className="o-input" placeholder="Ex: Aceitou ver tabela"
@@ -295,7 +298,7 @@ function BlockForm({ block, setBlock, knowledgeItems, customVars, phaseBlocks }:
           </div>
           <div className="o-field">
             <label className="o-field-label">Depende de (opcional)</label>
-            <select className="o-input" value={block.requires_block_id || ''}
+            <select className="o-select" value={block.requires_block_id || ''}
               onChange={e => set('requires_block_id', e.target.value)}>
               <option value="">— Nenhum —</option>
               {dependencyOptions(block, phaseBlocks).map(b => (
@@ -315,13 +318,12 @@ function BlockForm({ block, setBlock, knowledgeItems, customVars, phaseBlocks }:
           <div style={{ fontSize: 12.5, color: 'var(--o-sub)', padding: '8px 0', lineHeight: 1.6 }}>
             Este gatilho dispara automaticamente quando o lead entra nesta fase. Não requer configuração adicional.
           </div>
-          <div className="o-field" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <input type="checkbox" id="phase-suppress-llm" checked={!!block.suppress_llm_response}
-              onChange={e => set('suppress_llm_response', e.target.checked)} style={{ cursor: 'pointer' }} />
-            <label htmlFor="phase-suppress-llm" style={{ cursor: 'pointer', fontSize: 12.5 }}>
-              Não chamar a LLM — enviar apenas as ações automáticas deste gatilho
-            </label>
-          </div>
+          <ToggleRow
+            label="Não chamar a LLM"
+            desc="Envia só as ações automáticas deste gatilho, sem resposta gerada pela IA."
+            value={!!block.suppress_llm_response}
+            onChange={v => set('suppress_llm_response', v)}
+          />
         </>
       );
 
@@ -331,9 +333,9 @@ function BlockForm({ block, setBlock, knowledgeItems, customVars, phaseBlocks }:
           <div className="o-field">
             <label className="o-field-label">Aguardar *</label>
             <div style={{ display: 'flex', gap: 8 }}>
-              <input className="o-input" type="number" min="1" placeholder="24" style={{ flex: 1 }}
+              <input className="o-input" type="number" min="1" max={WAIT_UNIT_MAX[block.wait_unit || 'hours']} placeholder="24" style={{ flex: 1 }}
                 value={block.wait_value || ''} onChange={e => set('wait_value', e.target.value)} />
-              <select className="o-input" style={{ flex: 1 }} value={block.wait_unit || 'hours'} onChange={e => set('wait_unit', e.target.value)}>
+              <select className="o-select" style={{ flex: 1 }} value={block.wait_unit || 'hours'} onChange={e => set('wait_unit', e.target.value)}>
                 <option value="minutes">minutos</option>
                 <option value="hours">horas</option>
                 <option value="days">dias</option>
@@ -352,30 +354,28 @@ function BlockForm({ block, setBlock, knowledgeItems, customVars, phaseBlocks }:
       return (
         <>
           <div className="o-field">
-            <label className="o-field-label">Intenção a detetar *</label>
+            <label className="o-field-label">Intenção a detectar *</label>
             <input className="o-input" placeholder="Ex: pedir preço, demonstrar hesitação"
               value={block.intent || ''} onChange={e => set('intent', e.target.value)} />
           </div>
           <div className="o-field">
             <label className="o-field-label">Instrução ao agente (opcional)</label>
-            <textarea className="o-input" rows={3} placeholder="Ex: Se o lead hesitar, usar argumento de ROI"
-              value={block.note || ''} onChange={e => set('note', e.target.value)} style={{ resize: 'vertical' }} />
+            <textarea className="o-textarea" rows={3} placeholder="Ex: Se o lead hesitar, usar argumento de ROI"
+              value={block.note || ''} onChange={e => set('note', e.target.value)} />
           </div>
           {renderSequentialOrderControl(block, set)}
-          <div className="o-field" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <input type="checkbox" id="intent-fire-once" checked={!!block.fire_once}
-              onChange={e => set('fire_once', e.target.checked)} style={{ cursor: 'pointer' }} />
-            <label htmlFor="intent-fire-once" style={{ cursor: 'pointer', fontSize: 12.5 }}>
-              Disparar apenas uma vez por lead
-            </label>
-          </div>
-          <div className="o-field" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <input type="checkbox" id="intent-suppress-llm" checked={!!block.suppress_llm_response}
-              onChange={e => set('suppress_llm_response', e.target.checked)} style={{ cursor: 'pointer' }} />
-            <label htmlFor="intent-suppress-llm" style={{ cursor: 'pointer', fontSize: 12.5 }}>
-              Não chamar a LLM — enviar apenas as ações automáticas deste gatilho
-            </label>
-          </div>
+          <ToggleRow
+            label="Disparar apenas uma vez por lead"
+            desc="Depois de disparar, este gatilho não volta a disparar para o mesmo lead."
+            value={!!block.fire_once}
+            onChange={v => set('fire_once', v)}
+          />
+          <ToggleRow
+            label="Não chamar a LLM"
+            desc="Envia só as ações automáticas deste gatilho, sem resposta gerada pela IA."
+            value={!!block.suppress_llm_response}
+            onChange={v => set('suppress_llm_response', v)}
+          />
           <div className="o-field">
             <label className="o-field-label">Nome do gatilho (opcional)</label>
             <input className="o-input" placeholder="Ex: Aceitou ver tabela"
@@ -383,7 +383,7 @@ function BlockForm({ block, setBlock, knowledgeItems, customVars, phaseBlocks }:
           </div>
           <div className="o-field">
             <label className="o-field-label">Depende de (opcional)</label>
-            <select className="o-input" value={block.requires_block_id || ''}
+            <select className="o-select" value={block.requires_block_id || ''}
               onChange={e => set('requires_block_id', e.target.value)}>
               <option value="">— Nenhum —</option>
               {dependencyOptions(block, phaseBlocks).map(b => (
@@ -402,7 +402,7 @@ function BlockForm({ block, setBlock, knowledgeItems, customVars, phaseBlocks }:
         <>
           <div className="o-field">
             <label className="o-field-label">Depende de</label>
-            <select className="o-input" value={block.requires_block_id || ''}
+            <select className="o-select" value={block.requires_block_id || ''}
               onChange={e => set('requires_block_id', e.target.value)}>
               <option value="">— Nenhum —</option>
               {dependencyOptions(block, phaseBlocks).map(b => (
@@ -435,22 +435,18 @@ function BlockForm({ block, setBlock, knowledgeItems, customVars, phaseBlocks }:
           </div>
           <div className="o-field">
             <label className="o-field-label">Prioridade</label>
-            <select className="o-input" value={block.priority || 'normal'} onChange={e => set('priority', e.target.value)}>
+            <select className="o-select" value={block.priority || 'normal'} onChange={e => set('priority', e.target.value)}>
               <option value="normal">Normal</option>
               <option value="high">Alta</option>
               <option value="critical">Crítica</option>
             </select>
           </div>
-          <div className="o-field" style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
-            <input type="checkbox" id="orient-strict" checked={!!block.strict}
-              onChange={e => set('strict', e.target.checked)} style={{ cursor: 'pointer', marginTop: 3 }} />
-            <label htmlFor="orient-strict" style={{ cursor: 'pointer', fontSize: 12.5 }}>
-              Seguir à risca
-              <div className="o-field-hint" style={{ marginTop: 2 }}>
-                Na resposta em que esta orientação entra, o agente usa só o que está escrito aqui, sem cumprimentos nem informações a mais, e com a criatividade no mínimo.
-              </div>
-            </label>
-          </div>
+          <ToggleRow
+            label="Seguir à risca"
+            desc="Na resposta em que esta orientação entra, o agente usa só o que está escrito aqui, sem cumprimentos nem informações a mais, e com a criatividade no mínimo."
+            value={!!block.strict}
+            onChange={v => set('strict', v)}
+          />
         </>
       );
 
@@ -469,7 +465,7 @@ function BlockForm({ block, setBlock, knowledgeItems, customVars, phaseBlocks }:
           </div>
           <div className="o-field">
             <label className="o-field-label">Canal</label>
-            <select className="o-input" value={block.channel || 'whatsapp'} onChange={e => set('channel', e.target.value)}>
+            <select className="o-select" value={block.channel || 'whatsapp'} onChange={e => set('channel', e.target.value)}>
               <option value="whatsapp">WhatsApp</option>
               <option value="all">Todos</option>
             </select>
@@ -481,13 +477,13 @@ function BlockForm({ block, setBlock, knowledgeItems, customVars, phaseBlocks }:
       const hasDirectUpload = block.media_url && !block.media_item_id;
       return (
         <>
-          {/* ── Upload directo ───────────────────────────────── */}
+          {/* ── Upload direto ───────────────────────────────── */}
           <div className="o-field">
-            <label className="o-field-label">Upload de ficheiro</label>
+            <label className="o-field-label">Enviar arquivo</label>
             <div className="o-field-hint">Imagem, vídeo, áudio (mp3/ogg) ou PDF.</div>
 
             {mediaUploading && (
-              <div style={{ fontSize: 12, color: 'var(--o-sub)', padding: '6px 0' }}>A carregar...</div>
+              <div style={{ fontSize: 12, color: 'var(--o-sub)', padding: '6px 0' }}>A enviar...</div>
             )}
 
             {hasDirectUpload && !mediaUploading && (
@@ -503,7 +499,7 @@ function BlockForm({ block, setBlock, knowledgeItems, customVars, phaseBlocks }:
                 <button
                   onClick={() => setBlock({ ...block, media_url: undefined, media_type: undefined })}
                   style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--o-sub)', fontSize: 14 }}
-                  title="Remover ficheiro">✕</button>
+                  title="Remover arquivo">✕</button>
               </div>
             )}
 
@@ -514,7 +510,7 @@ function BlockForm({ block, setBlock, knowledgeItems, customVars, phaseBlocks }:
                 border: '1.5px dashed var(--o-b1)', color: 'var(--o-sub)',
                 transition: 'all .15s',
               }}>
-                📎 Escolher ficheiro
+                📎 Escolher arquivo
                 <input type="file" hidden
                   accept=".jpg,.jpeg,.png,.webp,.gif,.mp4,.pdf,.mp3,.ogg,.opus"
                   onChange={handleMediaUpload} />
@@ -526,15 +522,15 @@ function BlockForm({ block, setBlock, knowledgeItems, customVars, phaseBlocks }:
             )}
           </div>
 
-          {/* ── Ou seleccionar da base de conhecimento ───────── */}
+          {/* ── Ou selecionar da base de conhecimento ───────── */}
           {!hasDirectUpload && (
             <div className="o-field">
               <div style={{ fontSize: 11, color: 'var(--o-sub)', textAlign: 'center', margin: '2px 0 6px' }}>
-                — ou seleccione da base de conhecimento —
+                — ou selecione da base de conhecimento —
               </div>
               {allMedia.length === 0 ? (
                 <div style={{ fontSize: 12, color: 'var(--o-sub)', padding: '4px 0' }}>
-                  Nenhum ficheiro na base de conhecimento.
+                  Nenhum arquivo na base de conhecimento.
                 </div>
               ) : (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 200, overflowY: 'auto' }}>
@@ -582,7 +578,7 @@ function BlockForm({ block, setBlock, knowledgeItems, customVars, phaseBlocks }:
         <>
           <div className="o-field">
             <label className="o-field-label">Fase de destino *</label>
-            <select className="o-input" value={block.target_phase || ''} onChange={e => set('target_phase', e.target.value as SalesFlowPhaseId)}>
+            <select className="o-select" value={block.target_phase || ''} onChange={e => set('target_phase', e.target.value as SalesFlowPhaseId)}>
               <option value="">— Selecione —</option>
               {phaseOptions.map(id => <option key={id} value={id}>{SALES_FLOW_PHASE_ID_LABELS[id]}</option>)}
             </select>
@@ -600,12 +596,12 @@ function BlockForm({ block, setBlock, knowledgeItems, customVars, phaseBlocks }:
         <>
           <div className="o-field">
             <label className="o-field-label">URL do endpoint *</label>
-            <input className="o-input" placeholder="https://..."
+            <input className="o-input" type="url" placeholder="https://..."
               value={block.url || ''} onChange={e => set('url', e.target.value)} />
           </div>
           <div className="o-field">
             <label className="o-field-label">Método</label>
-            <select className="o-input" value={block.method || 'POST'} onChange={e => set('method', e.target.value)}>
+            <select className="o-select" value={block.method || 'POST'} onChange={e => set('method', e.target.value)}>
               <option value="POST">POST</option>
               <option value="GET">GET</option>
               <option value="PUT">PUT</option>
@@ -613,8 +609,8 @@ function BlockForm({ block, setBlock, knowledgeItems, customVars, phaseBlocks }:
           </div>
           <div className="o-field">
             <label className="o-field-label">O que enviar / contexto</label>
-            <textarea className="o-input" rows={3} placeholder="Ex: Enviar dados do lead ao agendar"
-              value={block.note || ''} onChange={e => set('note', e.target.value)} style={{ resize: 'vertical' }} />
+            <textarea className="o-textarea" rows={3} placeholder="Ex: Enviar dados do lead ao agendar"
+              value={block.note || ''} onChange={e => set('note', e.target.value)} />
           </div>
         </>
       );
@@ -679,10 +675,9 @@ function BlockForm({ block, setBlock, knowledgeItems, customVars, phaseBlocks }:
                       </button>
                     )}
                   </div>
-                  <textarea className="o-input" rows={2}
+                  <textarea className="o-textarea" rows={2} style={{ minHeight: 56 }}
                     placeholder="Ex: lead perguntou o preço ou pediu para ver a tabela"
-                    value={br.criteria} onChange={e => updateBranch(br.id, { criteria: e.target.value })}
-                    style={{ resize: 'vertical' }} />
+                    value={br.criteria} onChange={e => updateBranch(br.id, { criteria: e.target.value })} />
                 </div>
               ))}
             </div>
@@ -694,13 +689,12 @@ function BlockForm({ block, setBlock, knowledgeItems, customVars, phaseBlocks }:
               + Adicionar caminho
             </button>
           </div>
-          <div className="o-field" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <input type="checkbox" id="cond-sticky" checked={block.sticky !== false}
-              onChange={e => set('sticky', e.target.checked)} style={{ cursor: 'pointer' }} />
-            <label htmlFor="cond-sticky" style={{ cursor: 'pointer', fontSize: 12.5 }}>
-              Fixar caminho após a primeira escolha (não reavaliar em turnos seguintes)
-            </label>
-          </div>
+          <ToggleRow
+            label="Fixar caminho após a primeira escolha"
+            desc="Nos turnos seguintes o caminho não é reavaliado — o lead continua pelo que foi escolhido."
+            value={block.sticky !== false}
+            onChange={v => set('sticky', v)}
+          />
         </>
       );
     }
@@ -711,9 +705,9 @@ function BlockForm({ block, setBlock, knowledgeItems, customVars, phaseBlocks }:
           <div className="o-field">
             <label className="o-field-label">Aguardar *</label>
             <div style={{ display: 'flex', gap: 8 }}>
-              <input className="o-input" type="number" min="1" placeholder="24" style={{ flex: 1 }}
+              <input className="o-input" type="number" min="1" max={WAIT_UNIT_MAX[block.wait_unit || 'hours']} placeholder="24" style={{ flex: 1 }}
                 value={block.wait_value || ''} onChange={e => set('wait_value', e.target.value)} />
-              <select className="o-input" style={{ flex: 1 }} value={block.wait_unit || 'hours'} onChange={e => set('wait_unit', e.target.value)}>
+              <select className="o-select" style={{ flex: 1 }} value={block.wait_unit || 'hours'} onChange={e => set('wait_unit', e.target.value)}>
                 <option value="minutes">minutos</option>
                 <option value="hours">horas</option>
                 <option value="days">dias</option>
@@ -725,13 +719,12 @@ function BlockForm({ block, setBlock, knowledgeItems, customVars, phaseBlocks }:
             <input className="o-input" placeholder="Ex: Aguardar resposta antes de follow up"
               value={block.note || ''} onChange={e => set('note', e.target.value)} />
           </div>
-          <div className="o-field" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <input type="checkbox" id="espera-allow-llm" checked={block.allow_llm_during_wait !== false}
-              onChange={e => set('allow_llm_during_wait', e.target.checked)} style={{ cursor: 'pointer' }} />
-            <label htmlFor="espera-allow-llm" style={{ cursor: 'pointer', fontSize: 12.5 }}>
-              Responder dúvidas durante a espera (desmarcado = pausa total, o bot não responde nada enquanto o tempo estiver correndo)
-            </label>
-          </div>
+          <ToggleRow
+            label="Responder dúvidas durante a espera"
+            desc="Desligado, a pausa é total: o bot não responde nada enquanto o tempo corre."
+            value={block.allow_llm_during_wait !== false}
+            onChange={v => set('allow_llm_during_wait', v)}
+          />
         </>
       );
 
@@ -747,7 +740,7 @@ function BlockModal({ phaseId, initial, knowledgeItems, onSave, onClose, groupMo
   knowledgeItems: KnowledgeItem[];
   onSave: (b: SalesFlowBlock) => void;
   onClose: () => void;
-  groupMode?: boolean;  // quando true: adicionar acção/lógica a gatilho existente (sem tab de Gatilho)
+  groupMode?: boolean;  // quando true: adicionar ação/lógica a gatilho existente (sem tab de Gatilho)
   excludeTypes?: SalesFlowBlockTypeId[];  // typeIds a esconder do grid (ex.: condicao dentro de um caminho — sem ramificação aninhada nesta versão)
   customVars: Record<string, string>;
   phaseBlocks: SalesFlowBlock[];
@@ -1494,7 +1487,7 @@ function PhaseSection({ phase, onAddBlock, onEditBlock, onRemoveBlock, onAddToGr
                             ? <BranchGroupRow key={b.id} node={b} />
                             : <BlockRow key={b.id} block={b} />
                         ))}
-                        {/* Botão + para adicionar acção/lógica directamente ao gatilho */}
+                        {/* Botão + para adicionar ação/lógica diretamente ao gatilho */}
                         {group.trigger && onAddToGroup && (
                           <button
                             onClick={() => {
@@ -1780,8 +1773,14 @@ export function CamadaFluxoVenda({ config, onUpdate }: Props) {
             {sf.enabled ? 'Avaliando blocos em cada turno' : 'Desabilitado — nenhum bloco será avaliado'}
           </div>
         </div>
-        <div className={`o-toggle ${sf.enabled ? 'on' : ''}`}
-          onClick={() => onUpdate({ sales_flow: { ...sf, enabled: !sf.enabled } })} />
+        <button
+          type="button"
+          role="switch"
+          aria-checked={!!sf.enabled}
+          aria-label="Fluxo de venda"
+          className={`o-toggle ${sf.enabled ? 'on' : ''}`}
+          onClick={() => onUpdate({ sales_flow: { ...sf, enabled: !sf.enabled } })}
+        />
       </div>
 
       {/* Fases p0, p1, p2 — sempre visíveis */}
