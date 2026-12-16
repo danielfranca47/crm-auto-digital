@@ -446,12 +446,15 @@ export default function AiProfile() {
     <TooltipProvider>
       {/* Topbar */}
       <header className="o-topbar">
-        <div className="font-data-orion" style={{ fontSize: 'var(--o-fs-xs)', fontWeight: 600, letterSpacing: 1.5, textTransform: 'uppercase', color: 'var(--o-sub)', paddingRight: 24, borderRight: '1px solid var(--o-b1)', marginRight: 20, whiteSpace: 'nowrap' }}>
+        {/* Caixa de frase, sem entreletra: as maiusculas espacejadas a 12px liam-se
+            mais devagar e nao acrescentavam informacao nenhuma. */}
+        <div className="font-data-orion" style={{ fontSize: 'var(--o-fs-sm)', fontWeight: 500, color: 'var(--o-sub)', paddingRight: 24, borderRight: '1px solid var(--o-b1)', marginRight: 20, whiteSpace: 'nowrap' }}>
           Orion CRM
         </div>
-        <div className="font-data-orion" style={{ fontSize: 'var(--o-fs-xs)', color: 'var(--o-dim)', display: 'flex', alignItems: 'center', gap: 8 }}>
+        <div className="font-data-orion" style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-sub)', display: 'flex', alignItems: 'center', gap: 8 }}>
           <span>Identidade do Agente</span>
-          <span>›</span>
+          {/* Glifo decorativo: nao carrega informacao, dai --o-faint. */}
+          <span aria-hidden="true" style={{ color: 'var(--o-faint)' }}>›</span>
           <span style={{ color: 'var(--o-text)' }}>{config.name || '—'}</span>
         </div>
         <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 12 }}>
@@ -461,7 +464,7 @@ export default function AiProfile() {
             onClick={toggleTheme}
             title={theme === 'dark' ? 'Mudar para tema claro' : 'Mudar para tema escuro'}
           >
-            {theme === 'dark' ? <Sun size={12} /> : <Moon size={12} />}
+            {theme === 'dark' ? <Sun size={14} /> : <Moon size={14} />}
           </button>
           <button className="o-btn" onClick={() => setShowExportImport(true)}>↕ Exportar / Importar</button>
           <Link to="/agentes-info" className="o-btn">? Entenda os tipos de agentes</Link>

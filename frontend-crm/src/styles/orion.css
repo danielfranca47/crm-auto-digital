@@ -55,17 +55,30 @@
 
   /* ── Escala tipografica ──
      Piso rigido de 12px: nada abaixo disto, em lado nenhum. A pagina e uma
-     grelha de auditoria — o valor do campo domina, o rotulo recolhe. */
-  --o-fs-display: 26px;  /* titulo do painel, um por ecra */
-  --o-fs-xl:      19px;  /* reservado */
-  --o-fs-lg:      16px;  /* valor do card, titulo de seccao */
-  --o-fs-base:    14px;  /* corpo, descricoes, rotulo de interruptor */
-  --o-fs-sm:      13px;  /* linha secundaria */
-  --o-fs-xs:      12px;  /* PISO: selos, tags */
+     grelha de auditoria — o valor do campo domina, o rotulo recolhe.
+     O piso ficou so com o que e selo ou contagem: um rotulo que diz o que um
+     campo e, ou um botao que diz o que faz, sobe para --o-fs-sm. */
+  --o-fs-display: 28px;  /* titulo do painel, um por ecra */
+  --o-fs-xl:      18px;  /* valor grande de card ou de seccao */
+  --o-fs-lg:      16px;  /* titulo de seccao */
+  --o-fs-base:    15px;  /* corpo, descricoes, valores, rotulo de interruptor */
+  --o-fs-sm:      13px;  /* linha secundaria, rotulo de campo, botao */
+  --o-fs-xs:      12px;  /* PISO: selos, tags, contagens */
+  --o-fs-nav:     14px;  /* itens da subnav — a navegacao nao vive no piso */
+
+  /* ── Entrelinha ──
+     Sem isto nada tinha line-height declarada e tudo herdava o `normal` do
+     browser (~1.2 numa serifada): era essa a causa do cansaco a ler os
+     paineis, nao o tamanho da letra. */
+  --o-lh-tight: 1.2;   /* titulos */
+  --o-lh-snug:  1.4;   /* linhas curtas, rotulos */
+  --o-lh-body:  1.6;   /* corpo — uma serifada pede mais do que uma sem serifas */
+  --o-lh-long:  1.7;   /* textarea e blocos longos */
 
   /* Tipografia base */
   font-family: 'Literata', Georgia, serif;
-  font-size: 14px;
+  font-size: var(--o-fs-base);
+  line-height: var(--o-lh-body);
   background: var(--o-bg);
   color: var(--o-text);
   min-height: 100vh;
@@ -189,16 +202,19 @@
 }
 .o-subnav::-webkit-scrollbar { display: none; }
 
+/* A navegacao e o texto mais lido da pagina: nao usa o piso da escala nem o
+   terceiro nivel de cor, que existe para dados secundarios. */
 .o-subnav-item {
   display: flex;
   align-items: center;
-  gap: 7px;
-  padding: 12px 16px;
+  gap: 8px;
+  padding: 13px 16px;
   cursor: pointer;
   transition: color 0.15s;
   font-family: 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
-  font-size: var(--o-fs-xs);
-  color: var(--o-dim);
+  font-size: var(--o-fs-nav);
+  line-height: 1;
+  color: var(--o-sub);
   border-bottom: 2px solid transparent;
   white-space: nowrap;
   user-select: none;
@@ -207,7 +223,10 @@ a.o-subnav-item { text-decoration: none; }
 /* A barra tem overflow auto: com o anel de foco por fora (o padrão, +2px) só
    se veem os lados, o resto fica cortado. Por dentro aparece inteiro. */
 a.o-subnav-item:focus-visible { outline-offset: -2px; }
-.o-subnav-item:hover { color: var(--o-sub); }
+.o-subnav-item:hover { color: var(--o-text); }
+/* Sem mudanca de peso no item ativo: a barra tem nowrap e scroll horizontal, e
+   um 500 alargava o item o suficiente para empurrar os vizinhos a cada troca.
+   A cor, o sublinhado e (na fase 2) o traco mais grosso do icone bastam. */
 .o-subnav-item.o-active { color: var(--o-text); border-bottom-color: var(--o-active); }
 
 .o-subnav-sep { width: 1px; height: 20px; background: var(--o-b0); margin: 0 4px; flex-shrink: 0; }
@@ -219,9 +238,10 @@ a.o-subnav-item:focus-visible { outline-offset: -2px; }
 /* ══ BOTÕES ═════════════════════════════════════════════════════ */
 .o-btn {
   font-family: 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
-  font-size: var(--o-fs-xs);
+  font-size: var(--o-fs-sm);
+  line-height: 1;
   font-weight: 500;
-  padding: 8px 16px;
+  padding: 9px 16px;
   border-radius: 3px;
   border: 1px solid var(--o-b1);
   background: transparent;
@@ -281,10 +301,12 @@ a.o-subnav-item:focus-visible { outline-offset: -2px; }
    borda no hover, por isso a seta e so um reforco. Dai usar --o-faint. */
 .o-edit-arrow { position: absolute; top: 16px; right: 16px; color: var(--o-faint); transition: color 0.15s; font-size: var(--o-fs-base); }
 
-/* Rótulo de campo dentro de um card (o-edit-card). */
+/* Rótulo de campo dentro de um card (o-edit-card). Diz o que o campo e: e
+   informacao, nao um selo, por isso nao vive no piso da escala. */
 .o-card-label {
   font-family: 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
-  font-size: var(--o-fs-xs);
+  font-size: var(--o-fs-sm);
+  line-height: var(--o-lh-snug);
   color: var(--o-dim);
   margin-bottom: 6px;
   display: flex;
@@ -294,12 +316,14 @@ a.o-subnav-item:focus-visible { outline-offset: -2px; }
 /* Cabeçalho de um painel de camada. */
 .o-panel-eyebrow {
   font-family: 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
-  font-size: var(--o-fs-xs);
+  font-size: var(--o-fs-sm);
+  line-height: var(--o-lh-snug);
   color: var(--o-purple);
   margin-bottom: 8px;
 }
 .o-panel-title {
   font-size: var(--o-fs-display);
+  line-height: var(--o-lh-tight);
   font-weight: 400;
   color: var(--o-text);
   margin-bottom: 6px;
@@ -309,6 +333,7 @@ a.o-subnav-item:focus-visible { outline-offset: -2px; }
 .o-eyebrow {
   font-family: 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
   font-size: var(--o-fs-lg);
+  line-height: var(--o-lh-snug);
   font-weight: 500;
   color: var(--o-text);
 }
@@ -350,7 +375,7 @@ button.o-focusable { font: inherit; color: inherit; text-align: left; appearance
   border-radius: 4px;
   margin-bottom: 8px;
   font-size: var(--o-fs-base);
-  line-height: 1.55;
+  line-height: var(--o-lh-body);
 }
 .o-alert-danger { background: var(--o-hot-dim);  border: 1px solid var(--o-hot-b);  color: var(--o-hot); }
 .o-alert-warn   { background: var(--o-warn-dim); border: 1px solid var(--o-warn-b); color: var(--o-warn); }
@@ -360,8 +385,9 @@ button.o-focusable { font: inherit; color: inherit; text-align: left; appearance
 .o-badge {
   font-family: 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
   font-size: var(--o-fs-xs);
+  line-height: 1.35;
   font-weight: 500;
-  padding: 2px 7px;
+  padding: 3px 7px;
   border-radius: 2px;
   white-space: nowrap;
   display: inline-block;
@@ -378,11 +404,12 @@ button.o-focusable { font: inherit; color: inherit; text-align: left; appearance
   font-family: 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
   font-variant-numeric: tabular-nums;
   font-size: var(--o-fs-xs);
+  line-height: 1.35;
   font-weight: 500;
   background: var(--o-hot-dim);
   color: var(--o-hot);
   border: 1px solid var(--o-hot-b);
-  padding: 1px 5px;
+  padding: 2px 6px;
   border-radius: 2px;
 }
 
@@ -390,7 +417,8 @@ button.o-focusable { font: inherit; color: inherit; text-align: left; appearance
 .o-chip {
   font-family: 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
   font-size: var(--o-fs-xs);
-  padding: 3px 9px;
+  line-height: 1.35;
+  padding: 4px 9px;
   border-radius: 2px;
   border: 1px solid var(--o-b1);
   color: var(--o-sub);
@@ -400,8 +428,9 @@ button.o-focusable { font: inherit; color: inherit; text-align: left; appearance
 .o-status-pill {
   font-family: 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
   font-size: var(--o-fs-xs);
+  line-height: 1;
   font-weight: 500;
-  padding: 4px 10px;
+  padding: 5px 10px;
   border-radius: 2px;
   display: inline-flex;
   align-items: center;
@@ -481,7 +510,7 @@ button.o-focusable { font: inherit; color: inherit; text-align: left; appearance
   margin-bottom: 8px;
   display: block;
 }
-.o-field-hint { font-size: var(--o-fs-sm); color: var(--o-dim); margin-bottom: 8px; line-height: 1.5; }
+.o-field-hint { font-size: var(--o-fs-sm); color: var(--o-dim); margin-bottom: 8px; line-height: var(--o-lh-body); }
 .o-char-count { font-family: 'IBM Plex Sans', system-ui, -apple-system, sans-serif; font-variant-numeric: tabular-nums; font-size: var(--o-fs-xs); color: var(--o-dim); text-align: right; margin-top: 4px; }
 
 .o-input, .o-select, .o-textarea {
@@ -498,7 +527,7 @@ button.o-focusable { font: inherit; color: inherit; text-align: left; appearance
 }
 .o-input:focus, .o-select:focus, .o-textarea:focus { border-color: var(--o-active); }
 .o-input::placeholder, .o-textarea::placeholder { color: var(--o-dim); }
-.o-textarea { resize: vertical; min-height: 100px; line-height: 1.65; }
+.o-textarea { resize: vertical; min-height: 100px; line-height: var(--o-lh-long); }
 .o-select {
   appearance: none;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%238a8aa8' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
@@ -589,7 +618,7 @@ button.o-focusable { font: inherit; color: inherit; text-align: left; appearance
   font-size: var(--o-fs-base);
   color: var(--o-text);
   font-family: 'Literata', Georgia, serif;
-  line-height: 1.55;
+  line-height: var(--o-lh-body);
   resize: none;
   min-height: 36px;
 }
@@ -644,7 +673,8 @@ button.o-focusable { font: inherit; color: inherit; text-align: left; appearance
 .o-kw-tag {
   font-family: 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
   font-size: var(--o-fs-xs);
-  padding: 3px 8px 3px 10px;
+  line-height: 1.35;
+  padding: 4px 8px 4px 10px;
   border-radius: 3px;
   background: var(--o-hot-dim);
   color: var(--o-hot);
