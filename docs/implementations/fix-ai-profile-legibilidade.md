@@ -227,27 +227,62 @@ Topbar (botões `fontSize: 8` → 12px; breadcrumb sai de `--o-dim`), `SpyAgentC
 
 ### Fase 5 — camadas e painéis restantes
 
-`KnowledgeIngestPanel` (21), `CamadaIdentidade` (15), `AgentExportImportPanel` (15),
-`ServicePricingTables` (14), `ConexaoNumero` (14), `BusinessInfo` (14),
-`CustomVariablesManager` (12), `CamadaConhecimentoWizard` (11), `VariablePicker` (7),
-`CamadaPipeline` (7), `CamadaFollowup` (5), `VariableTextarea` (4),
-`CamadaOferta` (4), `FieldHelp` (2), `CamadaApresentacao` (2).
+`AgentExportImportPanel` (28), `KnowledgeIngestPanel` (24), `BusinessInfo` (21),
+`ConexaoNumero` (17), `CamadaConhecimentoWizard` (15), `ServicePricingTables` (15),
+`CamadaIdentidade` (15), `CustomVariablesManager` (12), `CamadaPipeline` (8),
+`VariablePicker` (7), `CamadaFollowup` (5), `CamadaOferta` (4),
+`VariableTextarea` (4), `CamadaApresentacao` (3).
+
+### O mapa de tamanhos das Fases 4 e 5
+
+Aplicado por script, preservando a hierarquia que o autor já tinha:
+
+```
+7  8  9  9.5  10  10.5   ->  --o-fs-xs    (12px)  rótulos, selos
+11  11.5                 ->  --o-fs-sm    (13px)  linha secundária
+12  12.5  13  13.5       ->  --o-fs-base  (14px)  corpo
+14 e acima               ->  inalterado
+```
+
+Antes, 11px e 12px faziam sozinhos o trabalho de rótulo, corpo e valor — daí
+não haver hierarquia. Agora são três níveis distintos, e os títulos de 15–20px
+que já existiam ficam como estão, no topo.
+
+---
+
+## Commits
+
+| Fase | Commit | O que foi implementado |
+|---|---|---|
+| 1 | `bec17e5f` | tokens, escala e ~25 classes em `orion.css`; fontes no `index.html` |
+| 2 | `ecdb34ff` | as 9 primitivas partilhadas de `ui/` + `FieldHelp` |
+| 3 | `638f26cc` | topbar, CTA, carregamento e as 6 grelhas de `AiProfile.tsx` |
+| 4 | `b1a7fe2a` | Qualificação, Conhecimento e Fluxo de Venda (271 alterações) |
+| 5 | `d4ce790b` | as 14 camadas e painéis restantes (210 alterações) |
+
+Total: **481 declarações de tamanho mapeadas** e 54 usos de classe renomeados.
 
 ---
 
 ## Checks de Validação
 
 ### Cenário A1 — Nenhum texto abaixo de 12px
-- [ ] `grep -rn 'fontSize: \(7\|8\|9\|10\|11\)\b' src/components/agente/ src/pages/AiProfile.tsx` devolve zero
-- [ ] `grep -n 'font-size: \([0-9]\|1[01]\)px' src/styles/orion.css` devolve zero
+- [x] `fontSize` inline abaixo de 12px em `src/components/agente/` + `AiProfile.tsx`: **0**
+- [x] `font-size` abaixo de 12px em `src/styles/orion.css`: **0**
+- **Validado em:** 16/12/2026 — contado por `grep`, era 399 antes
 
 ### Cenário A2 — Contraste AA em todos os pares de texto
-- [ ] Script de contraste relido contra os tokens finais: zero pares abaixo de 4.5
-- [ ] `--o-faint` não aparece em nenhuma regra de texto com significado
+- [x] Script lê os tokens do próprio `orion.css` e mede os 8 tokens de texto
+      contra `--o-bg`/`--o-s1`/`--o-s2`, mais o texto dos 4 selos sobre o seu
+      fundo translúcido composto: **zero pares abaixo de 4.5** (mínimo 4.56)
+- [x] `--o-faint` só aparece em `.o-edit-arrow` — nenhuma regra de texto
+- **Validado em:** 16/12/2026
 
 ### Cenário A3 — Build e tipos sem erro novo
-- [ ] `npx tsc --noEmit` sem erros
-- [ ] `npm run build` conclui
+- [x] `npx tsc --noEmit` — sem erros
+- [x] `npm run build` — conclui em 12s; os dois avisos (importação do
+      `admin-token` e tamanho do chunk) já existiam em `main`
+- **Validado em:** 16/12/2026
 
 ### Cenário P1 — Os 10 painéis legíveis nos dois temas (ecrã)
 - [ ] Capturar Resumo + ①–⑧ + Conexão, tema escuro e claro, em `main` e na branch
@@ -264,8 +299,35 @@ Topbar (botões `fontSize: 8` → 12px; breadcrumb sai de `--o-dim`), `SpyAgentC
 
 ---
 
+## Prompt de retomada
+
+Para validar noutra conversa, colar isto:
+
+```
+Na branch fix/ai-profile-legibilidade (worktree
+.claude/worktrees/fix/ai-profile-legibilidade) estão feitas as 5 fases de
+docs/implementations/fix-ai-profile-legibilidade.md: a página /ai-profile foi
+toda passada para uma escala tipográfica com piso de 12px e o contraste já
+passa AA. Faltam os checks P1, P2 e M1 — as capturas de ecrã dos 10 painéis
+nos dois temas, a grelha a refluir em janela estreita, e a leitura manual.
+Testei e <o que aconteceu>. Marca os checks ou abre nova fase conforme o
+resultado.
+```
+
+---
+
 ## Ajustes Possíveis Pós-Implementação
 
-- `--o-fs-xl` (19px) fica declarado mas sem uso — só ganha dono se aparecer um nível
-  intermédio de título.
+- **`TiposAgentes.tsx` e `DebugAiProfile.tsx` ficaram a meio.** Partilham o
+  `orion.css`, por isso já herdaram a escala nas classes, mas os tamanhos inline
+  delas continuam a 8–11px e ainda chamam `.font-mono-orion`. Ficaram de fora por
+  serem outras páginas, não camadas desta. A exposição às classes que mudei é
+  pequena e toda a favor: 3 `.o-btn` no Tipos de Agentes, 3 `.o-btn` + 6
+  `.o-field-label` no Debug — nenhuma classe de título, portanto sem risco de
+  desalinhar a estrutura. Quando forem passadas para a escala, apagar o alias
+  `.font-mono-orion` de `orion.css`.
+- `--o-fs-xl` (19px) fica declarado mas sem uso — só ganha dono se aparecer um
+  nível intermédio de título.
 - O `o-fade-in` dispara a cada troca de painel; se incomodar, encurtar de 0.25s.
+- A `.o-badge-cold` tem a borda `rgba(104,152,232,0.22)` escrita à mão em vez de
+  usar um token, por isso não acompanha o tema claro como as outras.
