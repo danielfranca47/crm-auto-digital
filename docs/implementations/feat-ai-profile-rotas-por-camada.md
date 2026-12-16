@@ -163,40 +163,107 @@ para quem só quer "ir à configuração".
 
 ---
 
+---
+
+## Fase 3 — Correção vinda do teste: anel de foco cortado (16/12/2026)
+
+### Problema identificado
+
+Ao validar o Cenário P6, o anel de foco do separador aparecia só como duas
+barras verticais, uma de cada lado — parecia um divisor, não um foco. A barra
+de separadores tem `overflow-x: auto`, o que torna o `overflow-y` também `auto`,
+e o anel partilhado da página (`outline-offset: 2px`, em `.o-focusable:focus-visible`)
+é desenhado 2px **por fora** do item: como o item ocupa a altura toda da barra,
+o topo e o fundo do anel ficavam cortados.
+
+### Correção
+
+| Arquivo | Mudança |
+|---|---|
+| `frontend-crm/src/styles/orion.css` | `a.o-subnav-item:focus-visible { outline-offset: -2px; }` — o anel passa a ser desenhado por dentro do item, onde nada o corta |
+
+Vale só para os separadores: os cards e interruptores das camadas não estão
+dentro de nenhuma caixa com `overflow`, e mantêm o anel por fora.
+
+### Commits Fase 3
+
+| # | Commit | O que foi implementado |
+|---|---|---|
+| 1 | `cc4e20a1` | anel de foco do subnav desenhado por dentro do item |
+
+### Relatório da Fase 3 (linguagem simples)
+
+**Antes:** quem navegasse com o teclado via apenas dois traços verticais a
+marcar o separador em que estava — fácil de confundir com uma linha de
+separação.
+**Agora:** o separador focado fica com um retângulo completo à volta, igual ao
+que já marca os cards das camadas.
+**Para validar:** Cenário P6, abaixo (já validado).
+
 ## Checks de Validação
 
+> Validados a 16/12/2026 com o browser automatizado (`puppeteer-core` + Chrome),
+> API simulada por interceção e um servidor Vite próprio na porta 5190 — o
+> servidor e o backend do utilizador não foram tocados. 21 de 21 verificações
+> passaram.
+
 ### Cenário P1 — Voltar percorre as abas em vez de sair
-- [ ] Entrar por `/ai-profile` e confirmar o endereço `/ai-profile/resumo`
-- [ ] Navegar Qualificação → Fluxo de Venda → Conexão
-- [ ] Carregar em voltar 3× e confirmar a sequência inversa, sem sair da página
+- [x] Entrar por `/ai-profile` e confirmar o endereço `/ai-profile/resumo`
+- [x] Navegar Qualificação → Fluxo de Venda → Conexão
+- [x] Carregar em voltar 3× e confirmar a sequência inversa, sem sair da página
+- **Validado em:** 16/12/2026 — os três cliques deram `/ai-profile/qualificacao`,
+  `/ai-profile/fluxo-de-venda` e `/ai-profile/conexao`; os três "voltar" deram
+  `fluxo-de-venda → qualificacao → resumo`, com a barra de separadores ainda em
+  ecrã (painel "Resumo do agente")
 
 ### Cenário P2 — Link direto e F5
-- [ ] Abrir `/ai-profile/follow-up` directamente: abre na Camada 8 com o separador marcado
-- [ ] F5 mantém-se na mesma secção
+- [x] Abrir `/ai-profile/follow-up` directamente: abre na Camada 8 com o separador marcado
+- [x] F5 mantém-se na mesma secção
+- **Validado em:** 16/12/2026 — painel "Follow-up", separador ativo "⑧ Follow-up";
+  depois do F5, mesmo endereço e mesmo painel
 
 ### Cenário P3 — Rascunho sobrevive à troca de aba
-- [ ] Em Identidade, mudar o nome do agente sem publicar
-- [ ] Ir ao Resumo e voltar a Identidade: valor editado e banner "Modo de edição" continuam lá
+- [x] Em Identidade, mudar o nome do agente sem publicar
+- [x] Ir ao Resumo e voltar a Identidade: valor editado e banner "Modo de edição" continuam lá
+- **Validado em:** 16/12/2026 — nome mudado para "Mariana Teste" na gaveta da
+  Camada 1; no Resumo e de volta à Identidade o valor novo e o banner de
+  rascunho continuavam presentes
 
 ### Cenário P4 — Secção que o modo do agente não tem
-- [ ] Conta de modo direto: `/ai-profile/apresentacao` → Resumo
-- [ ] Mesma conta: `/ai-profile/oferta` → fica na Oferta (o redirect esperou o carregamento)
+- [x] Conta de modo direto: `/ai-profile/apresentacao` → Resumo
+- [x] Mesma conta: `/ai-profile/oferta` → fica na Oferta (o redirect esperou o carregamento)
+- [x] Conta de agendamento: o inverso — `/oferta` → Resumo, `/apresentacao` fica
+- **Validado em:** 16/12/2026 — os quatro casos deram o esperado; a Oferta abriu
+  com o painel "Oferta e pagamento" e a Apresentação com "Apresentação e
+  agendamento", o que prova que o redirect espera a configuração chegar
 
 ### Cenário P5 — Slug inválido
-- [ ] `/ai-profile/xpto` → Resumo, sem cair no `NotFound`
+- [x] `/ai-profile/xpto` → Resumo, sem cair no `NotFound`
+- **Validado em:** 16/12/2026 — acabou em `/ai-profile/resumo`, painel "Resumo do
+  agente", sem texto de 404
 
 ### Cenário P6 — Teclado (resolve o M1)
-- [ ] `Tab` passa pelos itens do subnav com anel de foco visível
-- [ ] `Enter` abre a secção focada
+- [x] `Tab` passa pelos itens do subnav com anel de foco visível
+- [x] `Enter` abre a secção focada
+- **Validado em:** 16/12/2026 — os 9 separadores da conta (a ⑥ Oferta não
+  aparece em modo agendamento) foram todos alcançados por `Tab`; `Enter` em
+  "① Identidade", partindo do Resumo, abriu `/ai-profile/identidade`; o ativo
+  leva `aria-current="page"`. O anel de foco aparecia cortado — corrigido na
+  Fase 3 e reconfirmado por captura
 
 ### Cenário P7 — Build
 - [x] `npm run build` no `frontend-crm` sem erros
 - [x] `tsc -p tsconfig.app.json`: 61 erros, os mesmos antigos de `main`, nenhum nos ficheiros alterados
-- **Validado em:** 16/12/2026 — build em 10,19s; `grep` por `AiProfile`, `App.tsx`, `dashboardMetrics`, `FollowUpStates` e `WhatsappDisconnect` na saída do `tsc` não devolve nada
+- **Validado em:** 16/12/2026 — build em 10,19s; `grep` por `AiProfile`, `App.tsx`,
+  `dashboardMetrics`, `FollowUpStates` e `WhatsappDisconnect` na saída do `tsc`
+  não devolve nada
 
 ### Cenário P8 — Avisos abrem a secção certa (Fase 2)
-- [ ] Banner de WhatsApp desligado → `/ai-profile/conexao`
-- [ ] "Configurar follow-up automático" na página Follow-ups → `/ai-profile/follow-up`
+- [x] Banner de WhatsApp desligado → `/ai-profile/conexao`
+- [x] "Configurar follow-up automático" na página Follow-ups → `/ai-profile/follow-up`
+- **Validado em:** 16/12/2026 — na página `/follow-ups` com o alerta ligado, os
+  dois `href` estavam certos e o clique no segundo abriu mesmo o painel
+  "Follow-up"
 
 ---
 
