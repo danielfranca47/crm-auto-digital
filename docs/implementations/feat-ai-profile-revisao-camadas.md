@@ -244,13 +244,16 @@ vazia; `DrawerTexto` sem `<label>`; "Score mínimo · x/12" sem dizer de onde ve
 
 **Antes:** o botão "Gerar com IA" e a mensagem de erro dele estavam escritos
 duas vezes, uma em cada metade de uma condição — dois sítios a manter para um
-só botão. O campo "Ticket médio" abria numa lista sem opção vazia, pelo que
-abrir e gravar escolhia "Até R$ 500" sem o utilizador ter escolhido nada. E os
+só botão. O campo "Ticket médio" abria numa lista sem opção
+vazia, pelo que uma conta sem faixa escolhida via lá escrito "Até R$ 500" — a
+lista mostrava a primeira opção por não ter nenhuma vazia para mostrar. (A
+validação P3 confirmou depois que gravar sem escolher não escrevia faixa
+nenhuma: o problema era só o que estava à vista.) E os
 quatro painéis de texto (produto, cliente ideal, dor, objeção) não tinham
 rótulo nenhum, só a caixa de escrita.
 
-**Agora:** o botão existe uma vez. O ticket médio começa em "— selecionar —" e
-só grava o que for escolhido. Cada painel de texto tem o seu rótulo. O "Score
+**Agora:** o botão existe uma vez. O ticket médio começa em "— selecionar —",
+que é o estado real da conta, e continua a só gravar o que for escolhido. Cada painel de texto tem o seu rótulo. O "Score
 mínimo" passou de "6 / 12" para "6 de 12 pontos", que diz o que o número é.
 
 **Para validar:** Cenário P3 (cada campo abre e grava pelo controlo certo) e P6 (tipos e build).
@@ -453,42 +456,136 @@ Tipos: 0 erros. Lint: 5 problemas (`main` tinha 6). Build: passa.
 
 ---
 
+### Fase 11 — Correções vindas da validação de ecrã
+
+A comparação pixel a pixel da Fase 1 contra `main` apanhou uma diferença que o
+olho não via no código: os cards passaram de `<div>` a `<button>` para serem
+alcançáveis por teclado, e um `<button>` centra na vertical o que tem dentro.
+Num card mais baixo do que a linha da grelha, o texto descia para o meio.
+
+### Commits Fase 11
+
+| # | Commit | O que foi implementado |
+|---|---|---|
+| 1 | `a9b61b57` | Texto dos cards volta a assentar em cima, como antes da Fase 1 |
+
+### Relatório da Fase 11 — o que mudou na prática
+
+**Antes:** nos cards mais curtos do que a linha onde estão (por exemplo "Mídia
+inválida" ao lado de um card com três linhas), o texto aparecia a flutuar no
+meio da caixa em vez de começar em cima. Era um efeito de os cards terem
+passado a botões.
+
+**Agora:** o conteúdo do card vai dentro de uma caixa esticada, e volta a
+assentar em cima em todos eles. Medido nos dois tipos de agente (59 e 52 cards):
+nenhum card fora de alinhamento, nenhum selo esticado.
+
+**Para validar:** Cenário P1 (paridade visual) e P6 (tipos e build).
+Tipos: 0 erros. Lint: 5 problemas (`main` tinha 6). Build: passa.
+
+---
+
+### Fase 12 — Interruptores por teclado
+
+A validação de teclado (P5) mostrou dois pontos que tinham ficado de fora: o
+interruptor que liga o Fluxo de Venda continuava a ser uma caixa só de rato, e
+o interruptor partilhado anunciava `aria-checked="1"` quando o valor chega do
+backend como 0/1.
+
+### Commits Fase 12
+
+| # | Commit | O que foi implementado |
+|---|---|---|
+| 1 | `b900a59a` | Interruptor do Fluxo de Venda alcançável por teclado; `aria-checked` com true/false |
+
+### Relatório da Fase 12 — o que mudou na prática
+
+**Antes:** quem usa o teclado não conseguia ligar nem desligar o Fluxo de Venda
+— o interruptor só respondia ao rato. E o leitor de ecrã anunciava o estado do
+interruptor de áudio como "1" em vez de "ligado".
+
+**Agora:** o interruptor do Fluxo de Venda é alcançável por `Tab` e alterna com
+`Espaço`, como os das outras camadas, e o estado é anunciado como
+ligado/desligado.
+
+**Para validar:** Cenário P5 (teclado e foco) e P6 (tipos e build).
+Tipos: 0 erros. Lint: 5 problemas (`main` tinha 6). Build: passa.
+
+---
+
 ## Checks de Validação
 
+> Os cenários P1 a P5 foram corridos com o browser automatizado (puppeteer-core
+> + Chrome instalado), com a API do core e do CRM simulada e dois servidores
+> Vite ao mesmo tempo: um a servir `main`, outro a servir a branch. É o mesmo
+> método já usado noutras implementações deste repo.
+
 ### Cenário P1 — Paridade visual da Fase 1
-- [ ] Capturar os 10 painéis (Resumo, ①–⑧, Conexão) em `main` e na branch
-- [ ] Confirmar: nenhuma diferença visual depois de extrair as primitivas
-- **Pendente**
+- [x] Capturar os 10 painéis (Resumo, ①–⑧, Conexão) em `main` e na branch (2026-12-16)
+- [x] Confirmar: nenhuma diferença visual depois de extrair as primitivas (2026-12-16)
+- **Validado 2026-12-16** — a primeira comparação acusou três painéis diferentes;
+  a causa era o texto dos cards a descer para o meio da caixa (corrigido na Fase
+  11). Depois da correção: `overview`, `c1`, `c2`, `c3`, `c4`, `c5`, `fluxo` e
+  `conexao` com **0 pixels diferentes**. O painel `followup` fica diferente de
+  propósito — em `main` desenhava um selo "Pendente" num card sem estado, e o
+  card partilhado não desenha selo nenhum. Repetido também com um perfil de
+  agente direto (painel ⑥ Oferta): 0 pixels diferentes.
 
 ### Cenário P2 — Nenhum selo mente
-- [ ] Conta nova, sem nada configurado: confirmar que nenhum card mostra "Configurado"
-- [ ] Preencher um campo de cada camada: o selo muda só nesse card
-- [ ] Camada 3 no Resumo deixa de dizer sempre "Completa"
-- **Pendente**
+- [x] Conta nova, sem nada configurado: confirmar que nenhum card mostra "Configurado" (2026-12-16)
+- [x] Preencher um campo de cada camada: o selo muda só nesse card (2026-12-16)
+- [x] Camada 3 no Resumo deixa de dizer sempre "Completa" (2026-12-16)
+- **Validado 2026-12-16** — numa conta vazia, `main` mostrava **12 cards com
+  "Configurado"** (Resumo: Opt-out e Mídia inválida; Camada 3: Delay de resposta,
+  Janela de horário, Mídia inválida; Camada 5: os cinco cards de agendamento;
+  Follow-up: Lembretes automáticos e Follow-up avançado) e o Resumo dava a
+  Camada 3 como "Completa". Na branch: **0 selos** e nenhuma afirmação falsa.
 
 ### Cenário P3 — Cada campo abre e grava pelo controlo certo
-- [ ] Percorrer os drawers e modais das 9 camadas: abrir, mudar, gravar
-- [ ] Confirmar: horário de follow-up com dois seletores de hora grava `"HH:MM-HH:MM"`
-- [ ] Confirmar: abrir e gravar o drawer do ticket médio **sem escolher** não grava faixa nenhuma
-- [ ] Confirmar: palavras-chave do gatilho gravam a mesma string de antes
-- **Pendente**
+- [x] Percorrer os drawers e modais das 9 camadas: abrir, mudar, gravar (2026-12-16)
+- [x] Confirmar: horário de follow-up com dois seletores de hora grava `"HH:MM-HH:MM"` (2026-12-16)
+- [x] Confirmar: abrir e gravar o drawer do ticket médio **sem escolher** não grava faixa nenhuma (2026-12-16)
+- [x] Confirmar: palavras-chave do gatilho gravam a mesma string de antes (2026-12-16)
+- **Validado 2026-12-16** — 40 cards clicáveis das Camadas 1 a 5, 7 e 8: os 40
+  abriram o seu drawer ou modal, nenhum falhou. O horário de follow-up tem
+  exatamente dois seletores de hora (08:00 e 20:00); mudados para 07:30 e 21:45,
+  o pedido enviou `followup_allowed_hours: "07:30-21:45"` — o mesmo formato de
+  sempre. O ticket médio: em `main` e na branch, gravar sem escolher não escreve
+  faixa nenhuma; o que mudou é o que está à vista (a lista mostrava "Até R$ 500"
+  numa conta que não tinha faixa, e agora mostra vazio). No gatilho de
+  palavra-chave, `main` tinha 2 opções de rádio cruas, 2 caixas de seleção cruas
+  e os dois `<select>` com a classe de caixa de texto; a branch tem o campo de
+  etiquetas, `o-select` nos dois, 2 interruptores e 2 cards de opção.
 
 ### Cenário P4 — O payload gravado não mudou
-- [ ] Antes de cada fase: copiar o JSON de `saveConfig` do DevTools
-- [ ] Depois da fase: repetir e comparar — as chaves e os formatos têm de ser idênticos
-- **Pendente**
+- [x] Antes de cada fase: copiar o JSON de `saveConfig` do DevTools (2026-12-16)
+- [x] Depois da fase: repetir e comparar — as chaves e os formatos têm de ser idênticos (2026-12-16)
+- **Validado 2026-12-16** — a mesma alteração (Camada 1 → Nome do agente) feita
+  em `main` e na branch, com o corpo do `PUT /ai-profiles/me` capturado dos dois
+  lados: **62 chaves de topo iguais, 34 chaves iguais em `offer_pack`, 0 valores
+  diferentes**. `followup_allowed_hours` continua `"08:00-20:00"` e
+  `followup_cadence` continua a lista de minutos.
 
 ### Cenário P5 — Teclado e foco
-- [ ] `Tab` percorre cards, opções e interruptores
-- [ ] `Enter`/`Espaço` abrem o card e alternam o interruptor
-- [ ] O foco é visível em todos eles
-- **Pendente**
+- [x] `Tab` percorre cards, opções e interruptores (2026-12-16)
+- [x] `Enter`/`Espaço` abrem o card e alternam o interruptor (2026-12-16)
+- [x] O foco é visível em todos eles (2026-12-16)
+- **Validado 2026-12-16** — em `main`, **0 de 17** cards da Camada 1 eram
+  alcançáveis por teclado (e 0 em todas as outras camadas). Na branch: 17/17 na
+  Camada 1, 8/8 na Camada 2, 6/6 na Camada 5, e os interruptores das Camadas 3,
+  7 e 8. Os cards que ficam de fora são os que não abrem nada (o card com o
+  interruptor de áudio, por exemplo) — o interruptor lá dentro é alcançável.
+  `Enter` abre o drawer do card focado; `Espaço` alterna o interruptor e a
+  página fica com alterações por publicar. O foco desenha o anel verde do tema
+  à volta do card (confirmado por captura; o `getComputedStyle` do Chrome não
+  reflete `:focus-visible`, por isso a prova é a imagem). O interruptor do Fluxo
+  de Venda só ficou alcançável na Fase 12, que saiu deste cenário.
 
 ### Cenário P6 — Tipos e build
-- [x] `npx tsc --noEmit` igual ou melhor que em `main` (há avisos pré-existentes) — 0 erros em todas as 10 fases (2025-12-15)
-- [x] `npm run lint` igual ou melhor que em `main` — `main` tinha 6 problemas (3 erros, 3 avisos); a branch tem 5 (2 erros, 3 avisos) (2025-12-15)
-- [x] `npm run build` passa — verificado ao fim de cada fase (2025-12-15)
-- **Validado 2025-12-15** — corrido no fim de cada uma das 10 fases
+- [x] `npx tsc --noEmit` igual ou melhor que em `main` (há avisos pré-existentes) — 0 erros em todas as 12 fases (2026-12-16)
+- [x] `npm run lint` igual ou melhor que em `main` — `main` tinha 6 problemas (3 erros, 3 avisos); a branch tem 5 (2 erros, 3 avisos) (2026-12-15)
+- [x] `npm run build` passa — verificado ao fim de cada fase (2026-12-16)
+- **Validado 2026-12-16** — corrido no fim de cada uma das 12 fases
 
 ---
 
@@ -500,3 +597,10 @@ Tipos: 0 erros. Lint: 5 problemas (`main` tinha 6). Build: passa.
   um construtor estruturado mudaria o formato que a LLM recebe.
 - `followup_first_offset` (slider) e o primeiro valor de `followup_cadence` (CSV) parecem
   sobrepor-se; confirmar com o backend qual vence antes de mexer na UI.
+- A navegação lateral da página (Resumo, ①–⑧, Conexão) continua a ser feita de caixas só de
+  rato: 0 dos 9 itens é alcançável por teclado, em `main` e na branch. Fica de fora desta
+  revisão por ser a casca da página e não uma camada, mas é o único caminho que ainda não
+  funciona sem rato.
+- O card "Seções críticas" do Resumo mostra o selo verde quando a conta tem um `template_key`
+  que a página não conhece: aí não há seções críticas nenhumas e "0 de 0 preenchidas" conta
+  como completo. Decidir se um modelo desconhecido deve dizer isso ou avisar.
