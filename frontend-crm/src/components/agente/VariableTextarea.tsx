@@ -40,7 +40,7 @@ function TokenPreview({
     <div
       style={{
         marginTop: 6,
-        fontSize: 12,
+        fontSize: 'var(--o-fs-base)',
         color: 'var(--o-sub, #888)',
         display: 'flex',
         flexWrap: 'wrap',
@@ -70,7 +70,7 @@ function TokenPreview({
               color: 'var(--o-purple, #a78bfa)',
               borderRadius: 3,
               padding: '0 5px',
-              fontSize: 11,
+              fontSize: 'var(--o-fs-sm)',
               fontWeight: 500,
               fontFamily: 'monospace',
               lineHeight: '1.7',
@@ -253,13 +253,13 @@ export function VariableTextarea({
       {!value && (
         <div
           style={{
-            fontSize: 11,
+            fontSize: 'var(--o-fs-sm)',
             color: 'var(--o-sub, #888)',
             marginTop: 3,
             opacity: 0.7,
           }}
         >
-          Dica: digite <kbd style={{ fontFamily: 'monospace', padding: '0 3px', borderRadius: 2, background: 'var(--o-b1)', fontSize: 10 }}>/</kbd> para inserir variáveis dinâmicas
+          Dica: digite <kbd style={{ fontFamily: 'monospace', padding: '0 3px', borderRadius: 2, background: 'var(--o-b1)', fontSize: 'var(--o-fs-xs)' }}>/</kbd> para inserir variáveis dinâmicas
         </div>
       )}
 

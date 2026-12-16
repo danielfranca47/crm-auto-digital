@@ -100,7 +100,7 @@ function ModalCalendario({ value, onSave, onClose }: { value: string; onSave: (v
       ))}
       {local === 'google_calendar' && <GoogleCalendarConnectionNote />}
       {local === 'calendly' && (
-        <div style={{ marginTop: 12, padding: '10px 12px', background: 'var(--o-b0)', borderRadius: 4, border: '1px solid var(--o-b1)', fontSize: 12, color: 'var(--o-sub)' }}>
+        <div style={{ marginTop: 12, padding: '10px 12px', background: 'var(--o-b0)', borderRadius: 4, border: '1px solid var(--o-b1)', fontSize: 'var(--o-fs-base)', color: 'var(--o-sub)' }}>
           ℹ A configuração detalhada da integração está em desenvolvimento. Selecione para reservar a configuração.
         </div>
       )}
@@ -117,7 +117,7 @@ function GoogleCalendarConnectionNote() {
   });
   const ok = status?.connected && !status.last_error;
   return (
-    <div style={{ marginTop: 12, padding: '10px 12px', background: 'var(--o-b0)', borderRadius: 4, border: `1px solid ${ok ? 'var(--o-b1)' : 'var(--o-warn)'}`, fontSize: 12, color: 'var(--o-sub)' }}>
+    <div style={{ marginTop: 12, padding: '10px 12px', background: 'var(--o-b0)', borderRadius: 4, border: `1px solid ${ok ? 'var(--o-b1)' : 'var(--o-warn)'}`, fontSize: 'var(--o-fs-base)', color: 'var(--o-sub)' }}>
       {isLoading
         ? 'A verificar a ligação ao Google…'
         : ok
@@ -295,7 +295,7 @@ export function CamadaApresentacao({ config, onUpdate }: CamadaApresentacaoProps
         )}
         <textarea
           className="o-textarea"
-          style={{ minHeight: 80, fontSize: 13 }}
+          style={{ minHeight: 80, fontSize: 'var(--o-fs-base)' }}
           placeholder={'Seg-Sex: 14h, 16h, 18h\nSábado: 10h, 12h'}
           value={config.professional_availability || ''}
           onChange={e => onUpdate({ professional_availability: e.target.value })}

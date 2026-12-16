@@ -134,9 +134,11 @@
   font-family: 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
   font-variant-numeric: tabular-nums;
 }
-/* Nome antigo, mantido enquanto os componentes ainda o usam. A mono saiu da
-   pagina: a 8px, monoespacada com maiusculas e entreletra larga era parte do
-   problema de legibilidade, e nao acrescentava nada a um rotulo. */
+/* Nome antigo. A mono saiu: a 8px, monoespacada com maiusculas e entreletra
+   larga era parte do problema de legibilidade e nao acrescentava nada a um
+   rotulo. Em /ai-profile ja nao ha nenhum uso — so TiposAgentes.tsx (2) e
+   DebugAiProfile.tsx (6) e que ainda chamam este nome, e por isso o alias
+   fica. Ao passar essas duas paginas para a escala, apagar este bloco. */
 .font-mono-orion {
   font-family: 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
   font-variant-numeric: tabular-nums;

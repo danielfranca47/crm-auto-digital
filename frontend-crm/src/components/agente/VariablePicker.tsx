@@ -15,7 +15,7 @@ function GroupHeader({ label }: { label: string }) {
     <div
       style={{
         padding: '4px 12px 2px',
-        fontSize: 10,
+        fontSize: 'var(--o-fs-xs)',
         fontWeight: 600,
         textTransform: 'uppercase',
         letterSpacing: '0.06em',
@@ -57,7 +57,7 @@ function PickerItem({
       <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
         <span
           style={{
-            fontSize: 11,
+            fontSize: 'var(--o-fs-sm)',
             fontWeight: 500,
             color: 'var(--o-purple, #a78bfa)',
             background: 'rgba(167,139,250,0.12)',
@@ -69,12 +69,12 @@ function PickerItem({
         >
           {`{{${variable.key}}}`}
         </span>
-        <span style={{ fontSize: 12, color: 'var(--o-text, #e2e8f0)' }}>
+        <span style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-text, #e2e8f0)' }}>
           {variable.label}
         </span>
       </div>
       {variable.example && (
-        <span style={{ fontSize: 11, color: 'var(--o-sub, #888)', paddingLeft: 2 }}>
+        <span style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-sub, #888)', paddingLeft: 2 }}>
           ex: {variable.example}
         </span>
       )}
@@ -163,7 +163,7 @@ export function VariablePicker({
       <div
         style={{
           padding: '5px 12px 3px',
-          fontSize: 10,
+          fontSize: 'var(--o-fs-xs)',
           color: 'var(--o-sub, #888)',
           borderBottom: '1px solid var(--o-b1, rgba(255,255,255,0.06))',
           marginBottom: 2,
@@ -213,7 +213,7 @@ export function VariablePicker({
       {/* Nenhum resultado */}
       {filtered.length === 0 && (
         <div
-          style={{ padding: '10px 12px', fontSize: 12, color: 'var(--o-sub, #888)' }}
+          style={{ padding: '10px 12px', fontSize: 'var(--o-fs-base)', color: 'var(--o-sub, #888)' }}
         >
           Nenhuma variável encontrada
         </div>
@@ -238,7 +238,7 @@ export function VariablePicker({
               width: '100%',
               textAlign: 'left',
               padding: '7px 12px',
-              fontSize: 12,
+              fontSize: 'var(--o-fs-base)',
               color: 'var(--o-purple, #a78bfa)',
               background: 'none',
               border: 'none',

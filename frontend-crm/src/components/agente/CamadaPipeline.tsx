@@ -211,17 +211,17 @@ function DrawerHorarioTrabalho({ config, onSave, onClose }: {
           {DAYS.map(({ key, label }) => (
             <div key={key} style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
               <div className={`o-toggle ${schedule[key].enabled ? 'on' : ''}`} onClick={() => toggleDay(key)} style={{ flexShrink: 0 }} />
-              <span style={{ fontSize: 12, color: 'var(--o-sub)', width: 28, flexShrink: 0 }}>{label}</span>
+              <span style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-sub)', width: 28, flexShrink: 0 }}>{label}</span>
               {schedule[key].enabled ? (
                 <>
-                  <input type="time" className="o-input" style={{ width: 90, padding: '3px 8px', fontSize: 12 }}
+                  <input type="time" className="o-input" style={{ width: 90, padding: '3px 8px', fontSize: 'var(--o-fs-base)' }}
                     value={schedule[key].start} onChange={e => setTime(key, 'start', e.target.value)} />
-                  <span style={{ fontSize: 12, color: 'var(--o-sub)' }}>–</span>
-                  <input type="time" className="o-input" style={{ width: 90, padding: '3px 8px', fontSize: 12 }}
+                  <span style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-sub)' }}>–</span>
+                  <input type="time" className="o-input" style={{ width: 90, padding: '3px 8px', fontSize: 'var(--o-fs-base)' }}
                     value={schedule[key].end} onChange={e => setTime(key, 'end', e.target.value)} />
                 </>
               ) : (
-                <span style={{ fontSize: 11, color: 'var(--o-dim)' }}>Indisponível</span>
+                <span style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-dim)' }}>Indisponível</span>
               )}
             </div>
           ))}
@@ -285,8 +285,8 @@ export function CamadaPipeline({ config, onUpdate }: CamadaPipelineProps) {
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 14, marginBottom: 24 }}>
         <div className="o-edit-card" style={{ cursor: 'default', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 10 }}>
           <div>
-            <div className="font-mono-orion o-card-label">Receber áudio</div>
-            <div style={{ fontSize: 11, color: 'var(--o-sub)', fontWeight: 300 }}>
+            <div className="font-data-orion o-card-label">Receber áudio</div>
+            <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-sub)', fontWeight: 300 }}>
               Transcreve o áudio do lead e responde normalmente. Desligado, o áudio segue a regra de mídia inválida.
             </div>
           </div>
@@ -318,11 +318,11 @@ export function CamadaPipeline({ config, onUpdate }: CamadaPipelineProps) {
 
 // Só leitura: a regra é fixa no CRM (services/opt_out.py) e não se configura
 function OptOutCard() {
-  const text = { fontSize: 11, color: 'var(--o-sub)', fontWeight: 300, lineHeight: 1.55, marginBottom: 8 };
+  const text = { fontSize: 'var(--o-fs-sm)', color: 'var(--o-sub)', fontWeight: 300, lineHeight: 1.55, marginBottom: 8 };
   return (
     <div className="o-edit-card" style={{ cursor: 'default' }}>
-      <div className="font-mono-orion o-card-label">Pedido para parar (opt-out)</div>
-      <div style={{ fontSize: 13, color: 'var(--o-text)', marginBottom: 4 }}>Automático — não precisa configurar</div>
+      <div className="font-data-orion o-card-label">Pedido para parar (opt-out)</div>
+      <div style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-text)', marginBottom: 4 }}>Automático — não precisa configurar</div>
       <div style={text}>
         Quando o lead escreve “parar”, “pare”, “stop”, “sair” ou “descadastrar”, ou diz claramente que não quer
         mais mensagens, o agente deixa de responder, o CRM para os envios automáticos para esse número e você é

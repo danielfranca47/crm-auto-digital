@@ -83,7 +83,7 @@ function StepContext({
         >
           Antes de preencher, confirme 2 coisas rápidas
         </div>
-        <div style={{ fontSize: 13, color: 'var(--o-sub)', lineHeight: 1.6 }}>
+        <div style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-sub)', lineHeight: 1.6 }}>
           Já temos esses dados das etapas anteriores — confira se estão corretos.
           Os exemplos das próximas etapas serão personalizados com base neles.
         </div>
@@ -158,7 +158,7 @@ function StepImport({
         >
           Importar materiais (opcional)
         </div>
-        <div style={{ fontSize: 13, color: 'var(--o-sub)', lineHeight: 1.6 }}>
+        <div style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-sub)', lineHeight: 1.6 }}>
           Se você tem materiais prontos, a IA preenche a base por você — e o passo a passo
           continua só com o que ficar pendente. Se preferir, preencha tudo manualmente.
         </div>
@@ -220,9 +220,9 @@ function StepCategory({
           {category.label}
         </span>
         <span
-          className="font-mono-orion"
+          className="font-data-orion"
           style={{
-            fontSize: 7, letterSpacing: 1.5, textTransform: 'uppercase', padding: '1px 5px',
+            fontSize: 'var(--o-fs-xs)', letterSpacing: 1.5, textTransform: 'uppercase', padding: '1px 5px',
             borderRadius: 2,
             border: `1px solid ${isCritical ? 'var(--o-hot-b)' : 'var(--o-b1)'}`,
             color: isCritical ? 'var(--o-hot)' : 'var(--o-dim)',
@@ -232,18 +232,18 @@ function StepCategory({
         </span>
       </div>
 
-      <div style={{ fontSize: 12.5, color: 'var(--o-sub)', marginBottom: 16, lineHeight: 1.6 }}>
+      <div style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-sub)', marginBottom: 16, lineHeight: 1.6 }}>
         {category.description}
       </div>
 
       {/* Hint */}
       <div style={{
         background: 'var(--o-b0)', border: '1px solid var(--o-b1)', borderRadius: 4,
-        padding: '10px 14px', marginBottom: 16, fontSize: 12.5, color: 'var(--o-sub)', lineHeight: 1.6,
+        padding: '10px 14px', marginBottom: 16, fontSize: 'var(--o-fs-base)', color: 'var(--o-sub)', lineHeight: 1.6,
       }}>
         <span
-          className="font-mono-orion"
-          style={{ fontSize: 8, letterSpacing: 2, textTransform: 'uppercase', color: 'var(--o-dim)', display: 'block', marginBottom: 4 }}
+          className="font-data-orion"
+          style={{ fontSize: 'var(--o-fs-xs)', letterSpacing: 2, textTransform: 'uppercase', color: 'var(--o-dim)', display: 'block', marginBottom: 4 }}
         >
           O que preencher
         </span>
@@ -263,7 +263,7 @@ function StepCategory({
       </div>
 
       {error && (
-        <div style={{ fontSize: 12, color: 'var(--o-hot)', marginBottom: 10 }}>{error}</div>
+        <div style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-hot)', marginBottom: 10 }}>{error}</div>
       )}
 
       <div style={{ display: 'flex', gap: 10, marginTop: 4 }}>
@@ -316,7 +316,7 @@ function StepDone({
         >
           Configuração concluída
         </div>
-        <div style={{ fontSize: 13, color: 'var(--o-sub)' }}>
+        <div style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-sub)' }}>
           Veja o status de prontidão do seu agente
         </div>
       </div>
@@ -333,12 +333,12 @@ function StepDone({
         <div style={{ width: 10, height: 10, borderRadius: '50%', background: readiness.dot, flexShrink: 0 }} />
         <div>
           <div
-            className="font-mono-orion"
-            style={{ fontSize: 8, letterSpacing: 1.5, textTransform: 'uppercase', color: readiness.color, marginBottom: 4 }}
+            className="font-data-orion"
+            style={{ fontSize: 'var(--o-fs-xs)', letterSpacing: 1.5, textTransform: 'uppercase', color: readiness.color, marginBottom: 4 }}
           >
             {readiness.label}
           </div>
-          <div style={{ fontSize: 13, color: 'var(--o-text)', fontWeight: 400 }}>
+          <div style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-text)', fontWeight: 400 }}>
             {readiness.message}
           </div>
         </div>
@@ -354,8 +354,8 @@ function StepDone({
             {criticalFilled}/{criticalTotal}
           </div>
           <div
-            className="font-mono-orion"
-            style={{ fontSize: 8, letterSpacing: 1.5, textTransform: 'uppercase', color: 'var(--o-dim)', marginTop: 4 }}
+            className="font-data-orion"
+            style={{ fontSize: 'var(--o-fs-xs)', letterSpacing: 1.5, textTransform: 'uppercase', color: 'var(--o-dim)', marginTop: 4 }}
           >
             críticas
           </div>
@@ -368,8 +368,8 @@ function StepDone({
             {recommendedFilled}/{recommendedTotal}
           </div>
           <div
-            className="font-mono-orion"
-            style={{ fontSize: 8, letterSpacing: 1.5, textTransform: 'uppercase', color: 'var(--o-dim)', marginTop: 4 }}
+            className="font-data-orion"
+            style={{ fontSize: 'var(--o-fs-xs)', letterSpacing: 1.5, textTransform: 'uppercase', color: 'var(--o-dim)', marginTop: 4 }}
           >
             recomendadas
           </div>
@@ -462,8 +462,8 @@ export function CamadaConhecimentoWizard({ rawCategories, agentConfig, onComplet
       <div style={{ marginBottom: 28 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
           <span
-            className="font-mono-orion"
-            style={{ fontSize: 8, letterSpacing: 2, textTransform: 'uppercase', color: 'var(--o-dim)' }}
+            className="font-data-orion"
+            style={{ fontSize: 'var(--o-fs-xs)', letterSpacing: 2, textTransform: 'uppercase', color: 'var(--o-dim)' }}
           >
             {stepLabel}
           </span>
@@ -471,9 +471,9 @@ export function CamadaConhecimentoWizard({ rawCategories, agentConfig, onComplet
             {!isDoneStep && (
               <button
                 onClick={onExit}
-                className="font-mono-orion"
+                className="font-data-orion"
                 style={{
-                  fontSize: 8, letterSpacing: 1.5, textTransform: 'uppercase',
+                  fontSize: 'var(--o-fs-xs)', letterSpacing: 1.5, textTransform: 'uppercase',
                   color: 'var(--o-dim)', background: 'none', border: 'none',
                   cursor: 'pointer', padding: 0, textDecoration: 'underline',
                 }}
@@ -481,7 +481,7 @@ export function CamadaConhecimentoWizard({ rawCategories, agentConfig, onComplet
                 Preencher depois →
               </button>
             )}
-            <span className="font-mono-orion" style={{ fontSize: 8, color: 'var(--o-dim)' }}>
+            <span className="font-data-orion" style={{ fontSize: 'var(--o-fs-xs)', color: 'var(--o-dim)' }}>
               {step + 1} / {totalSteps}
             </span>
           </div>

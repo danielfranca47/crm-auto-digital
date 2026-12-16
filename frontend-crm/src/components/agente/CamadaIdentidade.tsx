@@ -168,7 +168,7 @@ function DrawerHandoff({ policy, text, customVars, onSave, onClose }: {
               onChange={e => setAcknowledged(e.target.checked)}
               style={{ cursor: 'pointer' }}
             />
-            <label htmlFor="handoff-ignore-ack" style={{ cursor: 'pointer', fontSize: 12.5 }}>
+            <label htmlFor="handoff-ignore-ack" style={{ cursor: 'pointer', fontSize: 'var(--o-fs-base)' }}>
               Estou ciente do risco e quero salvar assim mesmo
             </label>
           </div>
@@ -186,7 +186,7 @@ function DrawerOpenerInbound({ value, customVars, onSave, onClose }: { value: st
     <DrawerBase title="Mensagem de abertura · Inbound" sub="Primeira mensagem quando o lead entra em contato" onClose={onClose} onSave={() => onSave(local)}>
       <div className="o-field">
         <label className="o-field-label">Texto de abertura</label>
-        <div className="o-field-hint">Digite <kbd style={{ fontFamily: 'monospace', padding: '0 3px', borderRadius: 2, background: 'var(--o-b1)', fontSize: 10 }}>/</kbd> para inserir variáveis como <code style={{ fontSize: 11 }}>{'{{saudacao}}'}</code>, <code style={{ fontSize: 11 }}>{'{{lead.nome}}'}</code>, <code style={{ fontSize: 11 }}>{'{{agente.nome}}'}</code>.</div>
+        <div className="o-field-hint">Digite <kbd style={{ fontFamily: 'monospace', padding: '0 3px', borderRadius: 2, background: 'var(--o-b1)', fontSize: 'var(--o-fs-xs)' }}>/</kbd> para inserir variáveis como <code style={{ fontSize: 'var(--o-fs-sm)' }}>{'{{saudacao}}'}</code>, <code style={{ fontSize: 'var(--o-fs-sm)' }}>{'{{lead.nome}}'}</code>, <code style={{ fontSize: 'var(--o-fs-sm)' }}>{'{{agente.nome}}'}</code>.</div>
         <VariableTextarea
           value={local}
           onChange={setLocal}
@@ -208,7 +208,7 @@ function DrawerOpenerOutbound({ value, customVars, onSave, onClose }: { value: s
     <DrawerBase title="Mensagem de abertura · Outbound" sub="Primeira mensagem quando o bot inicia o contato" onClose={onClose} onSave={() => onSave(local)}>
       <div className="o-field">
         <label className="o-field-label">Texto de abertura</label>
-        <div className="o-field-hint">Digite <kbd style={{ fontFamily: 'monospace', padding: '0 3px', borderRadius: 2, background: 'var(--o-b1)', fontSize: 10 }}>/</kbd> para inserir variáveis como <code style={{ fontSize: 11 }}>{'{{lead.nome}}'}</code>, <code style={{ fontSize: 11 }}>{'{{saudacao}}'}</code>, <code style={{ fontSize: 11 }}>{'{{negocio.nome}}'}</code>.</div>
+        <div className="o-field-hint">Digite <kbd style={{ fontFamily: 'monospace', padding: '0 3px', borderRadius: 2, background: 'var(--o-b1)', fontSize: 'var(--o-fs-xs)' }}>/</kbd> para inserir variáveis como <code style={{ fontSize: 'var(--o-fs-sm)' }}>{'{{lead.nome}}'}</code>, <code style={{ fontSize: 'var(--o-fs-sm)' }}>{'{{saudacao}}'}</code>, <code style={{ fontSize: 'var(--o-fs-sm)' }}>{'{{negocio.nome}}'}</code>.</div>
         <VariableTextarea
           value={local}
           onChange={setLocal}
@@ -341,7 +341,7 @@ function ModalLlmProvider({ provider, model, onSave, onClose }: {
       ))}
       {localProvider === 'openrouter' && (
         <div style={{ marginTop: 16 }}>
-          <div className="font-mono-orion" style={{ fontSize: 9, letterSpacing: '2.5px', textTransform: 'uppercase', color: 'var(--o-sub)', marginBottom: 10 }}>
+          <div className="font-data-orion" style={{ fontSize: 'var(--o-fs-xs)', letterSpacing: '2.5px', textTransform: 'uppercase', color: 'var(--o-sub)', marginBottom: 10 }}>
             Modelo no OpenRouter
           </div>
           {models.map(o => (
@@ -444,7 +444,7 @@ export function CamadaIdentidade({ config, onUpdate, resumo }: CamadaIdentidadeP
     <>
       {/* Seletor de tipo de agente */}
       <div style={{ marginBottom: 24 }}>
-        <div className="font-mono-orion" style={{ fontSize: 9, letterSpacing: '2.5px', textTransform: 'uppercase', color: 'var(--o-sub)', marginBottom: 12 }}>
+        <div className="font-data-orion" style={{ fontSize: 'var(--o-fs-xs)', letterSpacing: '2.5px', textTransform: 'uppercase', color: 'var(--o-sub)', marginBottom: 12 }}>
           Tipo de agente
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -470,13 +470,13 @@ export function CamadaIdentidade({ config, onUpdate, resumo }: CamadaIdentidadeP
                 }}
               >
                 <div>
-                  <div style={{ fontSize: 10, color: 'var(--o-sub)', marginBottom: 2, letterSpacing: 0.5 }}>{preset.chip}</div>
+                  <div style={{ fontSize: 'var(--o-fs-xs)', color: 'var(--o-sub)', marginBottom: 2, letterSpacing: 0.5 }}>{preset.chip}</div>
                   <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--o-text)', marginBottom: 1 }}>{preset.title}</div>
-                  <div style={{ fontSize: 11, color: 'var(--o-sub)', marginBottom: 6, fontWeight: 300 }}>{preset.subtitle}</div>
-                  <div style={{ fontSize: 12, color: 'var(--o-text)', lineHeight: 1.5, marginBottom: 8 }}>{preset.desc}</div>
+                  <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-sub)', marginBottom: 6, fontWeight: 300 }}>{preset.subtitle}</div>
+                  <div style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-text)', lineHeight: 1.5, marginBottom: 8 }}>{preset.desc}</div>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
                     {preset.useCases.map(uc => (
-                      <span key={uc} style={{ fontSize: 10, background: 'var(--o-muted)', borderRadius: 6, padding: '2px 8px', color: 'var(--o-sub)' }}>{uc}</span>
+                      <span key={uc} style={{ fontSize: 'var(--o-fs-xs)', background: 'var(--o-muted)', borderRadius: 6, padding: '2px 8px', color: 'var(--o-sub)' }}>{uc}</span>
                     ))}
                   </div>
                 </div>

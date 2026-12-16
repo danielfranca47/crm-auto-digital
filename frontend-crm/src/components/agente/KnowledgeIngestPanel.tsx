@@ -254,7 +254,7 @@ export function KnowledgeIngestPanel({
 
   if (phase === 'checking') {
     return (
-      <div style={{ textAlign: 'center', padding: '32px 0', fontSize: 12.5, color: 'var(--o-sub)' }}>
+      <div style={{ textAlign: 'center', padding: '32px 0', fontSize: 'var(--o-fs-base)', color: 'var(--o-sub)' }}>
         Carregando…
       </div>
     );
@@ -268,11 +268,11 @@ export function KnowledgeIngestPanel({
         <div className="font-display" style={{ fontSize: 17, color: 'var(--o-text)', marginBottom: 10 }}>
           Processando seus materiais…
         </div>
-        <div style={{ fontSize: 12.5, color: 'var(--o-sub)', lineHeight: 1.6, maxWidth: 420, margin: '0 auto' }}>
+        <div style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-sub)', lineHeight: 1.6, maxWidth: 420, margin: '0 auto' }}>
           A IA está lendo os arquivos e páginas enviados e preenchendo as seções da base de
           conhecimento que eles cobrirem. Isso costuma levar menos de um minuto.
         </div>
-        <div className="font-mono-orion" style={{ fontSize: 9, letterSpacing: 2, color: 'var(--o-dim)', marginTop: 18 }}>
+        <div className="font-data-orion" style={{ fontSize: 'var(--o-fs-xs)', letterSpacing: 2, color: 'var(--o-dim)', marginTop: 18 }}>
           EXTRAINDO → CLASSIFICANDO → GRAVANDO
         </div>
       </div>
@@ -284,7 +284,7 @@ export function KnowledgeIngestPanel({
   if (phase === 'error') {
     return (
       <div style={{ textAlign: 'center', padding: '24px 0' }}>
-        <div style={{ fontSize: 13, color: 'var(--o-hot)', marginBottom: 16 }}>{errorMsg}</div>
+        <div style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-hot)', marginBottom: 16 }}>{errorMsg}</div>
         <button className="o-btn" onClick={() => setPhase('edit')}>← Voltar aos materiais</button>
       </div>
     );
@@ -300,7 +300,7 @@ export function KnowledgeIngestPanel({
         <div className="font-display" style={{ fontSize: 17, color: 'var(--o-text)', marginBottom: 6 }}>
           Revise antes de gravar
         </div>
-        <div style={{ fontSize: 12.5, color: 'var(--o-sub)', lineHeight: 1.6, marginBottom: 14 }}>
+        <div style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-sub)', lineHeight: 1.6, marginBottom: 14 }}>
           A IA encontrou conteúdo para estas seções. Desmarque o que não quiser gravar — só as
           seções marcadas entram na base de conhecimento.
         </div>
@@ -320,7 +320,7 @@ export function KnowledgeIngestPanel({
                   onChange={() => toggleApproved(p.category)}
                   style={{ marginTop: 3, flexShrink: 0 }}
                 />
-                <div style={{ fontSize: 12.5, color: 'var(--o-text)', fontWeight: 500 }}>
+                <div style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-text)', fontWeight: 500 }}>
                   {p.label}
                 </div>
               </label>
@@ -332,7 +332,7 @@ export function KnowledgeIngestPanel({
                   setEditedContent(prev => new Map(prev).set(p.category, e.target.value))
                 }
                 style={{
-                  marginTop: 8, width: '100%', fontSize: 11.5, lineHeight: 1.5,
+                  marginTop: 8, width: '100%', fontSize: 'var(--o-fs-sm)', lineHeight: 1.5,
                   resize: 'vertical', fontFamily: 'inherit',
                 }}
               />
@@ -341,7 +341,7 @@ export function KnowledgeIngestPanel({
         </div>
 
         {applyError && (
-          <div style={{ fontSize: 12, color: 'var(--o-hot)', marginBottom: 12 }}>{applyError}</div>
+          <div style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-hot)', marginBottom: 12 }}>{applyError}</div>
         )}
 
         <button className="o-btn o-btn-primary" onClick={confirmApply} disabled={applying}>
@@ -373,16 +373,16 @@ export function KnowledgeIngestPanel({
 
         {applied.length > 0 && (
           <div style={{ marginBottom: 16 }}>
-            <div className="font-mono-orion" style={{ fontSize: 8, letterSpacing: 2, textTransform: 'uppercase', color: 'var(--o-active)', marginBottom: 8 }}>
+            <div className="font-data-orion" style={{ fontSize: 'var(--o-fs-xs)', letterSpacing: 2, textTransform: 'uppercase', color: 'var(--o-active)', marginBottom: 8 }}>
               ✓ Gravadas na base ({applied.length})
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
               {applied.map(c => (
                 <div key={c.category} style={{ padding: '8px 12px', background: 'var(--o-b0)', border: '1px solid var(--o-active-b)', borderRadius: 4 }}>
-                  <div style={{ fontSize: 12.5, color: 'var(--o-text)', fontWeight: 500 }}>
+                  <div style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-text)', fontWeight: 500 }}>
                     {labelByKey.get(c.category) ?? c.category}
                   </div>
-                  <div style={{ fontSize: 11.5, color: 'var(--o-sub)', marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-sub)', marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     {c.preview}…
                   </div>
                 </div>
@@ -392,29 +392,29 @@ export function KnowledgeIngestPanel({
         )}
 
         {applied.length === 0 && (
-          <div style={{ fontSize: 12.5, color: 'var(--o-sub)', marginBottom: 16 }}>
+          <div style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-sub)', marginBottom: 16 }}>
             Os materiais enviados não cobriram nenhuma seção nova da base.
           </div>
         )}
 
         {discarded.length > 0 && (
-          <div style={{ fontSize: 11.5, color: 'var(--o-dim)', marginBottom: 12 }}>
+          <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-dim)', marginBottom: 12 }}>
             Descartadas nesta revisão (não gravadas): {discarded.map(p => p.label).join(', ')}
           </div>
         )}
 
         {skipped.length > 0 && (
-          <div style={{ fontSize: 11.5, color: 'var(--o-dim)', marginBottom: 12 }}>
+          <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-dim)', marginBottom: 12 }}>
             Já preenchidas antes (mantidas sem alteração): {skipped.map(k => labelByKey.get(k) ?? k).join(', ')}
           </div>
         )}
 
         {uncovered.length > 0 && (
           <div style={{ marginBottom: 16 }}>
-            <div className="font-mono-orion o-card-label">
+            <div className="font-data-orion o-card-label">
               Ficaram pendentes ({uncovered.length})
             </div>
-            <div style={{ fontSize: 12, color: 'var(--o-sub)', lineHeight: 1.7 }}>
+            <div style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-sub)', lineHeight: 1.7 }}>
               {uncovered.map(k => labelByKey.get(k) ?? k).join(' · ')}
             </div>
           </div>
@@ -422,11 +422,11 @@ export function KnowledgeIngestPanel({
 
         {failedSources.length > 0 && (
           <div style={{ marginBottom: 16 }}>
-            <div className="font-mono-orion" style={{ fontSize: 8, letterSpacing: 2, textTransform: 'uppercase', color: 'var(--o-hot)', marginBottom: 6 }}>
+            <div className="font-data-orion" style={{ fontSize: 'var(--o-fs-xs)', letterSpacing: 2, textTransform: 'uppercase', color: 'var(--o-hot)', marginBottom: 6 }}>
               Fontes com falha
             </div>
             {failedSources.map((s, i) => (
-              <div key={i} style={{ fontSize: 11.5, color: 'var(--o-sub)' }}>
+              <div key={i} style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-sub)' }}>
                 {s.filename ?? s.url}: {reasonLabel(s.reason)}
               </div>
             ))}
@@ -447,7 +447,7 @@ export function KnowledgeIngestPanel({
 
   return (
     <div>
-      <div style={{ fontSize: 12.5, color: 'var(--o-sub)', lineHeight: 1.6, marginBottom: 14 }}>
+      <div style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-sub)', lineHeight: 1.6, marginBottom: 14 }}>
         Envie materiais do seu negócio — PDF, imagem (foto de tabela de preços, cartaz), planilha,
         texto ou o link do seu site. A IA lê tudo e preenche sozinha as seções da base de
         conhecimento que os materiais cobrirem. Adicione uma descrição a cada fonte para ajudar
@@ -466,24 +466,24 @@ export function KnowledgeIngestPanel({
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <span style={{ fontSize: 13, flexShrink: 0 }}>{s.kind === 'url' ? '🔗' : '📄'}</span>
-                <span style={{ fontSize: 12.5, color: 'var(--o-text)', flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                <span style={{ fontSize: 'var(--o-fs-base)', flexShrink: 0 }}>{s.kind === 'url' ? '🔗' : '📄'}</span>
+                <span style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-text)', flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                   {s.kind === 'file' ? s.file.name : s.url}
                 </span>
                 <button
                   onClick={() => removeSource(s.id)}
-                  style={{ background: 'none', border: 'none', color: 'var(--o-dim)', cursor: 'pointer', fontSize: 13, padding: 2 }}
+                  style={{ background: 'none', border: 'none', color: 'var(--o-dim)', cursor: 'pointer', fontSize: 'var(--o-fs-base)', padding: 2 }}
                   title="Remover fonte"
                 >
                   ✕
                 </button>
               </div>
               {s.error ? (
-                <div style={{ fontSize: 11, color: 'var(--o-hot)', marginTop: 4 }}>{s.error}</div>
+                <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-hot)', marginTop: 4 }}>{s.error}</div>
               ) : (
                 <input
                   className="o-input"
-                  style={{ marginTop: 8, fontSize: 12 }}
+                  style={{ marginTop: 8, fontSize: 'var(--o-fs-base)' }}
                   placeholder="O que é este material? (ex.: minha tabela de preços)"
                   value={s.description}
                   onChange={e => setDescription(s.id, e.target.value)}
@@ -524,7 +524,7 @@ export function KnowledgeIngestPanel({
           + URL
         </button>
       </div>
-      <div style={{ fontSize: 10.5, color: 'var(--o-dim)', marginBottom: 16 }}>
+      <div style={{ fontSize: 'var(--o-fs-xs)', color: 'var(--o-dim)', marginBottom: 16 }}>
         Até {MAX_SOURCES} fontes por lote · PDF, JPG, PNG, WEBP, CSV, XLSX, TXT · máx. 10MB (imagens 5MB)
       </div>
 

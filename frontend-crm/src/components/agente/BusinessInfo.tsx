@@ -44,7 +44,7 @@ const sectionStyle: React.CSSProperties = {
 };
 
 const sectionHeaderStyle: React.CSSProperties = {
-  fontSize: 11,
+  fontSize: 'var(--o-fs-sm)',
   fontWeight: 600,
   letterSpacing: 1,
   textTransform: 'uppercase' as const,
@@ -62,7 +62,7 @@ const fieldRowStyle: React.CSSProperties = {
 };
 
 const labelStyle: React.CSSProperties = {
-  fontSize: 12,
+  fontSize: 'var(--o-fs-base)',
   color: 'var(--o-sub)',
   width: 80,
   flexShrink: 0,
@@ -74,7 +74,7 @@ const inputStyle: React.CSSProperties = {
   border: '1px solid var(--o-border)',
   borderRadius: 4,
   color: 'var(--o-text)',
-  fontSize: 13,
+  fontSize: 'var(--o-fs-base)',
   padding: '7px 10px',
   outline: 'none',
 };
@@ -170,7 +170,7 @@ function HoursEditor({
   return (
     <div>
       <div style={{ marginBottom: 10, overflowX: 'auto' as const }}>
-        <table style={{ width: '100%', borderCollapse: 'collapse' as const, fontSize: 13 }}>
+        <table style={{ width: '100%', borderCollapse: 'collapse' as const, fontSize: 'var(--o-fs-base)' }}>
           <tbody>
             {days.map((d, idx) => (
               <tr key={d.day} style={{ borderBottom: '1px solid var(--o-border)' }}>
@@ -199,7 +199,7 @@ function HoursEditor({
                 </td>
                 {/* Status / horários */}
                 {d.closed ? (
-                  <td style={{ padding: '7px 8px', color: 'var(--o-sub)', fontStyle: 'italic', fontSize: 12 }} colSpan={3}>
+                  <td style={{ padding: '7px 8px', color: 'var(--o-sub)', fontStyle: 'italic', fontSize: 'var(--o-fs-base)' }} colSpan={3}>
                     Fechado
                   </td>
                 ) : (
@@ -213,7 +213,7 @@ function HoursEditor({
                         style={{ ...inputStyle, width: 90, padding: '5px 6px', flex: 'none' }}
                       />
                     </td>
-                    <td style={{ padding: '7px 4px', color: 'var(--o-sub)', fontSize: 12, textAlign: 'center' as const }}>
+                    <td style={{ padding: '7px 4px', color: 'var(--o-sub)', fontSize: 'var(--o-fs-base)', textAlign: 'center' as const }}>
                       até
                     </td>
                     <td style={{ padding: '7px 4px' }}>
@@ -233,10 +233,10 @@ function HoursEditor({
         </table>
       </div>
       {saving && (
-        <div style={{ fontSize: 11, color: 'var(--o-green)', marginBottom: 6 }}>Salvando...</div>
+        <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-green)', marginBottom: 6 }}>Salvando...</div>
       )}
       <div style={{
-        fontSize: 11, color: 'var(--o-sub)', background: 'var(--o-b1)',
+        fontSize: 'var(--o-fs-sm)', color: 'var(--o-sub)', background: 'var(--o-b1)',
         borderRadius: 4, padding: '5px 8px', lineHeight: 1.5,
       }}>
         {preview}
@@ -282,7 +282,7 @@ function CustomFieldRow({
       <button
         onClick={() => onDelete(field.id)}
         title="Remover campo"
-        style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', fontSize: 13, padding: '2px 4px', flexShrink: 0 }}
+        style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', fontSize: 'var(--o-fs-base)', padding: '2px 4px', flexShrink: 0 }}
       >
         ✕
       </button>
@@ -310,7 +310,7 @@ function AddCustomModal({ onClose, onAdd }: { onClose: () => void; onAdd: (label
             <div className="font-display" style={{ fontSize: 20, fontWeight: 400, color: 'var(--o-text)' }}>
               Novo campo personalizado
             </div>
-            <div style={{ fontSize: 12, color: 'var(--o-sub)', marginTop: 3 }}>
+            <div style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-sub)', marginTop: 3 }}>
               Adicione qualquer informação relevante do seu negócio
             </div>
           </div>
@@ -318,7 +318,7 @@ function AddCustomModal({ onClose, onAdd }: { onClose: () => void; onAdd: (label
         </div>
         <div className="o-modal-body" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
           <div>
-            <label style={{ fontSize: 11, color: 'var(--o-sub)', textTransform: 'uppercase' as const, letterSpacing: 0.5, display: 'block', marginBottom: 6 }}>
+            <label style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-sub)', textTransform: 'uppercase' as const, letterSpacing: 0.5, display: 'block', marginBottom: 6 }}>
               Nome do campo *
             </label>
             <input
@@ -331,7 +331,7 @@ function AddCustomModal({ onClose, onAdd }: { onClose: () => void; onAdd: (label
             />
           </div>
           <div>
-            <label style={{ fontSize: 11, color: 'var(--o-sub)', textTransform: 'uppercase' as const, letterSpacing: 0.5, display: 'block', marginBottom: 6 }}>
+            <label style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-sub)', textTransform: 'uppercase' as const, letterSpacing: 0.5, display: 'block', marginBottom: 6 }}>
               Valor (opcional)
             </label>
             <input
@@ -450,20 +450,20 @@ export function BusinessInfo() {
   const d = (key: string) => drafts[key] ?? '';
 
   if (loading) {
-    return <div style={{ padding: '20px 0', color: 'var(--o-sub)', fontSize: 13, textAlign: 'center' }}>Carregando...</div>;
+    return <div style={{ padding: '20px 0', color: 'var(--o-sub)', fontSize: 'var(--o-fs-base)', textAlign: 'center' }}>Carregando...</div>;
   }
 
   return (
     <div>
       {/* Cabeçalho */}
       <div style={{ marginBottom: 20 }}>
-        <div style={{ fontSize: 13, color: 'var(--o-sub)' }}>
+        <div style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-sub)' }}>
           Informações disponíveis para o agente em qualquer fase do funil. Apenas campos preenchidos são injetados no prompt.
         </div>
         {filledCount > 0 && (
           <div style={{
             marginTop: 6, display: 'inline-flex', alignItems: 'center', gap: 5,
-            fontSize: 11, color: 'var(--o-green)',
+            fontSize: 'var(--o-fs-sm)', color: 'var(--o-green)',
             background: 'rgba(74,222,128,0.08)', borderRadius: 4, padding: '2px 8px',
           }}>
             ✓ {filledCount} campo{filledCount !== 1 ? 's' : ''} ativo{filledCount !== 1 ? 's' : ''} no prompt
@@ -537,7 +537,7 @@ export function BusinessInfo() {
             width: '100%', textAlign: 'left' as const, padding: 0,
           }}
         >
-          <span style={{ fontSize: 10, opacity: 0.6 }}>{showSocial ? '▼' : '▶'}</span>
+          <span style={{ fontSize: 'var(--o-fs-xs)', opacity: 0.6 }}>{showSocial ? '▼' : '▶'}</span>
           Redes Sociais
         </button>
         {showSocial && (
@@ -556,7 +556,7 @@ export function BusinessInfo() {
           <button
             onClick={() => setShowAddModal(true)}
             style={{
-              fontSize: 11, padding: '3px 10px', borderRadius: 4,
+              fontSize: 'var(--o-fs-sm)', padding: '3px 10px', borderRadius: 4,
               background: 'var(--o-b1)', border: '1px solid var(--o-border)',
               color: 'var(--o-sub)', cursor: 'pointer', textTransform: 'none' as const,
               letterSpacing: 0, fontWeight: 400,
@@ -566,7 +566,7 @@ export function BusinessInfo() {
           </button>
         </div>
         {customFields.length === 0 ? (
-          <div style={{ fontSize: 13, color: 'var(--o-sub)', fontStyle: 'italic', padding: '8px 0' }}>
+          <div style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-sub)', fontStyle: 'italic', padding: '8px 0' }}>
             Nenhum campo personalizado.
           </div>
         ) : (
@@ -589,7 +589,7 @@ export function BusinessInfo() {
               onClick={handleSaveAll}
               disabled={saving}
               style={{
-                padding: '8px 20px', borderRadius: 4, fontSize: 13, fontWeight: 500,
+                padding: '8px 20px', borderRadius: 4, fontSize: 'var(--o-fs-base)', fontWeight: 500,
                 background: 'var(--o-active)',
                 color: '#000',
                 border: 'none', cursor: saving ? 'default' : 'pointer',
@@ -600,12 +600,12 @@ export function BusinessInfo() {
             </button>
           )}
           {savedAt && !isDirty && (
-            <span style={{ fontSize: 11, color: 'var(--o-green)' }}>
+            <span style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-green)' }}>
               ✓ Salvo às {savedAt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
             </span>
           )}
           {saveError && (
-            <span style={{ fontSize: 11, color: 'var(--o-hot)' }}>{saveError}</span>
+            <span style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-hot)' }}>{saveError}</span>
           )}
         </div>
       )}

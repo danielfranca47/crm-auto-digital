@@ -192,7 +192,7 @@ export function CamadaOferta({ config, onUpdate }: CamadaOfertaProps) {
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginBottom: 24 }}>
             {/* URL do webhook */}
             <div>
-              <div className="font-mono-orion o-card-label">
+              <div className="font-data-orion o-card-label">
                 URL do webhook
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -200,7 +200,7 @@ export function CamadaOferta({ config, onUpdate }: CamadaOfertaProps) {
                   className="o-input"
                   readOnly
                   value={config.payment_webhook_url || '(gerado ao salvar o gateway)'}
-                  style={{ flex: 1, background: 'var(--o-b0)', cursor: 'default', fontSize: 12 }}
+                  style={{ flex: 1, background: 'var(--o-b0)', cursor: 'default', fontSize: 'var(--o-fs-base)' }}
                 />
                 {config.payment_webhook_url && (
                   <button className="o-btn" style={{ whiteSpace: 'nowrap' }} onClick={() => copyToClipboard(config.payment_webhook_url)}>
@@ -208,14 +208,14 @@ export function CamadaOferta({ config, onUpdate }: CamadaOfertaProps) {
                   </button>
                 )}
               </div>
-              <div style={{ fontSize: 11, color: 'var(--o-sub)', marginTop: 4, fontWeight: 300 }}>
+              <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-sub)', marginTop: 4, fontWeight: 300 }}>
                 Configure este URL no painel do {gatewayLabel} para receber notificações de compra.
               </div>
             </div>
 
             {/* Token do webhook */}
             <div>
-              <div className="font-mono-orion o-card-label">
+              <div className="font-data-orion o-card-label">
                 Token de validação (secret)
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -224,7 +224,7 @@ export function CamadaOferta({ config, onUpdate }: CamadaOfertaProps) {
                   readOnly
                   type={secretRevealed ? 'text' : 'password'}
                   value={config.payment_webhook_secret || '(não gerado)'}
-                  style={{ flex: 1, background: 'var(--o-b0)', cursor: 'default', fontSize: 12 }}
+                  style={{ flex: 1, background: 'var(--o-b0)', cursor: 'default', fontSize: 'var(--o-fs-base)' }}
                 />
                 <button className="o-btn" style={{ whiteSpace: 'nowrap' }} onClick={() => setSecretRevealed(v => !v)}>
                   {secretRevealed ? 'Ocultar' : 'Revelar'}
@@ -233,7 +233,7 @@ export function CamadaOferta({ config, onUpdate }: CamadaOfertaProps) {
                   {regenerating ? '…' : 'Regenerar'}
                 </button>
               </div>
-              <div style={{ fontSize: 11, color: 'var(--o-sub)', marginTop: 4, fontWeight: 300 }}>
+              <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-sub)', marginTop: 4, fontWeight: 300 }}>
                 Configure-o também no painel do {gatewayLabel}: é ele que prova que o aviso de compra veio mesmo de lá. Nunca o partilhe.
               </div>
             </div>

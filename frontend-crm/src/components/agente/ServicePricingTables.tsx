@@ -132,7 +132,7 @@ function ServiceRowEditor({ row, onChange, onRemove }: {
       </div>
       <button
         className="o-btn"
-        style={{ fontSize: 11, padding: '3px 8px', color: 'var(--o-hot)' }}
+        style={{ fontSize: 'var(--o-fs-sm)', padding: '3px 8px', color: 'var(--o-hot)' }}
         onClick={onRemove}
         title="Remover serviço"
       >
@@ -261,10 +261,10 @@ export function ModalServiceTable({
       {mode === 'structured' ? (
         <div>
           <div style={{ display: 'grid', gridTemplateColumns: '2fr 90px 110px 2fr auto', gap: 8, padding: '0 10px', marginBottom: 4 }}>
-            <span className="font-mono-orion" style={{ fontSize: 8, letterSpacing: 1.5, textTransform: 'uppercase', color: 'var(--o-dim)' }}>Serviço</span>
-            <span className="font-mono-orion" style={{ fontSize: 8, letterSpacing: 1.5, textTransform: 'uppercase', color: 'var(--o-dim)' }}>Duração</span>
-            <span className="font-mono-orion" style={{ fontSize: 8, letterSpacing: 1.5, textTransform: 'uppercase', color: 'var(--o-dim)' }}>Preço</span>
-            <span className="font-mono-orion" style={{ fontSize: 8, letterSpacing: 1.5, textTransform: 'uppercase', color: 'var(--o-dim)' }}>Descrição</span>
+            <span className="font-data-orion" style={{ fontSize: 'var(--o-fs-xs)', letterSpacing: 1.5, textTransform: 'uppercase', color: 'var(--o-dim)' }}>Serviço</span>
+            <span className="font-data-orion" style={{ fontSize: 'var(--o-fs-xs)', letterSpacing: 1.5, textTransform: 'uppercase', color: 'var(--o-dim)' }}>Duração</span>
+            <span className="font-data-orion" style={{ fontSize: 'var(--o-fs-xs)', letterSpacing: 1.5, textTransform: 'uppercase', color: 'var(--o-dim)' }}>Preço</span>
+            <span className="font-data-orion" style={{ fontSize: 'var(--o-fs-xs)', letterSpacing: 1.5, textTransform: 'uppercase', color: 'var(--o-dim)' }}>Descrição</span>
             <span />
           </div>
           {rows.map(row => (
@@ -275,7 +275,7 @@ export function ModalServiceTable({
               onRemove={() => removeRow(row.id)}
             />
           ))}
-          <button className="o-btn" style={{ fontSize: 11, padding: '4px 10px' }} onClick={addRow}>
+          <button className="o-btn" style={{ fontSize: 'var(--o-fs-sm)', padding: '4px 10px' }} onClick={addRow}>
             + Adicionar serviço
           </button>
         </div>
@@ -292,7 +292,7 @@ export function ModalServiceTable({
         </div>
       )}
 
-      {error && <div style={{ fontSize: 12, color: 'var(--o-hot)', marginTop: 8 }}>{error}</div>}
+      {error && <div style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-hot)', marginTop: 8 }}>{error}</div>}
     </ModalBase>
   );
 }
@@ -325,18 +325,18 @@ export function GuidedMultiTableSection({
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: hasTables ? 10 : 0 }}>
         <div style={{ minWidth: 0 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 2, flexWrap: 'wrap' }}>
-            <span style={{ fontSize: 13, color: 'var(--o-text)', fontWeight: 500 }}>{category.label}</span>
+            <span style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-text)', fontWeight: 500 }}>{category.label}</span>
             <span
-              className="font-mono-orion"
+              className="font-data-orion"
               style={{
-                fontSize: 7, letterSpacing: 1.5, textTransform: 'uppercase', padding: '1px 5px',
+                fontSize: 'var(--o-fs-xs)', letterSpacing: 1.5, textTransform: 'uppercase', padding: '1px 5px',
                 borderRadius: 2, border: `1px solid ${importanceBorder}`, color: importanceColor, flexShrink: 0,
               }}
             >
               {KNOWLEDGE_IMPORTANCE_LABELS[category.importance]}
             </span>
           </div>
-          <div style={{ fontSize: 11.5, color: 'var(--o-sub)', fontWeight: 300 }}>
+          <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-sub)', fontWeight: 300 }}>
             {hasTables ? `${items.length} tabela${items.length > 1 ? 's' : ''} cadastrada${items.length > 1 ? 's' : ''}` : category.description}
           </div>
           {!hasTables && category.when_used && (
@@ -345,7 +345,7 @@ export function GuidedMultiTableSection({
             </div>
           )}
         </div>
-        <button className="o-btn o-btn-primary" style={{ fontSize: 11, padding: '3px 10px', flexShrink: 0 }} onClick={onAdd}>
+        <button className="o-btn o-btn-primary" style={{ fontSize: 'var(--o-fs-sm)', padding: '3px 10px', flexShrink: 0 }} onClick={onAdd}>
           + Adicionar tabela
         </button>
       </div>
@@ -364,18 +364,18 @@ export function GuidedMultiTableSection({
                 }}
               >
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: 12.5, color: 'var(--o-text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  <div style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     {item.title}
                   </div>
-                  <div style={{ fontSize: 11, color: 'var(--o-sub)', fontWeight: 300, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-sub)', fontWeight: 300, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     {previewText(item)}
                   </div>
                 </div>
                 <FunnelToggle active={isActive} onChange={() => onToggleActive(item)} disabled={togglingId === item.id} />
-                <button className="o-btn" style={{ fontSize: 11, padding: '3px 8px' }} onClick={() => onEdit(item)}>Editar</button>
+                <button className="o-btn" style={{ fontSize: 'var(--o-fs-sm)', padding: '3px 8px' }} onClick={() => onEdit(item)}>Editar</button>
                 <button
                   className="o-btn"
-                  style={{ fontSize: 11, padding: '3px 8px', color: 'var(--o-hot)' }}
+                  style={{ fontSize: 'var(--o-fs-sm)', padding: '3px 8px', color: 'var(--o-hot)' }}
                   onClick={() => onDelete(item)}
                   disabled={deletingId === item.id}
                 >
