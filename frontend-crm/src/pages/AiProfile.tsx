@@ -105,7 +105,7 @@ function PainelResumo({
         title="Camada 1 — Identidade e estratégia"
         aside={<SectionTag>{layer1Complete ? 'Completa' : 'Incompleta'}</SectionTag>}
       />
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 14, marginBottom: 24 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 14, marginBottom: 24 }}>
         <EditCard label="Nome do agente"  value={config.name || '—'}                               onClick={() => onNavigate('c1')} />
         <EditCard label="Empresa"         value={config.brand_name || '—'}                         onClick={() => onNavigate('c1')} />
         <EditCard label="Tipo de agente"  value={config.template_key || '—'}                       onClick={() => onNavigate('c1')} />
@@ -120,7 +120,7 @@ function PainelResumo({
         title="Camada 2 — Qualificação"
         aside={<SectionTag>{layer2Progress}% preenchida</SectionTag>}
       />
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 14, marginBottom: 24 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 14, marginBottom: 24 }}>
         <EditCard label="Produto / Serviço"  value={config.offer_description || '—'} onClick={() => onNavigate('c2')} />
         <EditCard label="Principal dor"       value={config.main_pain || '—'}          onClick={() => onNavigate('c2')} />
         {isSdrMode ? (
@@ -154,7 +154,7 @@ function PainelResumo({
 
       {/* Camada 3 */}
       <SectionHeader title="Camada 3 — Pipeline e comportamento" />
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 14 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 14 }}>
         <EditCard label="Opt-out"        value="Automático" sub="Reconhecido e aplicado pelo CRM" onClick={() => onNavigate('c3')} />
         <EditCard label="Mídia inválida" value={MEDIA_FALLBACK_LABELS[config.media_fallback] || '—'} sub="Vídeo, figurinha e reação" onClick={() => onNavigate('c3')} />
       </div>
@@ -163,7 +163,7 @@ function PainelResumo({
       {knowledgeSummary !== null && (
         <>
           <SectionHeader title="Camada 4 — Base de conhecimento" style={{ marginTop: 24 }} />
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 14, marginTop: 8 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 14, marginTop: 8 }}>
             <EditCard
               label="Seções críticas"
               value={`${knowledgeSummary.criticalFilled} de ${knowledgeSummary.criticalTotal} preenchidas`}
@@ -181,7 +181,7 @@ function PainelResumo({
         style={{ marginTop: 24 }}
         aside={<SectionTag>{config.sales_flow?.enabled ? 'Ativo' : 'Inativo'}</SectionTag>}
       />
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 14, marginTop: 8 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 14, marginTop: 8 }}>
         <EditCard
           label="Regras configuradas"
           value={!config.sales_flow || config.sales_flow.nodes.length === 0
@@ -194,7 +194,7 @@ function PainelResumo({
 
       {/* Follow-up */}
       <SectionHeader title="Camada 8 — Follow-up" style={{ marginTop: 24 }} />
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 14, marginTop: 8 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 14, marginTop: 8 }}>
         <EditCard
           label="Disparo e cadência"
           value={followupAutoOn ? 'Disparo automático ativo' : `Manual · máx. ${config.followup_max_attempts} tentativas`}

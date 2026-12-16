@@ -96,7 +96,7 @@ function ToggleResponseStyle({ value, onChange }: {
       overflow: 'hidden',
     }}>
       <div style={{ padding: '10px 16px', background: 'var(--o-b1)', borderBottom: '1px solid var(--o-b2)' }}>
-        <span className="font-data-orion" style={{ fontSize: 'var(--o-fs-xs)', letterSpacing: '2.5px', textTransform: 'uppercase', color: 'var(--o-sub)' }}>
+        <span className="font-data-orion" style={{ fontSize: 'var(--o-fs-xs)', color: 'var(--o-sub)' }}>
           Como o agente coleta informações
         </span>
         <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-dim)', marginTop: 4 }}>
@@ -192,7 +192,7 @@ function TogglePriceDisclosure({ value, onChange }: {
       overflow: 'hidden',
     }}>
       <div style={{ padding: '10px 16px', background: 'var(--o-b1)', borderBottom: '1px solid var(--o-b2)' }}>
-        <span className="font-data-orion" style={{ fontSize: 'var(--o-fs-xs)', letterSpacing: '2.5px', textTransform: 'uppercase', color: 'var(--o-sub)' }}>
+        <span className="font-data-orion" style={{ fontSize: 'var(--o-fs-xs)', color: 'var(--o-sub)' }}>
           Se o lead perguntar o preço durante a qualificação
         </span>
         <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-dim)', marginTop: 4 }}>
@@ -382,7 +382,7 @@ function DrawerCampo({ field, isSdr, onSave, onClose, onRemove }: {
 
         {/* Divider */}
         <div style={{ borderTop: '1px solid var(--o-b2)', paddingTop: 4 }}>
-          <div style={{ fontSize: 'var(--o-fs-xs)', color: 'var(--o-dim)', letterSpacing: 1.5, textTransform: 'uppercase', marginBottom: 12 }}>
+          <div style={{ fontSize: 'var(--o-fs-xs)', color: 'var(--o-dim)', marginBottom: 12 }}>
             Modo ativo
           </div>
 
@@ -401,7 +401,7 @@ function DrawerCampo({ field, isSdr, onSave, onClose, onRemove }: {
 
         {/* Passive section */}
         <div style={{ borderTop: '1px solid var(--o-b2)', paddingTop: 4 }}>
-          <div style={{ fontSize: 'var(--o-fs-xs)', color: 'var(--o-dim)', letterSpacing: 1.5, textTransform: 'uppercase', marginBottom: 12 }}>
+          <div style={{ fontSize: 'var(--o-fs-xs)', color: 'var(--o-dim)', marginBottom: 12 }}>
             Modo passivo
           </div>
 
@@ -496,7 +496,7 @@ function AdvancedCriteria({ local, up }: {
           border: 'none', cursor: 'pointer', padding: 0, width: '100%',
         }}
       >
-        <span style={{ fontSize: 'var(--o-fs-xs)', color: 'var(--o-dim)', letterSpacing: 1.5, textTransform: 'uppercase', flex: 1, textAlign: 'left' }}>
+        <span style={{ fontSize: 'var(--o-fs-xs)', color: 'var(--o-dim)', flex: 1, textAlign: 'left' }}>
           Configurações avançadas
         </span>
         {hasCriteria && (
@@ -1371,8 +1371,8 @@ function FiltroCard({ label, count, sub, onClick, highlight, help }: {
   const hasFields = count > 0;
   return (
     <div className="o-edit-card" onClick={onClick} style={highlight ? { borderColor: 'color-mix(in srgb, var(--o-purple) 40%, transparent)' } : undefined}>
-      <div className="font-data-orion" style={{ fontSize: 'var(--o-fs-xs)', letterSpacing: 2, textTransform: 'uppercase', color: highlight ? 'var(--o-purple)' : 'var(--o-dim)', marginBottom: 6, display: 'flex', alignItems: 'center' }}>{label}{help && <FieldHelp text={help} />}</div>
-      <div style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-text)', marginBottom: 4 }}>
+      <div className="font-data-orion" style={{ fontSize: 'var(--o-fs-xs)', color: highlight ? 'var(--o-purple)' : 'var(--o-dim)', marginBottom: 6, display: 'flex', alignItems: 'center' }}>{label}{help && <FieldHelp text={help} />}</div>
+      <div className="font-data-orion" style={{ fontSize: 'var(--o-fs-lg)', fontWeight: 500, color: 'var(--o-text)', marginBottom: 4 }}>
         {count === 0 ? 'Sem campos' : `${count} campo${count !== 1 ? 's' : ''} ativo${count !== 1 ? 's' : ''}`}
       </div>
       <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-sub)', fontWeight: 300, marginBottom: 8 }}>{sub}</div>
@@ -1608,7 +1608,7 @@ function DrawerGerarCampos({
               const groupFields = editableFields.filter(f => f.group === g);
               return (
                 <div key={g} style={{ marginBottom: 16 }}>
-                  <div className="font-data-orion" style={{ fontSize: 'var(--o-fs-xs)', letterSpacing: '2.5px', textTransform: 'uppercase', color: 'var(--o-dim)', marginBottom: 8 }}>
+                  <div className="font-data-orion" style={{ fontSize: 'var(--o-fs-xs)', color: 'var(--o-dim)', marginBottom: 8 }}>
                     {GROUP_LABELS[g]}
                   </div>
                   {groupFields.map(renderField)}

@@ -829,8 +829,7 @@ function BlockModal({ phaseId, initial, knowledgeItems, onSave, onClose, groupMo
                     </div>
                     <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-sub)', lineHeight: 1.4 }}>{meta.desc}</div>
                     <span style={{
-                      display: 'inline-block', fontSize: 'var(--o-fs-xs)', fontWeight: 700, textTransform: 'uppercase',
-                      letterSpacing: '0.06em', padding: '2px 5px', borderRadius: 4, marginTop: 4,
+                      display: 'inline-block', fontSize: 'var(--o-fs-xs)', fontWeight: 700, padding: '2px 5px', borderRadius: 4, marginTop: 4,
                       background: `${meta.color}22`, color: meta.color,
                     }}>
                       {activeCat === 'trigger' ? 'GATILHO' : activeCat === 'action' ? 'AÇÃO' : 'LÓGICA'}
@@ -971,7 +970,7 @@ function RuleBuilderModal({ phaseId, knowledgeItems, onSave, onClose, customVars
                   <div>
                     <div style={{ fontSize: 'var(--o-fs-base)', fontWeight: 600, color: 'var(--o-text)', marginBottom: 2 }}>{BLOCK_TYPE_LABELS[typeId]}</div>
                     <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-sub)', lineHeight: 1.4 }}>{meta.desc}</div>
-                    <span style={{ display: 'inline-block', fontSize: 'var(--o-fs-xs)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', padding: '2px 5px', borderRadius: 4, marginTop: 4, background: `${meta.color}22`, color: meta.color }}>GATILHO</span>
+                    <span style={{ display: 'inline-block', fontSize: 'var(--o-fs-xs)', fontWeight: 700, padding: '2px 5px', borderRadius: 4, marginTop: 4, background: `${meta.color}22`, color: meta.color }}>GATILHO</span>
                   </div>
                 </div>
               );
@@ -1021,7 +1020,7 @@ function RuleBuilderModal({ phaseId, knowledgeItems, onSave, onClose, customVars
       <>
         <div style={{ padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: 12 }}>
           <div>
-            <div style={{ fontSize: 'var(--o-fs-xs)', fontWeight: 700, color: 'var(--o-sub)', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 6 }}>Gatilho</div>
+            <div style={{ fontSize: 'var(--o-fs-xs)', fontWeight: 700, color: 'var(--o-sub)', marginBottom: 6 }}>Gatilho</div>
             {triggerBlock ? (
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 12px', borderRadius: 8, border: `1.5px solid ${BLOCK_META[triggerBlock.typeId].color}55`, background: `${BLOCK_META[triggerBlock.typeId].color}10` }}>
                 <span style={{ fontSize: 16 }}>{BLOCK_META[triggerBlock.typeId].icon}</span>
@@ -1038,7 +1037,7 @@ function RuleBuilderModal({ phaseId, knowledgeItems, onSave, onClose, customVars
           </div>
 
           <div>
-            <div style={{ fontSize: 'var(--o-fs-xs)', fontWeight: 700, color: 'var(--o-sub)', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 6 }}>Ações / Lógica</div>
+            <div style={{ fontSize: 'var(--o-fs-xs)', fontWeight: 700, color: 'var(--o-sub)', marginBottom: 6 }}>Ações / Lógica</div>
             {extraBlocks.length === 0 ? (
               <div style={{ padding: '9px 12px', borderRadius: 8, border: '1.5px dashed var(--o-b1)', fontSize: 'var(--o-fs-base)', color: 'var(--o-sub)', textAlign: 'center' }}>
                 Nenhuma ação adicionada ainda
@@ -1051,7 +1050,7 @@ function RuleBuilderModal({ phaseId, knowledgeItems, onSave, onClose, customVars
                     <div key={b.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 12px', borderRadius: 8, border: '1px solid var(--o-b1)', background: 'var(--o-bg2)' }}>
                       <span style={{ fontSize: 15 }}>{meta.icon}</span>
                       <div style={{ flex: 1, minWidth: 0 }}>
-                        <div style={{ fontSize: 'var(--o-fs-xs)', fontWeight: 700, color: meta.color, textTransform: 'uppercase', letterSpacing: '0.06em' }}>{BLOCK_TYPE_LABELS[b.typeId]}</div>
+                        <div style={{ fontSize: 'var(--o-fs-xs)', fontWeight: 700, color: meta.color, letterSpacing: '0.06em' }}>{BLOCK_TYPE_LABELS[b.typeId]}</div>
                         <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-sub)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{blockSummary(b)}</div>
                       </div>
                       <button style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 14, color: 'var(--o-sub)', padding: '2px 4px' }} onClick={() => removeExtra(b.id)}>✕</button>
@@ -1232,8 +1231,7 @@ function OpenerCard({ block, onEdit, onRemove, label, badge, accentColor = '#38b
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <span style={{
-            fontSize: 'var(--o-fs-xs)', fontWeight: 700, letterSpacing: '1.5px', textTransform: 'uppercase',
-            color: accentColor, fontFamily: 'monospace',
+            fontSize: 'var(--o-fs-xs)', fontWeight: 700, color: accentColor, fontFamily: 'monospace',
           }}>{label}</span>
           <span style={{
             fontSize: 'var(--o-fs-xs)', padding: '1px 6px', borderRadius: 4,
@@ -1381,7 +1379,7 @@ function PhaseSection({ phase, onAddBlock, onEditBlock, onRemoveBlock, onAddToGr
                   <span style={{ fontSize: 16, flexShrink: 0 }}>{meta.icon}</span>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 2 }}>
-                      <span style={{ fontSize: 'var(--o-fs-xs)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.07em', color: meta.color }}>
+                      <span style={{ fontSize: 'var(--o-fs-xs)', fontWeight: 700, color: meta.color }}>
                         {block.typeId.replace(/_/g, ' ')}
                       </span>
                       {block.typeId === 'orientacao' && block.strict && (
@@ -1417,7 +1415,7 @@ function PhaseSection({ phase, onAddBlock, onEditBlock, onRemoveBlock, onAddToGr
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10, background: `${meta.color}12`, padding: '9px 12px' }}>
                     <span style={{ fontSize: 16, flexShrink: 0 }}>{meta.icon}</span>
                     <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontSize: 'var(--o-fs-xs)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.07em', color: meta.color }}>
+                      <div style={{ fontSize: 'var(--o-fs-xs)', fontWeight: 700, color: meta.color }}>
                         Lógica de Ramificação
                       </div>
                       <div style={{ fontSize: 'var(--o-fs-base)', fontWeight: 600, color: 'var(--o-text)' }}>
@@ -1876,7 +1874,7 @@ export function CamadaFluxoVenda({ config, onUpdate }: Props) {
           border: '1.5px solid #a78bfa30', borderRadius: 12, padding: '12px 12px 4px',
           marginBottom: 8, background: 'transparent',
         }}>
-          <div style={{ fontSize: 'var(--o-fs-xs)', fontFamily: 'monospace', color: '#a78bfa', letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 10, display: 'flex', alignItems: 'center', gap: 6 }}>
+          <div style={{ fontSize: 'var(--o-fs-xs)', fontFamily: 'monospace', color: '#a78bfa', marginBottom: 10, display: 'flex', alignItems: 'center', gap: 6 }}>
             <span>Fases de Agendamento (3A / 3B)</span>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 0 }}>

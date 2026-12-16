@@ -47,7 +47,6 @@ const sectionHeaderStyle: React.CSSProperties = {
   fontSize: 'var(--o-fs-sm)',
   fontWeight: 600,
   letterSpacing: 1,
-  textTransform: 'uppercase' as const,
   color: 'var(--o-sub)',
   marginBottom: 10,
   paddingBottom: 6,
@@ -318,7 +317,7 @@ function AddCustomModal({ onClose, onAdd }: { onClose: () => void; onAdd: (label
         </div>
         <div className="o-modal-body" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
           <div>
-            <label style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-sub)', textTransform: 'uppercase' as const, letterSpacing: 0.5, display: 'block', marginBottom: 6 }}>
+            <label style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-sub)', letterSpacing: 0.5, display: 'block', marginBottom: 6 }}>
               Nome do campo *
             </label>
             <input
@@ -331,7 +330,7 @@ function AddCustomModal({ onClose, onAdd }: { onClose: () => void; onAdd: (label
             />
           </div>
           <div>
-            <label style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-sub)', textTransform: 'uppercase' as const, letterSpacing: 0.5, display: 'block', marginBottom: 6 }}>
+            <label style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-sub)', letterSpacing: 0.5, display: 'block', marginBottom: 6 }}>
               Valor (opcional)
             </label>
             <input

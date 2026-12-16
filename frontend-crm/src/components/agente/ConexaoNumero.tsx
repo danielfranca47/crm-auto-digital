@@ -210,8 +210,7 @@ export function ConexaoNumero() {
             <span
               className="font-data-orion"
               style={{
-                fontSize: 'var(--o-fs-xs)', letterSpacing: '1.5px', textTransform: 'uppercase',
-                color: isConnected ? 'var(--o-active)' : 'var(--o-hot)',
+                fontSize: 'var(--o-fs-xs)', color: isConnected ? 'var(--o-active)' : 'var(--o-hot)',
               }}
             >
               {isConnected ? 'Conectado' : 'Desconectado'}
@@ -290,7 +289,7 @@ export function ConexaoNumero() {
             gap: 16,
           }}
         >
-          <div className="font-data-orion" style={{ fontSize: 'var(--o-fs-xs)', letterSpacing: 2, textTransform: 'uppercase', color: 'var(--o-sub)' }}>
+          <div className="font-data-orion" style={{ fontSize: 'var(--o-fs-xs)', color: 'var(--o-sub)' }}>
             {qrPayload.pair_code ? 'Código de pareamento' : 'Escaneie com o WhatsApp'}
           </div>
 
@@ -379,7 +378,7 @@ export function ConexaoNumero() {
         <div className="o-card-header">
           <span
             className="font-data-orion"
-            style={{ fontSize: 'var(--o-fs-xs)', letterSpacing: '2.5px', textTransform: 'uppercase', color: 'var(--o-sub)' }}
+            style={{ fontSize: 'var(--o-fs-xs)', color: 'var(--o-sub)' }}
           >
             Histórico de sessões
           </span>
@@ -403,7 +402,7 @@ export function ConexaoNumero() {
 function StatCard({ label, value, delta, color }: { label: string; value: string; delta: string; color: string }) {
   return (
     <div className="o-stat-card">
-      <div className="font-data-orion" style={{ fontSize: 'var(--o-fs-xs)', letterSpacing: '2.5px', textTransform: 'uppercase', color: 'var(--o-dim)', marginBottom: 10 }}>
+      <div className="font-data-orion" style={{ fontSize: 'var(--o-fs-xs)', color: 'var(--o-dim)', marginBottom: 10 }}>
         {label}
       </div>
       <div className="font-display" style={{ fontSize: 22, fontWeight: 400, lineHeight: 1, marginBottom: 4, color }}>

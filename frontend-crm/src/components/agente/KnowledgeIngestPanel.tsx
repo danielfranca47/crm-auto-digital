@@ -272,8 +272,8 @@ export function KnowledgeIngestPanel({
           A IA está lendo os arquivos e páginas enviados e preenchendo as seções da base de
           conhecimento que eles cobrirem. Isso costuma levar menos de um minuto.
         </div>
-        <div className="font-data-orion" style={{ fontSize: 'var(--o-fs-xs)', letterSpacing: 2, color: 'var(--o-dim)', marginTop: 18 }}>
-          EXTRAINDO → CLASSIFICANDO → GRAVANDO
+        <div className="font-data-orion" style={{ fontSize: 'var(--o-fs-xs)', color: 'var(--o-dim)', marginTop: 18 }}>
+          Extraindo → Classificando → Gravando
         </div>
       </div>
     );
@@ -373,7 +373,7 @@ export function KnowledgeIngestPanel({
 
         {applied.length > 0 && (
           <div style={{ marginBottom: 16 }}>
-            <div className="font-data-orion" style={{ fontSize: 'var(--o-fs-xs)', letterSpacing: 2, textTransform: 'uppercase', color: 'var(--o-active)', marginBottom: 8 }}>
+            <div className="font-data-orion" style={{ fontSize: 'var(--o-fs-xs)', color: 'var(--o-active)', marginBottom: 8 }}>
               ✓ Gravadas na base ({applied.length})
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -422,7 +422,7 @@ export function KnowledgeIngestPanel({
 
         {failedSources.length > 0 && (
           <div style={{ marginBottom: 16 }}>
-            <div className="font-data-orion" style={{ fontSize: 'var(--o-fs-xs)', letterSpacing: 2, textTransform: 'uppercase', color: 'var(--o-hot)', marginBottom: 6 }}>
+            <div className="font-data-orion" style={{ fontSize: 'var(--o-fs-xs)', color: 'var(--o-hot)', marginBottom: 6 }}>
               Fontes com falha
             </div>
             {failedSources.map((s, i) => (

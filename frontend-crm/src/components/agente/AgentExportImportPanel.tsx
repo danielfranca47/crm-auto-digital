@@ -353,7 +353,7 @@ export function AgentExportImportPanel({ config, onClose, onImportSuccess }: Pro
               {/* Preview card */}
               {importPayload && !importError && (
                 <div style={{ border: '1px solid var(--o-b1)', borderRadius: 8, padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 6 }}>
-                  <div style={{ fontSize: 'var(--o-fs-sm)', textTransform: 'uppercase', letterSpacing: 1, color: 'var(--o-sub)', marginBottom: 4 }}>Agente detectado</div>
+                  <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-sub)', marginBottom: 4 }}>Agente detectado</div>
                   <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--o-text)' }}>{importPayload.agent_name}</div>
                   <div style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-sub)' }}>
                     {importPayload.includes_training

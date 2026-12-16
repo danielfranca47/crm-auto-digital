@@ -261,10 +261,10 @@ export function ModalServiceTable({
       {mode === 'structured' ? (
         <div>
           <div style={{ display: 'grid', gridTemplateColumns: '2fr 90px 110px 2fr auto', gap: 8, padding: '0 10px', marginBottom: 4 }}>
-            <span className="font-data-orion" style={{ fontSize: 'var(--o-fs-xs)', letterSpacing: 1.5, textTransform: 'uppercase', color: 'var(--o-dim)' }}>Serviço</span>
-            <span className="font-data-orion" style={{ fontSize: 'var(--o-fs-xs)', letterSpacing: 1.5, textTransform: 'uppercase', color: 'var(--o-dim)' }}>Duração</span>
-            <span className="font-data-orion" style={{ fontSize: 'var(--o-fs-xs)', letterSpacing: 1.5, textTransform: 'uppercase', color: 'var(--o-dim)' }}>Preço</span>
-            <span className="font-data-orion" style={{ fontSize: 'var(--o-fs-xs)', letterSpacing: 1.5, textTransform: 'uppercase', color: 'var(--o-dim)' }}>Descrição</span>
+            <span className="font-data-orion" style={{ fontSize: 'var(--o-fs-xs)', color: 'var(--o-dim)' }}>Serviço</span>
+            <span className="font-data-orion" style={{ fontSize: 'var(--o-fs-xs)', color: 'var(--o-dim)' }}>Duração</span>
+            <span className="font-data-orion" style={{ fontSize: 'var(--o-fs-xs)', color: 'var(--o-dim)' }}>Preço</span>
+            <span className="font-data-orion" style={{ fontSize: 'var(--o-fs-xs)', color: 'var(--o-dim)' }}>Descrição</span>
             <span />
           </div>
           {rows.map(row => (
@@ -329,7 +329,7 @@ export function GuidedMultiTableSection({
             <span
               className="font-data-orion"
               style={{
-                fontSize: 'var(--o-fs-xs)', letterSpacing: 1.5, textTransform: 'uppercase', padding: '1px 5px',
+                fontSize: 'var(--o-fs-xs)', padding: '1px 5px',
                 borderRadius: 2, border: `1px solid ${importanceBorder}`, color: importanceColor, flexShrink: 0,
               }}
             >

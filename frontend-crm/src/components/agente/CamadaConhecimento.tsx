@@ -40,7 +40,7 @@ export function PhaseTag({ phase }: { phase: string }) {
     <span
       className="font-data-orion"
       style={{
-        fontSize: 'var(--o-fs-xs)', letterSpacing: 1, textTransform: 'uppercase', padding: '2px 6px',
+        fontSize: 'var(--o-fs-xs)', padding: '2px 6px',
         borderRadius: 3, background: colors.bg, color: colors.text, flexShrink: 0,
         whiteSpace: 'nowrap',
       }}
@@ -356,7 +356,7 @@ function ModalGuided({
         padding: '10px 14px', marginBottom: 16, fontSize: 'var(--o-fs-base)', color: 'var(--o-sub)',
         lineHeight: 1.6,
       }}>
-        <span className="font-data-orion" style={{ fontSize: 'var(--o-fs-xs)', letterSpacing: 2, textTransform: 'uppercase', color: 'var(--o-dim)', display: 'block', marginBottom: 4 }}>
+        <span className="font-data-orion" style={{ fontSize: 'var(--o-fs-xs)', color: 'var(--o-dim)', display: 'block', marginBottom: 4 }}>
           O que preencher
         </span>
         {category.hint}
@@ -541,7 +541,7 @@ function ModalView({ item, onClose }: { item: KnowledgeItem; onClose: () => void
     >
       {allMedia.length > 0 && (
         <div style={{ marginBottom: 16 }}>
-          <div className="font-data-orion" style={{ fontSize: 'var(--o-fs-xs)', letterSpacing: 2, textTransform: 'uppercase', color: 'var(--o-dim)', marginBottom: 8 }}>
+          <div className="font-data-orion" style={{ fontSize: 'var(--o-fs-xs)', color: 'var(--o-dim)', marginBottom: 8 }}>
             Mídia para envio ao lead
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -759,7 +759,7 @@ function FunnelProgressBar({
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 5 }}>
-              <span style={{ fontSize: 'var(--o-fs-xs)', color: isSelected ? colors.text : 'var(--o-sub)', textTransform: 'uppercase', letterSpacing: 1, fontFamily: 'var(--font-mono)', transition: 'color 0.15s' }}>
+              <span style={{ fontSize: 'var(--o-fs-xs)', color: isSelected ? colors.text : 'var(--o-sub)', fontFamily: 'var(--font-mono)', transition: 'color 0.15s' }}>
                 {phase}
               </span>
               <span style={{ fontSize: 'var(--o-fs-xs)', color: 'var(--o-dim)', fontFamily: 'var(--font-mono)' }}>
@@ -889,7 +889,7 @@ function GuidedSectionCard({
               <span
                 className="font-data-orion"
                 style={{
-                  fontSize: 'var(--o-fs-xs)', letterSpacing: 1.5, textTransform: 'uppercase', padding: '1px 5px',
+                  fontSize: 'var(--o-fs-xs)', padding: '1px 5px',
                   borderRadius: 2, border: `1px solid ${importanceBorder}`, color: importanceColor, flexShrink: 0,
                 }}
               >
@@ -904,7 +904,7 @@ function GuidedSectionCard({
                 <span
                   className="font-data-orion"
                   style={{
-                    fontSize: 'var(--o-fs-xs)', letterSpacing: 1.5, textTransform: 'uppercase', padding: '1px 5px',
+                    fontSize: 'var(--o-fs-xs)', padding: '1px 5px',
                     borderRadius: 2, border: '1px solid var(--o-b2)', color: 'var(--o-sub)', flexShrink: 0,
                   }}
                   title="Preenchido automaticamente pela IA a partir dos materiais importados — revise e edite à vontade"
@@ -916,7 +916,7 @@ function GuidedSectionCard({
                 <span
                   className="font-data-orion"
                   style={{
-                    fontSize: 'var(--o-fs-xs)', letterSpacing: 1.5, textTransform: 'uppercase', padding: '1px 5px',
+                    fontSize: 'var(--o-fs-xs)', padding: '1px 5px',
                     borderRadius: 2, border: '1px solid var(--o-hot-b)', color: 'var(--o-hot)',
                     flexShrink: 0,
                   }}
@@ -1250,7 +1250,7 @@ export function CamadaConhecimento({
           }}>
             <div style={{ width: 8, height: 8, borderRadius: '50%', flexShrink: 0, background: readiness.dot }} />
             <div style={{ flex: 1, minWidth: 0 }}>
-              <span className="font-data-orion" style={{ fontSize: 'var(--o-fs-xs)', letterSpacing: 1.5, textTransform: 'uppercase', color: readiness.color }}>
+              <span className="font-data-orion" style={{ fontSize: 'var(--o-fs-xs)', color: readiness.color }}>
                 {readiness.label}
               </span>
               <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-sub)', fontWeight: 300, marginTop: 2 }}>
@@ -1401,7 +1401,7 @@ export function CamadaConhecimento({
                     <span
                       className="font-data-orion"
                       style={{
-                        fontSize: 'var(--o-fs-xs)', letterSpacing: 1.5, textTransform: 'uppercase', padding: '1px 5px',
+                        fontSize: 'var(--o-fs-xs)', padding: '1px 5px',
                         borderRadius: 2, border: `1px solid ${importanceBorder}`, color: importanceColor, flexShrink: 0,
                       }}
                     >
@@ -1490,11 +1490,11 @@ export function CamadaConhecimento({
       {extraItems.length > 0 && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 90px 100px 80px 140px', gap: 12, padding: '4px 12px' }}>
-            <span className="font-data-orion" style={{ fontSize: 'var(--o-fs-xs)', letterSpacing: 2, textTransform: 'uppercase', color: 'var(--o-dim)' }}>Título</span>
-            <span className="font-data-orion" style={{ fontSize: 'var(--o-fs-xs)', letterSpacing: 2, textTransform: 'uppercase', color: 'var(--o-dim)' }}>Tipo</span>
-            <span className="font-data-orion" style={{ fontSize: 'var(--o-fs-xs)', letterSpacing: 2, textTransform: 'uppercase', color: 'var(--o-dim)' }}>Atualizado</span>
-            <span className="font-data-orion" style={{ fontSize: 'var(--o-fs-xs)', letterSpacing: 2, textTransform: 'uppercase', color: 'var(--o-dim)' }}>Funil</span>
-            <span className="font-data-orion" style={{ fontSize: 'var(--o-fs-xs)', letterSpacing: 2, textTransform: 'uppercase', color: 'var(--o-dim)' }}>Ações</span>
+            <span className="font-data-orion" style={{ fontSize: 'var(--o-fs-xs)', color: 'var(--o-dim)' }}>Título</span>
+            <span className="font-data-orion" style={{ fontSize: 'var(--o-fs-xs)', color: 'var(--o-dim)' }}>Tipo</span>
+            <span className="font-data-orion" style={{ fontSize: 'var(--o-fs-xs)', color: 'var(--o-dim)' }}>Atualizado</span>
+            <span className="font-data-orion" style={{ fontSize: 'var(--o-fs-xs)', color: 'var(--o-dim)' }}>Funil</span>
+            <span className="font-data-orion" style={{ fontSize: 'var(--o-fs-xs)', color: 'var(--o-dim)' }}>Ações</span>
           </div>
           {extraItems.map(item => {
             const isActive = activeOverrides.has(item.id)

@@ -222,7 +222,7 @@ function StepCategory({
         <span
           className="font-data-orion"
           style={{
-            fontSize: 'var(--o-fs-xs)', letterSpacing: 1.5, textTransform: 'uppercase', padding: '1px 5px',
+            fontSize: 'var(--o-fs-xs)', padding: '1px 5px',
             borderRadius: 2,
             border: `1px solid ${isCritical ? 'var(--o-hot-b)' : 'var(--o-b1)'}`,
             color: isCritical ? 'var(--o-hot)' : 'var(--o-dim)',
@@ -243,7 +243,7 @@ function StepCategory({
       }}>
         <span
           className="font-data-orion"
-          style={{ fontSize: 'var(--o-fs-xs)', letterSpacing: 2, textTransform: 'uppercase', color: 'var(--o-dim)', display: 'block', marginBottom: 4 }}
+          style={{ fontSize: 'var(--o-fs-xs)', color: 'var(--o-dim)', display: 'block', marginBottom: 4 }}
         >
           O que preencher
         </span>
@@ -334,7 +334,7 @@ function StepDone({
         <div>
           <div
             className="font-data-orion"
-            style={{ fontSize: 'var(--o-fs-xs)', letterSpacing: 1.5, textTransform: 'uppercase', color: readiness.color, marginBottom: 4 }}
+            style={{ fontSize: 'var(--o-fs-xs)', color: readiness.color, marginBottom: 4 }}
           >
             {readiness.label}
           </div>
@@ -355,7 +355,7 @@ function StepDone({
           </div>
           <div
             className="font-data-orion"
-            style={{ fontSize: 'var(--o-fs-xs)', letterSpacing: 1.5, textTransform: 'uppercase', color: 'var(--o-dim)', marginTop: 4 }}
+            style={{ fontSize: 'var(--o-fs-xs)', color: 'var(--o-dim)', marginTop: 4 }}
           >
             críticas
           </div>
@@ -369,7 +369,7 @@ function StepDone({
           </div>
           <div
             className="font-data-orion"
-            style={{ fontSize: 'var(--o-fs-xs)', letterSpacing: 1.5, textTransform: 'uppercase', color: 'var(--o-dim)', marginTop: 4 }}
+            style={{ fontSize: 'var(--o-fs-xs)', color: 'var(--o-dim)', marginTop: 4 }}
           >
             recomendadas
           </div>
@@ -463,7 +463,7 @@ export function CamadaConhecimentoWizard({ rawCategories, agentConfig, onComplet
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
           <span
             className="font-data-orion"
-            style={{ fontSize: 'var(--o-fs-xs)', letterSpacing: 2, textTransform: 'uppercase', color: 'var(--o-dim)' }}
+            style={{ fontSize: 'var(--o-fs-xs)', color: 'var(--o-dim)' }}
           >
             {stepLabel}
           </span>
@@ -473,8 +473,7 @@ export function CamadaConhecimentoWizard({ rawCategories, agentConfig, onComplet
                 onClick={onExit}
                 className="font-data-orion"
                 style={{
-                  fontSize: 'var(--o-fs-xs)', letterSpacing: 1.5, textTransform: 'uppercase',
-                  color: 'var(--o-dim)', background: 'none', border: 'none',
+                  fontSize: 'var(--o-fs-xs)', color: 'var(--o-dim)', background: 'none', border: 'none',
                   cursor: 'pointer', padding: 0, textDecoration: 'underline',
                 }}
               >

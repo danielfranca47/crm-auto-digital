@@ -17,8 +17,6 @@ function GroupHeader({ label }: { label: string }) {
         padding: '4px 12px 2px',
         fontSize: 'var(--o-fs-xs)',
         fontWeight: 600,
-        textTransform: 'uppercase',
-        letterSpacing: '0.06em',
         color: 'var(--o-sub, #888)',
       }}
     >

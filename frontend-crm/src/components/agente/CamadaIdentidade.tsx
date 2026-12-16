@@ -341,7 +341,7 @@ function ModalLlmProvider({ provider, model, onSave, onClose }: {
       ))}
       {localProvider === 'openrouter' && (
         <div style={{ marginTop: 16 }}>
-          <div className="font-data-orion" style={{ fontSize: 'var(--o-fs-xs)', letterSpacing: '2.5px', textTransform: 'uppercase', color: 'var(--o-sub)', marginBottom: 10 }}>
+          <div className="font-data-orion" style={{ fontSize: 'var(--o-fs-xs)', color: 'var(--o-sub)', marginBottom: 10 }}>
             Modelo no OpenRouter
           </div>
           {models.map(o => (
@@ -444,7 +444,7 @@ export function CamadaIdentidade({ config, onUpdate, resumo }: CamadaIdentidadeP
     <>
       {/* Seletor de tipo de agente */}
       <div style={{ marginBottom: 24 }}>
-        <div className="font-data-orion" style={{ fontSize: 'var(--o-fs-xs)', letterSpacing: '2.5px', textTransform: 'uppercase', color: 'var(--o-sub)', marginBottom: 12 }}>
+        <div className="font-data-orion" style={{ fontSize: 'var(--o-fs-xs)', color: 'var(--o-sub)', marginBottom: 12 }}>
           Tipo de agente
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
