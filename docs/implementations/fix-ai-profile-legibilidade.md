@@ -172,6 +172,40 @@ camadas de uma vez (são classes, não estilos inline).
 |---|---|
 | `frontend-crm/src/styles/orion.css` | `--o-dim` corrigido nos dois temas; `--o-faint` novo; variáveis de escala; família das classes de dado → IBM Plex Sans; ~25 classes passam a usar a escala; sai `text-transform: uppercase` e a entreletra larga; bloco `prefers-reduced-motion` |
 | `frontend-crm/index.html` | `DM+Mono` → `IBM+Plex+Sans` no link do Google Fonts |
+| `frontend-crm/tailwind.config.ts` | alias `orion-mono` → `orion-data` (não havia uso no código) |
+
+### Commits Fase 1
+
+| # | Commit | O que foi implementado |
+|---|---|---|
+| 1 | `bec17e5f` | escala tipográfica e contraste AA na base do Orion |
+
+**Detalhes do commit `bec17e5f`:** 29 edições em `orion.css`, aplicadas e validadas
+por script. Além do planeado, apareceu uma falha que o diagnóstico inicial não
+tinha medido — ver abaixo.
+
+#### Achado durante a Fase 1: os selos do tema claro também falhavam
+
+O diagnóstico inicial mediu o contraste contra três fundos (`--o-bg`, `--o-s1`,
+`--o-s2`) e concluiu que só `--o-dim` falhava. Ao medir também o caso real dos
+selos — texto sobre o seu **próprio fundo translúcido** composto sobre o card —
+apareceram três falhas no tema claro:
+
+| selo | sobre `s1` | sobre `s2` (hover do card) |
+|---|---|---|
+| `badge-warn` "Parcial" | 4.63 | **4.16 ❌** |
+| `badge-miss` "Pendente"/"Crítico" | **4.44 ❌** | **3.98 ❌** |
+
+Agravante: `.o-edit-card:hover` muda o fundo para `--o-s2`, portanto **passar o
+rato por cima do card tornava o selo menos legível**.
+
+Correção: `--o-warn` `#8f6309` → `#855c08` e `--o-hot` `#c1432a` → `#b03d26` no
+tema claro, com os respetivos `-dim` e `-b`. Matiz e saturação mantidas — só mais
+fundos. É o mínimo que passa AA; valores intermédios foram testados e não chegam.
+Resultado: todos os pares passam, mínimo 4.56.
+
+> `--o-s3` ficou fora da verificação por não ser superfície de texto: só pinta a
+> calha do `.o-slider` e o fundo do `.o-toggle`, e nenhum componente o usa.
 
 ### Fase 2 — primitivas partilhadas (`src/components/agente/ui/`)
 

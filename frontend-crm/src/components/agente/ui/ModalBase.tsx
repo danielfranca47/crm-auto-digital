@@ -32,7 +32,7 @@ export function ModalBase({
         <div className="o-modal-header">
           <div>
             <div className="font-display" style={{ fontSize: 22, fontWeight: 400, color: 'var(--o-text)' }}>{title}</div>
-            <div style={{ fontSize: 12, color: 'var(--o-sub)', fontWeight: 300, marginTop: 3 }}>{sub}</div>
+            <div style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-sub)', marginTop: 3, lineHeight: 1.55 }}>{sub}</div>
           </div>
           <button className="o-close-btn" onClick={onClose}>✕</button>
         </div>

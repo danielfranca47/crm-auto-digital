@@ -20,7 +20,7 @@ export function DrawerBase({ title, sub, onClose, onSave, saveDisabled, children
         <div className="o-drawer-header">
           <div>
             <div className="font-display" style={{ fontSize: 20, fontWeight: 400, color: 'var(--o-text)' }}>{title}</div>
-            <div style={{ fontSize: 11.5, color: 'var(--o-sub)', marginTop: 4, fontWeight: 300 }}>{sub}</div>
+            <div style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-sub)', marginTop: 4, lineHeight: 1.55 }}>{sub}</div>
           </div>
           <button className="o-close-btn" onClick={onClose}>✕</button>
         </div>
