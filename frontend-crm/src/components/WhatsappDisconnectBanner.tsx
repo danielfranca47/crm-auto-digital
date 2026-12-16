@@ -19,7 +19,7 @@ export default function WhatsappDisconnectBanner() {
         </span>
       </div>
       <a
-        href="/ai-profile"
+        href="/ai-profile/conexao"
         className="shrink-0 ml-4 px-3 py-1 rounded-lg text-xs font-semibold transition bg-red-600 hover:bg-red-500 text-white"
       >
         Reconectar

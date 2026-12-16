@@ -384,7 +384,7 @@ qualquer página autenticada enquanto a desconexão não for resolvida:
   `refetchInterval: 60_000`.
 - `frontend-crm/src/components/WhatsappDisconnectBanner.tsx` — banner
   vermelho fixo, montado em `App.tsx` (`AppShell`) ao lado do
-  `UsageAlertBanner`; link para `/ai-profile`. Some sozinho assim que
+  `UsageAlertBanner`; link para `/ai-profile/conexao`. Some sozinho assim que
   `disconnect_alert_sent_at` é limpo na reconexão — reflete o estado ao vivo,
   sem "marcar como lido".
 

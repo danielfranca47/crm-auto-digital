@@ -203,6 +203,10 @@
   white-space: nowrap;
   user-select: none;
 }
+a.o-subnav-item { text-decoration: none; }
+/* A barra tem overflow auto: com o anel de foco por fora (o padrão, +2px) só
+   se veem os lados, o resto fica cortado. Por dentro aparece inteiro. */
+a.o-subnav-item:focus-visible { outline-offset: -2px; }
 .o-subnav-item:hover { color: var(--o-sub); }
 .o-subnav-item.o-active { color: var(--o-text); border-bottom-color: var(--o-active); }
 

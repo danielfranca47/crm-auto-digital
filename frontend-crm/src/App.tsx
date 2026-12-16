@@ -193,7 +193,9 @@ const App = () => (
                 >
                   <Route path="/onboarding" element={<Onboarding />} />
                   <Route path="/spy-agent" element={<SpyAgent />} />
-                  <Route path="/ai-profile" element={<AiProfile />} />
+                  {/* Endereço antigo da página (há e-mails enviados com ele) */}
+                  <Route path="/ai-profile" element={<Navigate to="/ai-profile/resumo" replace />} />
+                  <Route path="/ai-profile/:secao" element={<AiProfile />} />
                   <Route path="/agentes-info" element={<TiposAgentes />} />
                   <Route path="/debug-ai-profile" element={<DebugAiProfile />} />
                 </Route>

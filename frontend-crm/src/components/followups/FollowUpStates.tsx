@@ -76,7 +76,7 @@ export function FollowUpFirstUse({ agentType }: { agentType: AgentTypeKey | null
           </Button>
           {agentType !== "agent_2" && (
             <Button variant="outline" size="sm" className={quietButtonClass} asChild>
-              <Link to="/ai-profile">Configurar follow-up automático</Link>
+              <Link to="/ai-profile/follow-up">Configurar follow-up automático</Link>
             </Button>
           )}
         </div>

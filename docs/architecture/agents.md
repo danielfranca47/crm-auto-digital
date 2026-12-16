@@ -355,6 +355,42 @@ rascunho, cabeçalho e rodapé de cada painel) mais um componente por camada em
 `CamadaPipeline`, `CamadaConhecimento`, `CamadaApresentacao`, `CamadaOferta`,
 `CamadaFluxoVenda`, `CamadaFollowup`).
 
+**A navegação entre painéis é por rota**, uma por painel. O painel ativo vem de
+`useParams()` — não de estado — para que cada aba fique no histórico do browser
+e o voltar percorra as abas visitadas em vez de sair da página. Os slugs estão
+em `SLUG_BY_PANEL`/`PANEL_BY_SLUG`, no topo de `AiProfile.tsx`:
+
+| Painel | Rota |
+|---|---|
+| Resumo | `/ai-profile/resumo` |
+| ① Identidade | `/ai-profile/identidade` |
+| ② Qualificação | `/ai-profile/qualificacao` |
+| ③ Pipeline | `/ai-profile/pipeline` |
+| ④ Conhecimento | `/ai-profile/conhecimento` |
+| ⑤ Apresentação | `/ai-profile/apresentacao` |
+| ⑥ Oferta | `/ai-profile/oferta` |
+| ⑦ Fluxo de venda | `/ai-profile/fluxo-de-venda` |
+| ⑧ Follow-up | `/ai-profile/follow-up` |
+| Conexão | `/ai-profile/conexao` |
+
+Três redirects, todos com `replace` para não empilharem histórico:
+
+- `/ai-profile` sem secção → `/ai-profile/resumo` (em `App.tsx`). É o endereço
+  que `backend-core/app/services/whatsapp_connections.py` manda por e-mail e o
+  destino dos links internos genéricos — não pode deixar de funcionar.
+- Slug desconhecido → Resumo.
+- `apresentacao` ou `oferta` numa conta cujo `agent_mode` não tem essa camada
+  → Resumo, **só depois de `loading` ser `false`**: o default local é
+  `sdr_scheduler` e antes de a configuração chegar expulsaria uma conta de modo
+  direto da sua própria camada ⑥.
+
+Mudar de secção muda só o parâmetro da rota, logo o componente não desmonta e o
+rascunho por publicar (`config` vs. `savedConfig`) sobrevive à troca de aba.
+
+Os itens do subnav são `<Link>` com `aria-current="page"` no ativo e as classes
+`o-subnav-item`/`o-focusable`: alcançáveis por `Tab`, com o mesmo anel de foco
+dos cards, e abríveis em separador novo.
+
 **Todas as peças visuais vêm de `frontend-crm/src/components/agente/ui/`:**
 `EditCard`, `DrawerBase`, `ModalBase`, `OptCard`, `SliderField`, `ToggleRow`,
 `TagField`, `SectionHeader`/`SectionTag`, `PanelChrome` (`DraftBanner`,

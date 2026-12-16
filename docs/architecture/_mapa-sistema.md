@@ -174,7 +174,7 @@ whatsapp_worker (polling)
 | `src/components/ScheduleAppointmentDialog.tsx` | Dialog criar/editar compromisso (slot-click e modo edição) |
 | `src/hooks/useAppointments.ts` | Hooks React Query para CRUD de appointments |
 | `src/pages/Dashboard.tsx` | Estado do agente, avisos, agenda de hoje e leads por etapa — ver [`dashboard.md`](dashboard.md) |
-| `src/pages/AiProfile.tsx` | Configuração completa do agente (todas as camadas) |
+| `src/pages/AiProfile.tsx` | Configuração completa do agente — uma rota por camada (`/ai-profile/:secao`) |
 | `src/pages/Playground.tsx` | Simulação de conversa; coordena upload de áudio + chat |
 | `src/pages/AssistenteIA.tsx` | Chat com IA assistente |
 | `src/pages/Prospeccao.tsx` | Prospecção de leads |

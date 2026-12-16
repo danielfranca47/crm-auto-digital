@@ -5,24 +5,6 @@
 > `/ai-profile` do `frontend-crm`: primitivas partilhadas, selos honestos e o
 > controlo certo em cada campo).
 
-## M1 — Navegação lateral da página alcançável por teclado
-
-**Prioridade: MÉDIA**
-
-Os 9 itens de navegação do topo da página (`Resumo`, `①`–`⑧`, `Conexão`) são
-`div.o-subnav-item` com `onClick` em `frontend-crm/src/pages/AiProfile.tsx`:
-0 dos 9 é alcançável por `Tab`, medido com o browser automatizado em `main` e
-na branch da revisão. Depois dessa revisão, todos os cards, opções e
-interruptores das camadas são `<button>` com foco visível — a navegação entre
-painéis é o único caminho da página que ainda exige rato, o que a torna
-intransponível para quem não o usa.
-
-A correção é a mesma que foi feita nos cards: `<button type="button">` com
-`aria-current` no item ativo, mantendo as classes `o-subnav-item`/`o-active` e
-o estilo de foco já definido em `src/styles/orion.css`. Ver
-[`docs/architecture/agents.md`](../architecture/agents.md), secção "UI de
-`/ai-profile` — primitivas partilhadas e regras de campo".
-
 ## M2 — Selo verde quando o modelo de agente é desconhecido
 
 **Prioridade: MÉDIA**
@@ -86,3 +68,30 @@ em [`docs/architecture/agents.md`](../architecture/agents.md), secção "UI de
 > `docs/architecture/agentes/` e as skills `agente-0X-*` sempre que essa página
 > muda. Uma alteração só de tipografia não muda o comportamento de nenhum
 > agente, mas convém confirmar que nenhum doc descreve o aspeto da página.
+
+## M5 — Aviso ao fechar o separador com rascunho por publicar
+
+**Prioridade: MÉDIA**
+
+Entre camadas o rascunho já sobrevive: o painel ativo passou a vir da rota e o
+componente deixou de desmontar ao trocar de aba. O que continua sem rede é
+fechar o separador do browser, ou sair do CRM, com alterações por publicar —
+desaparecem sem um aviso.
+
+Um `beforeunload` enquanto `isDirty` em
+`frontend-crm/src/pages/AiProfile.tsx` resolve. Cuidado óbvio: desligar o aviso
+assim que a configuração é publicada, para não perguntar a quem já guardou.
+
+## M6 — Rotas dentro das camadas que têm navegação própria
+
+**Prioridade: BAIXA**
+
+`/ai-profile/:secao` chega ao nível da camada. Dentro de algumas — a Base de
+Conhecimento é a mais visível — há navegação própria que continua só em
+estado, com exatamente o problema que a página tinha antes: o voltar do browser
+salta a camada inteira em vez de recuar um passo lá dentro.
+
+Só vale a pena se alguém sentir mesmo essa falta — esse é o gatilho. O padrão
+a seguir é o mesmo: `SLUG_BY_PANEL`/`PANEL_BY_SLUG` e um nível a mais na rota,
+documentado em [`docs/architecture/agents.md`](../architecture/agents.md),
+secção "UI de `/ai-profile`".
