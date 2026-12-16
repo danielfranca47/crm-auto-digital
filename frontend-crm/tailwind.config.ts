@@ -88,7 +88,7 @@ export default {
 			},
 			fontFamily: {
 				'orion-display': ['"Playfair Display"', 'Georgia', 'serif'],
-				'orion-mono':    ['"DM Mono"', 'monospace'],
+				'orion-data':    ['"IBM Plex Sans"', 'system-ui', 'sans-serif'],
 				'orion-serif':   ['Literata', 'Georgia', 'serif'],
 			},
 			borderRadius: {
