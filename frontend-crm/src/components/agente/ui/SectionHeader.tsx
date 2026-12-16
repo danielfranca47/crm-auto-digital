@@ -5,14 +5,28 @@ export interface SectionHeaderProps {
   title: string;
   /** Contagem, percentagem ou estado do grupo, alinhado à direita. */
   aside?: ReactNode;
+  /**
+   * Marca visual do grupo, antes do título. Só quando esse glifo identifica o
+   * grupo também noutro sítio do ecrã — ex.: o ícone de uma camada, que é o
+   * mesmo da barra de navegação. Um ícone que só aparece aqui é decoração.
+   */
+  icon?: ReactNode;
   style?: CSSProperties;
 }
 
 /** Cabeçalho de um grupo de campos dentro de uma camada. */
-export function SectionHeader({ title, aside, style }: SectionHeaderProps) {
+export function SectionHeader({ title, aside, icon, style }: SectionHeaderProps) {
   return (
     <div className="o-section-hdr" style={style}>
-      <span className="font-data-orion o-eyebrow">{title}</span>
+      {/* O .o-section-hdr alinha pela linha de base, que deixaria o ícone
+          descaído: o título e o ícone alinham entre si pelo centro. */}
+      <span
+        className="font-data-orion o-eyebrow"
+        style={icon ? { display: 'flex', alignItems: 'center', gap: 9 } : undefined}
+      >
+        {icon}
+        {title}
+      </span>
       {aside}
     </div>
   );

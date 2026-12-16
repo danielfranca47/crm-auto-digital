@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import type { ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Sun, Moon } from 'lucide-react';
+import { ArrowLeft, ArrowUpDown, HelpCircle, Moon, Sun } from 'lucide-react';
 import { useTheme } from '@/contexts/ThemeContext';
 import { OrionShell } from '@/components/agente/OrionShell';
 import { CamadaIdentidade } from '@/components/agente/CamadaIdentidade';
@@ -14,6 +14,8 @@ import { CamadaOferta } from '@/components/agente/CamadaOferta';
 import { ConexaoNumero } from '@/components/agente/ConexaoNumero';
 import { CamadaFluxoVenda } from '@/components/agente/CamadaFluxoVenda';
 import { AgentExportImportPanel } from '@/components/agente/AgentExportImportPanel';
+import { LAYER_META, LayerIcon, layerEyebrow } from '@/components/agente/layerMeta';
+import type { PanelId } from '@/components/agente/layerMeta';
 import { DraftBanner, EditCard, PanelFooter, PanelHeader, SectionHeader, SectionTag } from '@/components/agente/ui';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { useToast } from '@/hooks/use-toast';
@@ -24,8 +26,9 @@ import { AGENT_MODE_LABELS, IDENTITY_MODE_LABELS, MEDIA_FALLBACK_LABELS, TEMPLAT
 
 interface KnowledgeSummary { criticalFilled: number; criticalTotal: number; }
 
-// ─── Tipos de painel ─────────────────────────────────────────
-type PanelId = 'overview' | 'c1' | 'c2' | 'c3' | 'c4' | 'c5' | 'c6' | 'fluxo' | 'followup' | 'conexao';
+// O tipo `PanelId`, o nome curto e o ícone de cada secção vivem em
+// `components/agente/layerMeta.tsx` — é de lá que a barra de navegação e os
+// cabeçalhos do Resumo tiram os dois, para nunca divergirem.
 
 // ─── Rotas: um endereço por painel ───────────────────────────
 // Cada painel vive em `/ai-profile/<slug>`. Sem isto a troca de aba não
@@ -136,6 +139,7 @@ function PainelResumo({
 
       {/* Camada 1 */}
       <SectionHeader
+        icon={<LayerIcon panel="c1" size={16} muted />}
         title="Camada 1 — Identidade e estratégia"
         aside={<SectionTag tone={layer1Complete ? 'ok' : 'warn'}>{layer1Complete ? 'Completa' : 'Incompleta'}</SectionTag>}
       />
@@ -151,6 +155,7 @@ function PainelResumo({
 
       {/* Camada 2 */}
       <SectionHeader
+        icon={<LayerIcon panel="c2" size={16} muted />}
         title="Camada 2 — Qualificação"
         aside={<SectionTag tone={layer2Progress === 100 ? 'ok' : layer2Progress === 0 ? 'hot' : 'warn'}>{layer2Progress}% preenchida</SectionTag>}
       />
@@ -187,7 +192,7 @@ function PainelResumo({
       </div>
 
       {/* Camada 3 */}
-      <SectionHeader title="Camada 3 — Pipeline e comportamento" />
+      <SectionHeader icon={<LayerIcon panel="c3" size={16} muted />} title="Camada 3 — Pipeline e comportamento" />
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 14 }}>
         <EditCard label="Opt-out"        value="Automático" sub="Reconhecido e aplicado pelo CRM" onClick={() => onNavigate('c3')} />
         <EditCard label="Mídia inválida" value={MEDIA_FALLBACK_LABELS[config.media_fallback] || '—'} sub="Vídeo, figurinha e reação" onClick={() => onNavigate('c3')} />
@@ -196,7 +201,7 @@ function PainelResumo({
       {/* Camada 4 */}
       {knowledgeSummary !== null && (
         <>
-          <SectionHeader title="Camada 4 — Base de conhecimento" style={{ marginTop: 24 }} />
+          <SectionHeader icon={<LayerIcon panel="c4" size={16} muted />} title="Camada 4 — Base de conhecimento" style={{ marginTop: 24 }} />
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 14, marginTop: 8 }}>
             <EditCard
               label="Seções críticas"
@@ -211,6 +216,7 @@ function PainelResumo({
 
       {/* Fluxo de Venda */}
       <SectionHeader
+        icon={<LayerIcon panel="fluxo" size={16} muted />}
         title="Camada 7 — Fluxo de venda"
         style={{ marginTop: 24 }}
         aside={<SectionTag tone={config.sales_flow?.enabled ? 'ok' : undefined}>{config.sales_flow?.enabled ? 'Ativo' : 'Inativo'}</SectionTag>}
@@ -227,7 +233,7 @@ function PainelResumo({
       </div>
 
       {/* Follow-up */}
-      <SectionHeader title="Camada 8 — Follow-up" style={{ marginTop: 24 }} />
+      <SectionHeader icon={<LayerIcon panel="followup" size={16} muted />} title="Camada 8 — Follow-up" style={{ marginTop: 24 }} />
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 14, marginTop: 8 }}>
         <EditCard
           label="Disparo e cadência"
@@ -246,8 +252,10 @@ function PainelResumo({
  * Sem `onSave` o painel é de leitura (ex.: Conhecimento, Conexão).
  */
 function LayerPanel({
-  title, description, children, dirty, saving, onSave, onBack, saveLabel,
+  panel, title, description, children, dirty, saving, onSave, onBack, saveLabel,
 }: {
+  /** Qual secção é: dá o ícone e o número do cabeçalho. */
+  panel: PanelId;
   title: string;
   description: string;
   children: ReactNode;
@@ -270,7 +278,18 @@ function LayerPanel({
           onCancel={onBack}
         />
       )}
-      <PanelHeader title={title} description={description} />
+      <PanelHeader
+        eyebrow={
+          layerEyebrow(panel) && (
+            <>
+              <LayerIcon panel={panel} size={14} />
+              {layerEyebrow(panel)}
+            </>
+          )
+        }
+        title={title}
+        description={description}
+      />
       {children}
       {onBack && (
         <PanelFooter
@@ -318,23 +337,24 @@ export default function AiProfile() {
   const isDirectMode   = config.agent_mode === 'direto' || config.agent_mode === 'closer';
   const isScheduleMode = !isDirectMode;
 
-  // Subnav config
-  const navItems: { id: PanelId; label: string; badge?: number }[] = [
-    { id: 'overview', label: 'Resumo' },
-    { id: 'c1',       label: '① Identidade' },
-    { id: 'c2',       label: '② Qualificação' },
-    { id: 'c3',       label: '③ Pipeline' },
+  // Subnav config — nome e ícone vêm do LAYER_META, para a barra e o Resumo
+  // nunca divergirem. A ordem é a da sequência das camadas.
+  const navItems: { id: PanelId; badge?: number }[] = [
+    { id: 'overview' },
+    { id: 'c1' },
+    { id: 'c2' },
+    { id: 'c3' },
     {
-      id: 'c4', label: '④ Conhecimento',
+      id: 'c4',
       badge: knowledgeSummary && knowledgeSummary.criticalFilled < knowledgeSummary.criticalTotal
         ? knowledgeSummary.criticalTotal - knowledgeSummary.criticalFilled
         : undefined,
     },
-    ...(isScheduleMode ? [{ id: 'c5' as PanelId, label: '⑤ Apresentação' }] : []),
-    ...(isDirectMode   ? [{ id: 'c6' as PanelId, label: '⑥ Oferta' }]      : []),
-    { id: 'fluxo' as PanelId, label: '⑦ Fluxo de Venda' },
-    { id: 'followup' as PanelId, label: '⑧ Follow-up' },
-    { id: 'conexao',  label: 'Conexão' },
+    ...(isScheduleMode ? [{ id: 'c5' as PanelId }] : []),
+    ...(isDirectMode   ? [{ id: 'c6' as PanelId }] : []),
+    { id: 'fluxo' as PanelId },
+    { id: 'followup' as PanelId },
+    { id: 'conexao' },
   ];
 
   useEffect(() => {
@@ -466,9 +486,21 @@ export default function AiProfile() {
           >
             {theme === 'dark' ? <Sun size={14} /> : <Moon size={14} />}
           </button>
-          <button className="o-btn" onClick={() => setShowExportImport(true)}>↕ Exportar / Importar</button>
-          <Link to="/agentes-info" className="o-btn">? Entenda os tipos de agentes</Link>
-          <Link to="/" className="o-btn">← CRM</Link>
+          {/* Os glifos ↕ ? ← eram texto: vinham de outra fonte que não a do
+              rótulo, cada um com o seu peso. Agora são do mesmo conjunto dos
+              ícones das secções. */}
+          <button className="o-btn" onClick={() => setShowExportImport(true)}>
+            <ArrowUpDown size={14} aria-hidden="true" />
+            Exportar / Importar
+          </button>
+          <Link to="/agentes-info" className="o-btn">
+            <HelpCircle size={14} aria-hidden="true" />
+            Entenda os tipos de agentes
+          </Link>
+          <Link to="/" className="o-btn">
+            <ArrowLeft size={14} aria-hidden="true" />
+            CRM
+          </Link>
         </div>
       </header>
 
@@ -491,7 +523,8 @@ export default function AiProfile() {
               className={`o-subnav-item o-focusable ${ativo ? 'o-active' : ''}`}
               aria-current={ativo ? 'page' : undefined}
             >
-              {item.label}
+              <LayerIcon panel={item.id} active={ativo} />
+              {LAYER_META[item.id].navLabel}
               {item.badge != null && item.badge > 0 && (
                 <span className="o-num-badge">{item.badge}</span>
               )}
@@ -515,6 +548,7 @@ export default function AiProfile() {
         )}
         {activePanel === 'c1' && (
           <LayerPanel
+            panel="c1"
             title="Identidade e estratégia"
             description="Define quem é o agente, como ele se apresenta, com qual tom fala e como aborda vendas."
             dirty={isDirty} saving={saving} onSave={handleSave}
@@ -525,6 +559,7 @@ export default function AiProfile() {
         )}
         {activePanel === 'c2' && (
           <LayerPanel
+            panel="c2"
             title="Qualificação"
             description="Define o contexto do negócio e as perguntas dos três filtros de qualificação."
             dirty={isDirty} saving={saving} onSave={handleSave}
@@ -535,6 +570,7 @@ export default function AiProfile() {
         )}
         {activePanel === 'c3' && (
           <LayerPanel
+            panel="c3"
             title="Pipeline e comportamento"
             description="Configura como o agente reage a eventos, gerencia a cadência e protege o número."
             dirty={isDirty} saving={saving} onSave={handleSave}
@@ -545,6 +581,7 @@ export default function AiProfile() {
         )}
         {activePanel === 'c4' && (
           <LayerPanel
+            panel="c4"
             title="Base de conhecimento"
             description="Documentos e textos que o agente consulta durante as conversas."
             onBack={() => navigate('overview')}
@@ -554,6 +591,7 @@ export default function AiProfile() {
         )}
         {activePanel === 'c5' && isScheduleMode && (
           <LayerPanel
+            panel="c5"
             title="Apresentação e agendamento"
             description="Dossiê pré-reunião, disponibilidade de horários e integração de calendário."
             dirty={isDirty} saving={saving} onSave={handleSave}
@@ -564,6 +602,7 @@ export default function AiProfile() {
         )}
         {activePanel === 'c6' && isDirectMode && (
           <LayerPanel
+            panel="c6"
             title="Oferta e pagamento"
             description="Mídia do pitch, detalhes da oferta e integração com gateway de pagamento."
             dirty={isDirty} saving={saving} onSave={handleSave}
@@ -574,6 +613,7 @@ export default function AiProfile() {
         )}
         {activePanel === 'fluxo' && (
           <LayerPanel
+            panel="fluxo"
             title="Fluxo de Venda"
             description="Regras condicionais que ativam instruções específicas do agente em momentos cruciais da conversa."
             dirty={isDirty} saving={saving} onSave={handleSave}
@@ -584,6 +624,7 @@ export default function AiProfile() {
         )}
         {activePanel === 'followup' && (
           <LayerPanel
+            panel="followup"
             title="Follow-up"
             description="Lembrete de reunião, cadência, disparo automático e instruções de conteúdo para as mensagens de follow-up."
             dirty={isDirty} saving={saving} onSave={handleSave}
@@ -594,6 +635,7 @@ export default function AiProfile() {
         )}
         {activePanel === 'conexao' && (
           <LayerPanel
+            panel="conexao"
             title="Conexão do WhatsApp"
             description="Gerencie a conexão do número de WhatsApp vinculado a este agente."
           >

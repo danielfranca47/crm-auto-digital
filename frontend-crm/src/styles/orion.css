@@ -313,13 +313,17 @@ a.o-subnav-item:focus-visible { outline-offset: -2px; }
   align-items: center;
 }
 
-/* Cabeçalho de um painel de camada. */
+/* Cabeçalho de um painel de camada. Leva o ícone da camada antes do número,
+   o mesmo glifo que a barra de navegação usa para esta secção. */
 .o-panel-eyebrow {
   font-family: 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
   font-size: var(--o-fs-sm);
   line-height: var(--o-lh-snug);
   color: var(--o-purple);
   margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
 }
 .o-panel-title {
   font-size: var(--o-fs-display);

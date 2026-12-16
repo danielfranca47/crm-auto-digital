@@ -1,3 +1,4 @@
+import { ArrowLeft } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 /** Aviso de que há alterações por publicar, com as ações para resolver isso. */
@@ -60,7 +61,10 @@ export function PanelFooter({ saveLabel, onSave, saving, dirty, onBack }: {
           {saving ? 'Salvando…' : saveLabel}
         </button>
       )}
-      <button className="o-btn" onClick={onBack}>← Voltar</button>
+      <button className="o-btn" onClick={onBack}>
+        <ArrowLeft size={14} aria-hidden="true" />
+        Voltar
+      </button>
     </div>
   );
 }

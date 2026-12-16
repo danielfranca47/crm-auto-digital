@@ -1,3 +1,4 @@
+import { ChevronRight } from 'lucide-react';
 import { FieldHelp } from '../FieldHelp';
 
 /**
@@ -70,7 +71,7 @@ export function EditCard({
           {badgeText}
         </span>
       )}
-      {onClick && <span className="o-edit-arrow">›</span>}
+      {onClick && <ChevronRight className="o-edit-arrow" size={16} strokeWidth={1.75} aria-hidden="true" />}
     </>
   );
 
