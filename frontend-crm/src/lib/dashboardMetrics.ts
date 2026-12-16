@@ -173,21 +173,21 @@ export function agentStatus(whatsapp: WhatsappState, replies: RepliesState): Age
       key: "whatsapp",
       tone: "danger",
       label: "WhatsApp desconectado",
-      action: { label: "Reconectar", to: "/ai-profile" },
+      action: { label: "Reconectar", to: "/ai-profile/conexao" },
     });
   } else if (whatsapp === "not-connected") {
     items.push({
       key: "whatsapp",
       tone: "warning",
       label: "WhatsApp ainda não conectado",
-      action: { label: "Conectar", to: "/ai-profile" },
+      action: { label: "Conectar", to: "/ai-profile/conexao" },
     });
   } else if (whatsapp === "unknown") {
     items.push({
       key: "whatsapp",
       tone: "neutral",
       label: "Conexão do WhatsApp não confirmada",
-      action: { label: "Verificar", to: "/ai-profile" },
+      action: { label: "Verificar", to: "/ai-profile/conexao" },
     });
   }
 
