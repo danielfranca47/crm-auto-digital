@@ -93,7 +93,36 @@ monta esse endereço em e-mails já enviados a clientes.
 
 | # | Commit | O que foi implementado |
 |---|---|---|
-| 1 | `(pendente)` | — |
+| 1 | `b3864673` | rotas por camada + subnav em `<Link>` + docs |
+
+**Detalhes do commit `b3864673`:**
+- `frontend-crm/src/App.tsx` — `/ai-profile` passa a `<Navigate to="/ai-profile/resumo" replace />`; nova rota `/ai-profile/:secao` com a página
+- `frontend-crm/src/pages/AiProfile.tsx` — `SLUG_BY_PANEL`/`PANEL_BY_SLUG` e `aiProfilePath()` no topo do ficheiro; `activePanel` vem de `useParams()`; `navigate(panel)` escreve na URL (assinatura inalterada, por isso `PainelResumo` e os `onBack` não mudaram); `window.scrollTo` passa a efeito em `[activePanel]`; dois efeitos de redirect (`replace`) para slug desconhecido e para camada que o `agent_mode` não tem, este último só com `loading === false`; subnav de `div`+`onClick` para `<Link>` com `aria-current` e `o-focusable`
+- `frontend-crm/src/styles/orion.css` — `a.o-subnav-item { text-decoration: none; }`
+- `docs/architecture/agents.md` — secção "UI de `/ai-profile`" ganha o mapa de rotas, os três redirects e a nota de que o rascunho sobrevive à troca de aba
+- `docs/plans/ai-profile-pagina-melhorias-futuras.md` e `docs/plans/README.md` — item M1 removido (resolvido pelos `<Link>`)
+
+### Relatório da Fase 1 (linguagem simples)
+
+Cada aba da página passou a ter o seu próprio endereço — `/ai-profile/resumo`,
+`/ai-profile/identidade`, `/ai-profile/qualificacao`, e assim por diante. Isso
+muda três coisas no dia-a-dia:
+
+1. **O "voltar" do browser agora anda para trás dentro da página**, aba a aba,
+   em vez de atirar o utilizador para fora dela. O rascunho por publicar deixa
+   de se perder nesse gesto.
+2. **Dá para guardar nos favoritos, recarregar com F5 ou enviar a alguém o
+   endereço de uma camada concreta** e cair exatamente lá.
+3. **Os separadores do topo passaram a ser links a sério**: abrem em separador
+   novo com o botão do meio do rato e chegam-se por `Tab`, coisa que antes era
+   impossível (era o item M1 da lista de melhorias, agora resolvido).
+
+O endereço antigo, `/ai-profile`, continua a funcionar e leva ao Resumo — havia
+e-mails enviados a clientes com ele. Endereços inventados (`/ai-profile/xpto`)
+e camadas que o agente da conta não tem também voltam ao Resumo, em vez de
+mostrarem um ecrã em branco.
+
+**Para validar:** Cenários P1, P2, P3, P4, P5 e P6, abaixo (P7 já validado).
 
 ---
 
@@ -111,7 +140,26 @@ monta esse endereço em e-mails já enviados a clientes.
 
 | # | Commit | O que foi implementado |
 |---|---|---|
-| 1 | `(pendente)` | — |
+| 1 | `57d660e8` | avisos de WhatsApp e de follow-up apontam para a camada certa |
+
+**Detalhes do commit `57d660e8`:**
+- `frontend-crm/src/components/WhatsappDisconnectBanner.tsx` — botão "Reconectar" do banner vermelho
+- `frontend-crm/src/lib/dashboardMetrics.ts` — ações "Reconectar", "Conectar" e "Verificar" do estado do agente no Dashboard
+- `frontend-crm/src/components/followups/FollowUpStates.tsx` — "Configurar follow-up automático"
+- `docs/architecture/whatsapp-connection.md` — destino do banner atualizado
+
+### Relatório da Fase 2 (linguagem simples)
+
+Os avisos que falam de um assunto concreto passam a abrir a camada desse
+assunto: o banner vermelho de WhatsApp desligado e os botões de conexão do
+Dashboard vão direto à Conexão; "Configurar follow-up automático" vai direto à
+Camada 8. Antes todos caíam no Resumo e deixavam a procura para o utilizador.
+
+Os links genéricos — menu lateral, cartões do agente no Dashboard, onboarding,
+Tipos de Agentes — ficaram como estavam: levam ao Resumo, que é o destino certo
+para quem só quer "ir à configuração".
+
+**Para validar:** Cenário P8, abaixo.
 
 ---
 
@@ -142,7 +190,9 @@ monta esse endereço em e-mails já enviados a clientes.
 - [ ] `Enter` abre a secção focada
 
 ### Cenário P7 — Build
-- [ ] `npm run build` no `frontend-crm` sem erros de TypeScript
+- [x] `npm run build` no `frontend-crm` sem erros
+- [x] `tsc -p tsconfig.app.json`: 61 erros, os mesmos antigos de `main`, nenhum nos ficheiros alterados
+- **Validado em:** 16/12/2026 — build em 10,19s; `grep` por `AiProfile`, `App.tsx`, `dashboardMetrics`, `FollowUpStates` e `WhatsappDisconnect` na saída do `tsc` não devolve nada
 
 ### Cenário P8 — Avisos abrem a secção certa (Fase 2)
 - [ ] Banner de WhatsApp desligado → `/ai-profile/conexao`
