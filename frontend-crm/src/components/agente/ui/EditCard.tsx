@@ -77,9 +77,12 @@ export function EditCard({
     return <div className="o-edit-card" style={{ ...style, cursor: 'default' }}>{content}</div>;
   }
 
+  // O conteúdo vai dentro de um <div>: um <button> centra na vertical o que tem
+  // dentro, e com uma só caixa a ocupar a altura toda o texto fica em cima,
+  // como num <div>.
   return (
     <button type="button" className="o-edit-card" style={style} onClick={onClick}>
-      {content}
+      <div className="o-edit-card-body">{content}</div>
     </button>
   );
 }

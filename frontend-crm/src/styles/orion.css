@@ -285,6 +285,16 @@ button.o-opt-card,
 button.o-toggle { font: inherit; color: inherit; }
 button.o-edit-card,
 button.o-opt-card { width: 100%; text-align: left; }
+/* Um <button> centra na vertical o que tem dentro; um <div> alinha em cima. Sem
+   isto, o texto de um card mais baixo do que a linha da grelha desce para o
+   meio. Com uma caixa só, esticada, o conteúdo volta a assentar em cima. */
+button.o-edit-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+}
+.o-edit-card-body { width: 100%; }
 button.o-toggle   { padding: 0; appearance: none; -webkit-appearance: none; }
 button.o-focusable { font: inherit; color: inherit; text-align: left; appearance: none; -webkit-appearance: none; }
 .o-edit-card:focus-visible,
