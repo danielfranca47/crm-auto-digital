@@ -259,8 +259,38 @@ que já existiam ficam como estão, no topo.
 | 3 | `638f26cc` | topbar, CTA, carregamento e as 6 grelhas de `AiProfile.tsx` |
 | 4 | `b1a7fe2a` | Qualificação, Conhecimento e Fluxo de Venda (271 alterações) |
 | 5 | `d4ce790b` | as 14 camadas e painéis restantes (210 alterações) |
+| 6 | `2e2268d0` | maiúsculas forçadas e entreletra larga, achadas pelo teste de ecrã |
 
-Total: **481 declarações de tamanho mapeadas** e 54 usos de classe renomeados.
+Total: **481 declarações de tamanho mapeadas**, 54 usos de classe renomeados e
+**56 maiúsculas forçadas removidas**.
+
+### Fase 6 — o que o teste de ecrã apanhou
+
+As capturas mostraram a correção a meio. A Fase 1 tinha tirado as maiúsculas e a
+entreletra de 2–3px **das classes**, mas sobravam **56 declarações inline** que o
+mapa de tamanhos não tocava. Rótulos como `COMO O AGENTE COLETA INFORMAÇÕES` e
+`FILTRO 1 · PERFIL E FIT` continuavam esticados a 12px — a 2px de entreletra num
+corpo de 12px, as palavras deixam de se ler como palavras.
+
+Os textos de origem já estavam em caixa normal: era só a CSS que os punha em
+maiúsculas, por isso tirar o `textTransform` devolveu a caixa certa sem mexer no
+texto. Exceções: `KnowledgeIngestPanel` tinha as maiúsculas na própria string
+(`EXTRAINDO → CLASSIFICANDO → GRAVANDO`), reescrita em caixa normal, e
+`BusinessInfo` usava `'uppercase' as const`, que o primeiro regex não apanhou.
+
+**Mantidos de propósito:** o logotipo "Orion CRM" da topbar (é marca, não rótulo)
+e a entreletra de 4px do código de emparelhamento do WhatsApp, que existe para se
+conseguir transcrever caractere a caractere.
+
+Ainda na Fase 6, duas correções que vieram da mesma leitura das capturas:
+
+- **A grelha ficara com 4 colunas no desktop.** `minmax(260px, 1fr)` é pequeno
+  demais para o painel de 1128px — cabiam 4 onde o original tinha 3. Passou a
+  `minmax(300px, 1fr)`: 3 colunas no desktop, 2 a 700px, 1 em ecrã estreito.
+- **O valor do card estava a herdar a serifada.** Passou a `.font-data-orion` —
+  é o dado principal da página e ganha algarismos tabulares, que alinham as
+  contagens. A linha `sub` por baixo fica na serifada, por ser explicação.
+  Regra que daqui resulta: **o dado é sans, a explicação é serifada.**
 
 ---
 
@@ -285,17 +315,45 @@ Total: **481 declarações de tamanho mapeadas** e 54 usos de classe renomeados.
 - **Validado em:** 16/12/2026
 
 ### Cenário P1 — Os 10 painéis legíveis nos dois temas (ecrã)
-- [ ] Capturar Resumo + ①–⑧ + Conexão, tema escuro e claro, em `main` e na branch
-- [ ] Confirmar nas capturas: etiqueta legível em todos os cards, valor dominante,
-      selos de estado como única cor saturada
+- [x] 40 capturas: Resumo + ①–⑧ + Conexão, nos dois temas, nos dois modos de
+      agente (`sdr_scheduler` mostra o painel ⑤, `direto` mostra o ⑥)
+- [x] **Medição em runtime:** o teste lê `getComputedStyle().fontSize` de cada nó
+      com texto próprio e visível, depois da CSS resolver. **0 textos abaixo de
+      12px**, nos 10 painéis e nos dois temas. Distribuição aplicada pelo
+      browser: 12px (642), 13px (174), 14px (282), 16px (156), 18px (2),
+      20px (2), 22px (8), 26px (20)
+- [x] Etiqueta legível em todos os cards; valor a 16px em sans com peso; selos de
+      estado como única cor saturada
+- **Validado em:** 16/12/2026 — puppeteer-core com API simulada e Chrome local
 
 ### Cenário P2 — Grelha reflui em janela estreita
-- [ ] Reduzir a janela a ~700px no painel Resumo
-- [ ] Confirmar: os cards refluem em vez de espremer em 3 colunas fixas
+- [x] 1440px → **3 colunas** (igual ao original)
+- [x] 700px → **2 colunas**, card de 327px
+- **Validado em:** 16/12/2026 — na primeira volta deu 4 colunas no desktop, o que
+      levou à correção de `minmax` descrita na Fase 6
 
 ### Cenário M1 — Leitura confortável (manual, com o utilizador)
 - [ ] Percorrer os 8 separadores de camada + Resumo + Conexão nos dois temas
 - [ ] Confirmar que se lê tudo sem esforço
+- **Pendente:** é o único check que exige o olho do utilizador
+
+### Como repetir o teste de ecrã
+
+O script foi temporário e não ficou no repo. Para o reconstruir, o que custou a
+descobrir:
+
+- `puppeteer-core` com o Chrome local (`C:/Program Files/Google/Chrome/...`),
+  instalado com `npm i --no-save` para não sujar o `package.json`.
+- Vite próprio na porta **5199** (5173, 8000 e 8001 são do utilizador), com
+  `hmr: false` e a pasta atual em `frontend-crm`.
+- `localStorage`: `crm_token` e `crm-theme`.
+- **CORS:** `api-client.ts` faz `fetch` com `credentials: "include"`. Nesse modo o
+  Chrome **recusa** `Access-Control-Allow-Origin: *` — tem de vir a origem exata
+  mais `Access-Control-Allow-Credentials: true`, e o preflight só passa com
+  `Access-Control-Allow-Headers: Authorization,Content-Type`.
+- **`/me/entitlements` tem de devolver um produto `crm` com `status: "active"`**,
+  senão `pickCrmSubscription` devolve `"none"` e a app mostra o ecrã de escolher
+  plano em vez da página.
 
 ---
 
