@@ -462,7 +462,7 @@ function SharedCard({ stage }: { stage: Stage }) {
       <div style={{ width: 44, height: 44, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: mono, fontSize: 11, fontWeight: 500, flexShrink: 0, position: 'relative', zIndex: 2, border: '1px solid', background: 'var(--o-bg)', ...whoStyle.icon }}>
         {stage.icon}
       </div>
-      <div onClick={() => setOpen(v => !v)} style={{ background: 'var(--o-surface)', border: '1px solid var(--o-b1)', borderRadius: 8, cursor: 'pointer', overflow: 'hidden' }}>
+      <div onClick={() => setOpen(v => !v)} style={{ background: 'var(--o-s1)', border: '1px solid var(--o-b1)', borderRadius: 8, cursor: 'pointer', overflow: 'hidden' }}>
         <div style={{ padding: '13px 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
           <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--o-text)', flex: 1 }}>{stage.title}</span>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
@@ -850,7 +850,7 @@ export default function TiposAgentes() {
               { icon: '🎯', title: 'Filtra os leads',   desc: 'Identifica quem tem perfil e interesse real antes de te chamar. Você foca só em quem vale.' },
               { icon: '📅', title: 'Agenda reuniões',   desc: 'Marca horários direto na sua agenda e envia um resumo completo do lead antes do encontro.' },
             ].map(c => (
-              <div key={c.title} style={{ background: 'var(--o-surface)', border: '1px solid var(--o-b1)', borderRadius: 8, padding: '18px 16px' }}>
+              <div key={c.title} style={{ background: 'var(--o-s1)', border: '1px solid var(--o-b1)', borderRadius: 8, padding: '18px 16px' }}>
                 <div style={{ fontSize: 22, marginBottom: 12 }}>{c.icon}</div>
                 <h3 style={{ fontSize: 14, fontWeight: 600, color: 'var(--o-text)', marginBottom: 8 }}>{c.title}</h3>
                 <p style={{ fontSize: 13, color: 'var(--o-sub)', lineHeight: 1.7 }}>{c.desc}</p>
@@ -901,7 +901,7 @@ export default function TiposAgentes() {
           {QUIZ.map((quiz, qi) => {
             const answer = quizAnswers[qi];
             return (
-              <div key={qi} style={{ background: 'var(--o-surface)', border: '1px solid var(--o-b1)', borderRadius: 10, overflow: 'hidden', marginBottom: 20 }}>
+              <div key={qi} style={{ background: 'var(--o-s1)', border: '1px solid var(--o-b1)', borderRadius: 10, overflow: 'hidden', marginBottom: 20 }}>
                 <div style={{ padding: '18px 22px', borderBottom: '1px solid var(--o-b1)' }}>
                   <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--o-text)', marginBottom: 4 }}>{quiz.q}</div>
                   <div style={{ fontSize: 12, color: 'var(--o-dim)', fontFamily: mono }}>{quiz.hint}</div>
@@ -972,7 +972,7 @@ export default function TiposAgentes() {
           <p style={sIntro}>Definições simples para os termos técnicos usados nas configurações e pipelines.</p>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
             {GLOSSARY.map(({ term, def }) => (
-              <div key={term} style={{ background: 'var(--o-surface)', border: '1px solid var(--o-b1)', borderRadius: 8, padding: '14px 16px' }}>
+              <div key={term} style={{ background: 'var(--o-s1)', border: '1px solid var(--o-b1)', borderRadius: 8, padding: '14px 16px' }}>
                 <div style={{ fontFamily: mono, fontSize: 11.5, fontWeight: 500, color: 'var(--o-active)', marginBottom: 5 }}>{term}</div>
                 <div style={{ fontSize: 12.5, color: 'var(--o-sub)', lineHeight: 1.6 }}>{def}</div>
               </div>
@@ -999,7 +999,7 @@ export default function TiposAgentes() {
         </section>
 
         {/* ══ CTA ══ */}
-        <div style={{ background: 'var(--o-surface)', border: '1px solid var(--o-b1)', borderRadius: 12, padding: '36px 40px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 24, marginTop: 56 }}>
+        <div style={{ background: 'var(--o-s1)', border: '1px solid var(--o-b1)', borderRadius: 12, padding: '36px 40px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 24, marginTop: 56 }}>
           <div>
             <h3 style={{ fontFamily: "'Playfair Display', serif", fontSize: 22, fontWeight: 400, color: 'var(--o-text)', marginBottom: 8 }}>Pronto para criar seu agente?</h3>
             <p style={{ fontSize: 14, color: 'var(--o-sub)', lineHeight: 1.65, maxWidth: 480 }}>Você já entende como cada tipo funciona. Agora é só configurar — leva menos de 10 minutos para ter seu agente ativo e respondendo leads.</p>

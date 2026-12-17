@@ -315,7 +315,7 @@ export function GuidedMultiTableSection({
   const isCritical = category.importance === 'critical';
   const hasTables = items.length > 0;
   const importanceColor = isCritical ? (hasTables ? 'var(--o-active)' : 'var(--o-hot)') : 'var(--o-dim)';
-  const importanceBorder = isCritical ? (hasTables ? 'var(--o-active-b)' : 'var(--o-hot-b)') : 'var(--o-b1)';
+  const importanceBorder = isCritical ? (hasTables ? 'var(--o-act-b)' : 'var(--o-hot-b)') : 'var(--o-b1)';
 
   return (
     <div style={{

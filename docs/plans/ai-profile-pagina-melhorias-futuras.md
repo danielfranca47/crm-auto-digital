@@ -151,3 +151,25 @@ secção "Painel Informações gerais do negócio".
 
 > Este item surgiu como "Ajuste possível" na graduação de
 > `feat-info-negocio-apresentacao.md`.
+
+## M9 — Ecrãs do Agente escritos com estilos em linha, não com as classes do sistema
+
+**Prioridade: BAIXA**
+
+Os painéis de `/ai-profile` e a página Tipos de Agentes são construídos com objectos de
+estilo em linha, em vez das classes `.o-*` do Orion — que já trazem borda, raio, transição,
+`:focus-visible` e as cores dos dois temas de graça (ver
+[`docs/architecture/orion-design-system.md`](../architecture/orion-design-system.md)).
+
+É essa escolha que permitiu o problema que deu origem a este item: nomes de token inventados
+espalhados por dez ficheiros, a apagar declarações em silêncio durante meses, sem erro na
+consola nem aviso do TypeScript. Numa classe do sistema o engano não acontece, porque não há
+nome a escrever.
+
+Hoje não há defeito a correr — os tokens estão todos certos e as varreduras estão a zero. É
+arrumação: passar cada ecrã para as classes do sistema, deixando os estilos em linha só para
+disposição (grelha, larguras). Trabalho por ecrã, com âmbito próprio, e com prova de que a
+aparência não regride.
+
+> Este item surgiu como "Ajuste possível" na graduação de
+> `fix-tokens-orion-inexistentes.md`.
