@@ -153,7 +153,7 @@ export function CustomVariablesManager({
                   <button
                     className="o-btn-sm o-btn-ghost"
                     onClick={() => handleDelete(key)}
-                    style={{ flexShrink: 0, fontSize: 'var(--o-fs-sm)', color: 'var(--o-red, #f87171)' }}
+                    style={{ flexShrink: 0, fontSize: 'var(--o-fs-sm)', color: 'var(--o-hot)' }}
                   >
                     Remover
                   </button>
@@ -206,7 +206,7 @@ export function CustomVariablesManager({
           </button>
         </div>
         {error && (
-          <p style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-red, #f87171)', margin: 0 }}>
+          <p style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-hot)', margin: 0 }}>
             {error}
           </p>
         )}

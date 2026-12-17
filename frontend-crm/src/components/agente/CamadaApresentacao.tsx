@@ -126,7 +126,7 @@ function GoogleCalendarConnectionNote() {
             ? '⚠ O Google Calendar está ligado mas sem acesso ao calendário. '
             : '⚠ O Google Calendar ainda não está ligado — escolher esta opção não liga a conta. '}
       {!isLoading && !ok && (
-        <Link to="/minha-conta" style={{ color: 'var(--o-accent)', textDecoration: 'underline' }}>
+        <Link to="/minha-conta" style={{ color: 'var(--o-active)', textDecoration: 'underline' }}>
           Ligar em Minha Conta
         </Link>
       )}

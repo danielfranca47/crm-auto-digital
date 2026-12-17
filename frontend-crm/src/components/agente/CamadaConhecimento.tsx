@@ -690,7 +690,7 @@ const READINESS_CONFIG = {
   },
   optimized: {
     color: 'var(--o-active)',
-    borderColor: 'var(--o-active-b)',
+    borderColor: 'var(--o-act-b)',
     dot: 'var(--o-active)',
     label: 'Otimizado',
     message: 'O agente está pronto para operar com alta performance.',

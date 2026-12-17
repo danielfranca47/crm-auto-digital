@@ -457,7 +457,7 @@ export function CamadaIdentidade({ config, onUpdate, resumo }: CamadaIdentidadeP
                 style={{
                   width: '100%',
                   textAlign: 'left',
-                  background: selected ? 'var(--o-active-bg, rgba(var(--o-active-rgb,99,102,241),0.08))' : 'var(--o-card)',
+                  background: selected ? 'var(--o-act-dim)' : 'var(--o-s1)',
                   border: `1.5px solid ${selected ? 'var(--o-active)' : 'var(--o-b1)'}`,
                   borderRadius: 12,
                   padding: '14px 16px',
@@ -476,7 +476,7 @@ export function CamadaIdentidade({ config, onUpdate, resumo }: CamadaIdentidadeP
                   <div style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-text)', lineHeight: 1.5, marginBottom: 8 }}>{preset.desc}</div>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
                     {preset.useCases.map(uc => (
-                      <span key={uc} style={{ fontSize: 'var(--o-fs-xs)', background: 'var(--o-muted)', borderRadius: 6, padding: '2px 8px', color: 'var(--o-sub)' }}>{uc}</span>
+                      <span key={uc} style={{ fontSize: 'var(--o-fs-xs)', background: 'var(--o-s3)', borderRadius: 6, padding: '2px 8px', color: 'var(--o-sub)' }}>{uc}</span>
                     ))}
                   </div>
                 </div>

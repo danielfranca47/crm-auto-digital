@@ -209,7 +209,7 @@ function MediaPreviewChip({ media }: { media: Pick<KnowledgeMediaItem, 'media_ur
       onError={e => { (e.target as HTMLImageElement).style.display = 'none'; }} />
   );
   return (
-    <div style={{ width: 40, height: 40, borderRadius: 4, border: '1px solid var(--o-b1)', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--o-bg2)', fontSize: 18 }}>
+    <div style={{ width: 40, height: 40, borderRadius: 4, border: '1px solid var(--o-b1)', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--o-s1)', fontSize: 18 }}>
       {icon}
     </div>
   );
@@ -519,7 +519,7 @@ function BlockForm({ block, setBlock, knowledgeItems, customVars, phaseBlocks }:
             )}
 
             {mediaUploadError && (
-              <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-error)', marginTop: 4 }}>{mediaUploadError}</div>
+              <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-hot)', marginTop: 4 }}>{mediaUploadError}</div>
             )}
           </div>
 
@@ -544,7 +544,7 @@ function BlockForm({ block, setBlock, knowledgeItems, customVars, phaseBlocks }:
                           display: 'flex', gap: 10, alignItems: 'center', padding: '8px 10px',
                           borderRadius: 8, cursor: 'pointer',
                           border: `1.5px solid ${selected ? 'var(--o-active)' : 'var(--o-b1)'}`,
-                          background: selected ? 'color-mix(in srgb, var(--o-active) 8%, transparent)' : 'var(--o-bg2)',
+                          background: selected ? 'color-mix(in srgb, var(--o-active) 8%, transparent)' : 'var(--o-s1)',
                           transition: 'all .15s',
                         }}>
                         <MediaPreviewChip media={media} />
@@ -819,7 +819,7 @@ function BlockModal({ phaseId, initial, knowledgeItems, onSave, onClose, groupMo
                 <div key={typeId} onClick={() => selectType(typeId)}
                   style={{
                     borderRadius: 10, border: `1.5px solid ${isSelected ? meta.color : 'var(--o-b1)'}`,
-                    background: isSelected ? `${meta.color}12` : 'var(--o-bg2)',
+                    background: isSelected ? `${meta.color}12` : 'var(--o-s1)',
                     padding: '12px', cursor: 'pointer', transition: 'all .15s',
                     display: 'flex', gap: 10, alignItems: 'flex-start',
                   }}>
@@ -962,11 +962,11 @@ function RuleBuilderModal({ phaseId, knowledgeItems, onSave, onClose, customVars
                 <div key={typeId} onClick={() => pickTriggerType(typeId)}
                   style={{
                     borderRadius: 10, border: '1.5px solid var(--o-b1)',
-                    background: 'var(--o-bg2)', padding: '12px', cursor: 'pointer', transition: 'all .15s',
+                    background: 'var(--o-s1)', padding: '12px', cursor: 'pointer', transition: 'all .15s',
                     display: 'flex', gap: 10, alignItems: 'flex-start',
                   }}
                   onMouseEnter={e => { const el = e.currentTarget as HTMLDivElement; el.style.borderColor = meta.color; el.style.background = `${meta.color}10`; }}
-                  onMouseLeave={e => { const el = e.currentTarget as HTMLDivElement; el.style.borderColor = 'var(--o-b1)'; el.style.background = 'var(--o-bg2)'; }}>
+                  onMouseLeave={e => { const el = e.currentTarget as HTMLDivElement; el.style.borderColor = 'var(--o-b1)'; el.style.background = 'var(--o-s1)'; }}>
                   <span style={{ fontSize: 20, lineHeight: 1, flexShrink: 0 }}>{meta.icon}</span>
                   <div>
                     <div style={{ fontSize: 'var(--o-fs-base)', fontWeight: 600, color: 'var(--o-text)', marginBottom: 2 }}>{BLOCK_TYPE_LABELS[typeId]}</div>
@@ -1048,7 +1048,7 @@ function RuleBuilderModal({ phaseId, knowledgeItems, onSave, onClose, customVars
                 {extraBlocks.map(b => {
                   const meta = BLOCK_META[b.typeId];
                   return (
-                    <div key={b.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 12px', borderRadius: 8, border: '1px solid var(--o-b1)', background: 'var(--o-bg2)' }}>
+                    <div key={b.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 12px', borderRadius: 8, border: '1px solid var(--o-b1)', background: 'var(--o-s1)' }}>
                       <span style={{ fontSize: 15 }}>{meta.icon}</span>
                       <div style={{ flex: 1, minWidth: 0 }}>
                         <div style={{ fontSize: 'var(--o-fs-xs)', fontWeight: 700, color: meta.color, letterSpacing: '0.06em' }}>{BLOCK_TYPE_LABELS[b.typeId]}</div>
@@ -1094,7 +1094,7 @@ function RuleBuilderModal({ phaseId, knowledgeItems, onSave, onClose, customVars
                     style={{
                       borderRadius: 10,
                       border: `1.5px solid ${isSelected ? meta.color : 'var(--o-b1)'}`,
-                      background: isSelected ? `${meta.color}12` : 'var(--o-bg2)',
+                      background: isSelected ? `${meta.color}12` : 'var(--o-s1)',
                       padding: '12px', cursor: 'pointer', transition: 'all .15s',
                       display: 'flex', gap: 10, alignItems: 'flex-start',
                     }}>
@@ -1324,7 +1324,7 @@ function PhaseSection({ phase, onAddBlock, onEditBlock, onRemoveBlock, onAddToGr
             {!isActive && (
               <span style={{
                 fontSize: 'var(--o-fs-xs)', fontWeight: 500, padding: '1px 7px', borderRadius: 10,
-                background: 'var(--o-bg2)', color: 'var(--o-sub)', border: '1px solid var(--o-b1)',
+                background: 'var(--o-s1)', color: 'var(--o-sub)', border: '1px solid var(--o-b1)',
               }}>Não ativo neste agente</span>
             )}
           </div>
@@ -1374,7 +1374,7 @@ function PhaseSection({ phase, onAddBlock, onEditBlock, onRemoveBlock, onAddToGr
               return (
                 <div style={{
                   display: 'flex', alignItems: 'center', gap: 10,
-                  background: 'var(--o-bg2)', borderRadius: 8, padding: '9px 12px',
+                  background: 'var(--o-s1)', borderRadius: 8, padding: '9px 12px',
                   border: '1px solid var(--o-b1)',
                 }}>
                   <span style={{ fontSize: 16, flexShrink: 0 }}>{meta.icon}</span>
@@ -1401,7 +1401,7 @@ function PhaseSection({ phase, onAddBlock, onEditBlock, onRemoveBlock, onAddToGr
                   <div style={{ display: 'flex', gap: 4, flexShrink: 0 }}>
                     <button className="o-btn" style={{ fontSize: 'var(--o-fs-xs)', padding: '3px 9px' }}
                       onClick={() => onEditBlock(id, block.id)}>Editar</button>
-                    <button className="o-btn" style={{ fontSize: 'var(--o-fs-xs)', padding: '3px 9px', color: 'var(--o-danger, #e05c5c)' }}
+                    <button className="o-btn" style={{ fontSize: 'var(--o-fs-xs)', padding: '3px 9px', color: 'var(--o-hot)' }}
                       onClick={() => onRemoveBlock(id, block.id)}>✕</button>
                   </div>
                 </div>
@@ -1426,7 +1426,7 @@ function PhaseSection({ phase, onAddBlock, onEditBlock, onRemoveBlock, onAddToGr
                     <div style={{ display: 'flex', gap: 4, flexShrink: 0 }}>
                       <button className="o-btn" style={{ fontSize: 'var(--o-fs-xs)', padding: '3px 9px' }}
                         onClick={() => onEditBlock(id, node.id)}>Editar</button>
-                      <button className="o-btn" style={{ fontSize: 'var(--o-fs-xs)', padding: '3px 9px', color: 'var(--o-danger, #e05c5c)' }}
+                      <button className="o-btn" style={{ fontSize: 'var(--o-fs-xs)', padding: '3px 9px', color: 'var(--o-hot)' }}
                         onClick={() => onRemoveBlock(id, node.id)}>✕</button>
                     </div>
                   </div>
@@ -1913,7 +1913,7 @@ export function CamadaFluxoVenda({ config, onUpdate }: Props) {
       {legacyCount > 0 && (
         <div style={{
           padding: '10px 14px', borderRadius: 8, fontSize: 'var(--o-fs-base)', color: 'var(--o-sub)', fontWeight: 300,
-          background: 'var(--o-bg2)', border: '1px dashed var(--o-b1)', lineHeight: 1.6, marginBottom: 12,
+          background: 'var(--o-s1)', border: '1px dashed var(--o-b1)', lineHeight: 1.6, marginBottom: 12,
         }}>
           <strong style={{ color: 'var(--o-warn)', fontWeight: 500 }}>⚠ {legacyCount} regra{legacyCount !== 1 ? 's' : ''} do sistema legado</strong>{' '}
           ainda ativas. O agente continuará a avaliá-las. Para gerir, utilize o novo sistema de fases acima.
@@ -1922,7 +1922,7 @@ export function CamadaFluxoVenda({ config, onUpdate }: Props) {
 
       {/* Info */}
       <div style={{
-        padding: '12px 16px', borderRadius: 8, background: 'var(--o-bg2)', border: '1px solid var(--o-b1)',
+        padding: '12px 16px', borderRadius: 8, background: 'var(--o-s1)', border: '1px solid var(--o-b1)',
         fontSize: 'var(--o-fs-base)', color: 'var(--o-sub)', fontWeight: 300, lineHeight: 1.65,
       }}>
         <strong style={{ color: 'var(--o-text)', fontWeight: 500 }}>Como funciona:</strong>{' '}

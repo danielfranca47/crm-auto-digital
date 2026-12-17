@@ -645,7 +645,7 @@ function ModalFiltroSDR({ group, responseStyle, fields, onUpdate, onClose, onAdd
 
         {/* Erro de geração */}
         {filterGenError && (
-          <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-error, #f87171)', marginBottom: 8 }}>
+          <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-hot)', marginBottom: 8 }}>
             {filterGenError}
           </div>
         )}
@@ -1208,7 +1208,7 @@ export function CamadaQualificacao({ config, onUpdate }: CamadaQualificacaoProps
       )}
 
       {generateError && (
-        <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-error, #f87171)', marginBottom: 8, paddingLeft: 2 }}>
+        <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-hot)', marginBottom: 8, paddingLeft: 2 }}>
           {generateError}
         </div>
       )}
@@ -1639,7 +1639,7 @@ function DrawerGerarCampos({
         </div>
 
         {generateMoreError && (
-          <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-error, #f87171)', padding: '4px 16px' }}>
+          <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-hot)', padding: '4px 16px' }}>
             {generateMoreError}
           </div>
         )}
