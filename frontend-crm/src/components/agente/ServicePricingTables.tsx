@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { SuggestInput, SuggestTextarea } from './SuggestField';
 import { api, type KnowledgeItem } from '@/services/api';
-import { KNOWLEDGE_IMPORTANCE_LABELS, type KnowledgeCategory } from '@/types/agente';
+import { type KnowledgeCategory } from '@/types/agente';
 import { ModalBase, PhaseTag, FunnelToggle } from './CamadaConhecimento';
+import { ImportanceTag } from './ui';
 
 // ─── Tipos e (de)serialização ──────────────────────────────────
 
@@ -314,8 +315,6 @@ export function GuidedMultiTableSection({
 }) {
   const isCritical = category.importance === 'critical';
   const hasTables = items.length > 0;
-  const importanceColor = isCritical ? (hasTables ? 'var(--o-active)' : 'var(--o-hot)') : 'var(--o-dim)';
-  const importanceBorder = isCritical ? (hasTables ? 'var(--o-active-b)' : 'var(--o-hot-b)') : 'var(--o-b1)';
 
   return (
     <div style={{
@@ -326,15 +325,7 @@ export function GuidedMultiTableSection({
         <div style={{ minWidth: 0 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 2, flexWrap: 'wrap' }}>
             <span style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-text)', fontWeight: 500 }}>{category.label}</span>
-            <span
-              className="font-data-orion"
-              style={{
-                fontSize: 'var(--o-fs-xs)', padding: '1px 5px',
-                borderRadius: 2, border: `1px solid ${importanceBorder}`, color: importanceColor, flexShrink: 0,
-              }}
-            >
-              {KNOWLEDGE_IMPORTANCE_LABELS[category.importance]}
-            </span>
+            <ImportanceTag importance={category.importance} />
           </div>
           <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-sub)', fontWeight: 300 }}>
             {hasTables ? `${items.length} tabela${items.length > 1 ? 's' : ''} cadastrada${items.length > 1 ? 's' : ''}` : category.description}

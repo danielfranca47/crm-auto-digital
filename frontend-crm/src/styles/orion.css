@@ -48,6 +48,7 @@
 
   --o-cold:     #6898e8;
   --o-cold-dim: rgba(104,152,232,0.10);
+  --o-cold-b:   rgba(104,152,232,0.22);
 
   --o-purple:   #9878d8;
   --o-mp-dim:   rgba(152,120,216,0.10);
@@ -134,6 +135,7 @@
 
   --o-cold:     #2f5bb8;
   --o-cold-dim: rgba(47,91,184,0.10);
+  --o-cold-b:   rgba(47,91,184,0.28);
 
   --o-purple:   #6a3fb0;
   --o-mp-dim:   rgba(106,63,176,0.10);
@@ -433,7 +435,7 @@ button.o-focusable { font: inherit; color: inherit; text-align: left; appearance
 .o-badge-warn { background: var(--o-warn-dim); color: var(--o-warn);   border: 1px solid var(--o-warn-b); }
 .o-badge-miss { background: var(--o-hot-dim);  color: var(--o-hot);    border: 1px solid var(--o-hot-b); }
 .o-badge-hot  { background: var(--o-hot-dim);  color: var(--o-hot);    border: 1px solid var(--o-hot-b); }
-.o-badge-cold { background: var(--o-cold-dim); color: var(--o-cold);   border: 1px solid rgba(104,152,232,0.22); }
+.o-badge-cold { background: var(--o-cold-dim); color: var(--o-cold);   border: 1px solid var(--o-cold-b); }
 /* Selo sem cor de estado: o valor e neutro mas tem de se ler como selo. */
 .o-badge-neutral { background: var(--o-s3); color: var(--o-text); border: 1px solid var(--o-b2); }
 

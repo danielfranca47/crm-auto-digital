@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { api } from '@/services/api';
-import { KNOWLEDGE_IMPORTANCE_LABELS, type KnowledgeCategory, type AgentConfig } from '@/types/agente';
+import { type KnowledgeCategory, type AgentConfig } from '@/types/agente';
 import { KnowledgeIngestPanel } from './KnowledgeIngestPanel';
+import { ImportanceTag } from './ui';
 
 // ─── Utilitários ──────────────────────────────────────────────
 
@@ -219,17 +220,7 @@ function StepCategory({
         <span style={{ fontSize: 16, fontWeight: 500, color: 'var(--o-text)' }}>
           {category.label}
         </span>
-        <span
-          className="font-data-orion"
-          style={{
-            fontSize: 'var(--o-fs-xs)', padding: '1px 5px',
-            borderRadius: 2,
-            border: `1px solid ${isCritical ? 'var(--o-hot-b)' : 'var(--o-b1)'}`,
-            color: isCritical ? 'var(--o-hot)' : 'var(--o-dim)',
-          }}
-        >
-          {KNOWLEDGE_IMPORTANCE_LABELS[category.importance]}
-        </span>
+        <ImportanceTag importance={category.importance} />
       </div>
 
       <div style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-sub)', marginBottom: 16, lineHeight: 1.6 }}>

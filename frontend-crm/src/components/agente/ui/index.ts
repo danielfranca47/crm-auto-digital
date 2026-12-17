@@ -18,3 +18,5 @@ export { DraftBanner, PanelHeader, PanelFooter } from './PanelChrome';
 export { useScrollEdges } from './useScrollEdges';
 export type { ScrollEdges } from './useScrollEdges';
 export { preview } from './preview';
+export { ImportanceTag } from './ImportanceTag';
+export type { KnowledgeImportance } from './ImportanceTag';

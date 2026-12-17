@@ -5,7 +5,6 @@ import {
   KNOWLEDGE_CATEGORIES_BY_TEMPLATE,
   KNOWLEDGE_CATEGORIES_HYBRID_COMMERCIAL,
   KNOWLEDGE_CATEGORIES_TO_MOVE,
-  KNOWLEDGE_IMPORTANCE_LABELS,
   type KnowledgeCategory,
   type AgentConfig,
 } from '@/types/agente';
@@ -13,7 +12,7 @@ import { CamadaConhecimentoWizard } from './CamadaConhecimentoWizard';
 import { KnowledgeIngestPanel } from './KnowledgeIngestPanel';
 import { BusinessInfo } from './BusinessInfo';
 import { GuidedMultiTableSection, ModalServiceTable } from './ServicePricingTables';
-import { ModalBase, SectionHeader, SectionTag } from './ui';
+import { ModalBase, SectionHeader, SectionTag, ImportanceTag } from './ui';
 
 // Re-exportado porque ServicePricingTables.tsx já importava ModalBase daqui.
 export { ModalBase };
@@ -858,8 +857,6 @@ function GuidedSectionCard({
   const filled = !!item;
   const isActive = activeOverride !== undefined ? activeOverride : (item ? item.active_in_funnel !== 0 : true);
   const isCritical = category.importance === 'critical';
-  const importanceColor = isCritical ? 'var(--o-sub)' : 'var(--o-dim)';
-  const importanceBorder = isCritical ? 'var(--o-b2)' : 'var(--o-b1)';
 
   const showStaleBadge = filled && item && STALE_KEYS.has(category.key) && isStale(item);
   const dotColor = filled
@@ -886,15 +883,7 @@ function GuidedSectionCard({
           <div style={{ minWidth: 0 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 2, flexWrap: 'wrap' }}>
               <span style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-text)', fontWeight: 500 }}>{category.label}</span>
-              <span
-                className="font-data-orion"
-                style={{
-                  fontSize: 'var(--o-fs-xs)', padding: '1px 5px',
-                  borderRadius: 2, border: `1px solid ${importanceBorder}`, color: importanceColor, flexShrink: 0,
-                }}
-              >
-                {KNOWLEDGE_IMPORTANCE_LABELS[category.importance]}
-              </span>
+              <ImportanceTag importance={category.importance} />
               {(item?.media_items?.length > 0 || item?.media_url) && (
                 <span title={`${item?.media_items?.length || 1} mídia(s) para envio`} style={{ fontSize: 'var(--o-fs-sm)', flexShrink: 0 }}>
                   📷{(item?.media_items?.length ?? 0) > 1 ? <sup style={{ fontSize: 'var(--o-fs-xs)' }}>{item!.media_items.length}</sup> : null}
@@ -1386,8 +1375,6 @@ export function CamadaConhecimento({
               {[...dismissedKeys].map(key => {
                 const cat = [...guidedCategories, ...guidedCommercialCategories].find(c => c.key === key);
                 if (!cat) return null;
-                const importanceColor = cat.importance === 'critical' ? 'var(--o-hot)' : 'var(--o-dim)';
-                const importanceBorder = cat.importance === 'critical' ? 'var(--o-hot-b)' : 'var(--o-b1)';
                 return (
                   <div
                     key={key}
@@ -1398,15 +1385,7 @@ export function CamadaConhecimento({
                     }}
                   >
                     <span style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-sub)', flex: 1 }}>{cat.label}</span>
-                    <span
-                      className="font-data-orion"
-                      style={{
-                        fontSize: 'var(--o-fs-xs)', padding: '1px 5px',
-                        borderRadius: 2, border: `1px solid ${importanceBorder}`, color: importanceColor, flexShrink: 0,
-                      }}
-                    >
-                      {KNOWLEDGE_IMPORTANCE_LABELS[cat.importance]}
-                    </span>
+                    <ImportanceTag importance={cat.importance} />
                     <button
                       className="o-btn"
                       style={{ fontSize: 'var(--o-fs-sm)', padding: '3px 8px' }}
