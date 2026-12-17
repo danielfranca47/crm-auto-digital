@@ -368,7 +368,7 @@ function ModalGuided({
           value={title}
           onChange={e => setTitle(e.target.value)}
           maxLength={120}
-          placeholder={category.title ? `Ex: ${category.title}` : undefined}
+          placeholder={`Ex: ${category.label}`}
         />
         <div className="o-char-count">{title.length}/120</div>
       </div>
