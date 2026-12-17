@@ -457,7 +457,7 @@ export function CamadaIdentidade({ config, onUpdate, resumo }: CamadaIdentidadeP
                 style={{
                   width: '100%',
                   textAlign: 'left',
-                  background: selected ? 'var(--o-active-bg, rgba(var(--o-active-rgb,99,102,241),0.08))' : 'var(--o-s1)',
+                  background: selected ? 'var(--o-act-dim)' : 'var(--o-s1)',
                   border: `1.5px solid ${selected ? 'var(--o-active)' : 'var(--o-b1)'}`,
                   borderRadius: 12,
                   padding: '14px 16px',

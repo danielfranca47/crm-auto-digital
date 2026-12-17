@@ -313,7 +313,7 @@ export function AgentExportImportPanel({ config, onClose, onImportSuccess }: Pro
               </div>
 
               {exportError && (
-                <div style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-danger, #e53e3e)', padding: '8px 12px', background: 'var(--o-danger-bg, #fff5f5)', borderRadius: 6 }}>
+                <div style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-hot)', padding: '8px 12px', background: 'var(--o-hot-dim)', borderRadius: 6 }}>
                   {exportError}
                 </div>
               )}
@@ -345,7 +345,7 @@ export function AgentExportImportPanel({ config, onClose, onImportSuccess }: Pro
 
               {/* Validation error */}
               {importError && (
-                <div style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-danger, #e53e3e)', padding: '8px 12px', background: 'var(--o-danger-bg, #fff5f5)', borderRadius: 6 }}>
+                <div style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-hot)', padding: '8px 12px', background: 'var(--o-hot-dim)', borderRadius: 6 }}>
                   {importError}
                 </div>
               )}
@@ -409,7 +409,7 @@ export function AgentExportImportPanel({ config, onClose, onImportSuccess }: Pro
 
               {/* Warning */}
               {importPayload && (
-                <div style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-warning-text, #7b4f12)', background: 'var(--o-warning-bg, #fffbeb)', border: '1px solid var(--o-warning-border, #f6e05e)', borderRadius: 6, padding: '8px 12px' }}>
+                <div style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-warn)', background: 'var(--o-warn-dim)', border: '1px solid var(--o-warn-b)', borderRadius: 6, padding: '8px 12px' }}>
                   ⚠️ A importação vai substituir a configuração atual do agente. Esta ação não pode ser desfeita.
                   {importPayload.includes_training && importPayload.training.length > 0 && trainingImportChoice === 'replace' && (
                     <> O treinamento existente também será substituído.</>
@@ -419,14 +419,14 @@ export function AgentExportImportPanel({ config, onClose, onImportSuccess }: Pro
 
               {/* Partial error (training failed after profile saved) */}
               {importPartialError && (
-                <div style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-warning-text, #7b4f12)', background: 'var(--o-warning-bg, #fffbeb)', border: '1px solid var(--o-warning-border, #f6e05e)', borderRadius: 6, padding: '8px 12px' }}>
+                <div style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-warn)', background: 'var(--o-warn-dim)', border: '1px solid var(--o-warn-b)', borderRadius: 6, padding: '8px 12px' }}>
                   {importPartialError}
                 </div>
               )}
 
               {/* Success */}
               {importSuccess && (
-                <div style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-success-text, #276749)', background: 'var(--o-success-bg, #f0fff4)', border: '1px solid var(--o-success-border, #9ae6b4)', borderRadius: 6, padding: '8px 12px' }}>
+                <div style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-active)', background: 'var(--o-act-dim)', border: '1px solid var(--o-act-b)', borderRadius: 6, padding: '8px 12px' }}>
                   ✓ {importSuccess}
                 </div>
               )}
@@ -440,7 +440,7 @@ export function AgentExportImportPanel({ config, onClose, onImportSuccess }: Pro
                 Remove todos os exemplos de treinamento (feedback do Playground) desta conta, sem alterar a configuração do agente. Use para recomeçar o aprendizado do zero.
               </p>
 
-              <div style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-warning-text, #7b4f12)', background: 'var(--o-warning-bg, #fffbeb)', border: '1px solid var(--o-warning-border, #f6e05e)', borderRadius: 6, padding: '8px 12px' }}>
+              <div style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-warn)', background: 'var(--o-warn-dim)', border: '1px solid var(--o-warn-b)', borderRadius: 6, padding: '8px 12px' }}>
                 ⚠️ Esta ação não pode ser desfeita. Recomendamos exportar o treinamento atual (aba "Exportar") antes de zerar, caso queira recuperá-lo depois.
               </div>
 
@@ -458,13 +458,13 @@ export function AgentExportImportPanel({ config, onClose, onImportSuccess }: Pro
               </div>
 
               {resetError && (
-                <div style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-danger, #e53e3e)', padding: '8px 12px', background: 'var(--o-danger-bg, #fff5f5)', borderRadius: 6 }}>
+                <div style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-hot)', padding: '8px 12px', background: 'var(--o-hot-dim)', borderRadius: 6 }}>
                   {resetError}
                 </div>
               )}
 
               {resetSuccess && (
-                <div style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-success-text, #276749)', background: 'var(--o-success-bg, #f0fff4)', border: '1px solid var(--o-success-border, #9ae6b4)', borderRadius: 6, padding: '8px 12px' }}>
+                <div style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-active)', background: 'var(--o-act-dim)', border: '1px solid var(--o-act-b)', borderRadius: 6, padding: '8px 12px' }}>
                   ✓ {resetSuccess}
                 </div>
               )}

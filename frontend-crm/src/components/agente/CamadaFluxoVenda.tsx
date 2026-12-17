@@ -1401,7 +1401,7 @@ function PhaseSection({ phase, onAddBlock, onEditBlock, onRemoveBlock, onAddToGr
                   <div style={{ display: 'flex', gap: 4, flexShrink: 0 }}>
                     <button className="o-btn" style={{ fontSize: 'var(--o-fs-xs)', padding: '3px 9px' }}
                       onClick={() => onEditBlock(id, block.id)}>Editar</button>
-                    <button className="o-btn" style={{ fontSize: 'var(--o-fs-xs)', padding: '3px 9px', color: 'var(--o-danger, #e05c5c)' }}
+                    <button className="o-btn" style={{ fontSize: 'var(--o-fs-xs)', padding: '3px 9px', color: 'var(--o-hot)' }}
                       onClick={() => onRemoveBlock(id, block.id)}>✕</button>
                   </div>
                 </div>
@@ -1426,7 +1426,7 @@ function PhaseSection({ phase, onAddBlock, onEditBlock, onRemoveBlock, onAddToGr
                     <div style={{ display: 'flex', gap: 4, flexShrink: 0 }}>
                       <button className="o-btn" style={{ fontSize: 'var(--o-fs-xs)', padding: '3px 9px' }}
                         onClick={() => onEditBlock(id, node.id)}>Editar</button>
-                      <button className="o-btn" style={{ fontSize: 'var(--o-fs-xs)', padding: '3px 9px', color: 'var(--o-danger, #e05c5c)' }}
+                      <button className="o-btn" style={{ fontSize: 'var(--o-fs-xs)', padding: '3px 9px', color: 'var(--o-hot)' }}
                         onClick={() => onRemoveBlock(id, node.id)}>✕</button>
                     </div>
                   </div>
