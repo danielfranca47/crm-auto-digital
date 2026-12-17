@@ -1,4 +1,5 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, type ReactNode, type CSSProperties } from 'react';
+import { Check, ChevronDown, X } from 'lucide-react';
 import { api, type BusinessInfoField } from '@/services/api';
 
 // ─── Tipos ────────────────────────────────────────────────────
@@ -20,66 +21,184 @@ const DAYS_TEMPLATE: HoursDay[] = [
   { day: 'dom', label: 'Domingo',  open: '09:00', close: '13:00', closed: true  },
 ];
 
-function formatHoursPreview(days: HoursDay[]): string {
-  const parts = days.map(d =>
-    d.closed
-      ? `${d.label}: Fechado`
-      : `${d.label}: ${d.open.replace(':', 'h')}-${d.close.replace(':', 'h')}`
-  );
-  return parts.join(' · ');
+/** Nome curto para o resumo. Recorre ao rótulo guardado se a chave for outra. */
+const SHORT_DAY: Record<string, string> = {
+  seg: 'Seg', ter: 'Ter', qua: 'Qua', qui: 'Qui', sex: 'Sex', sab: 'Sáb', dom: 'Dom',
+};
+
+function shortLabel(d: HoursDay): string {
+  return SHORT_DAY[d.day] ?? d.label.slice(0, 3);
+}
+
+function parseDays(value: string): HoursDay[] {
+  try {
+    const parsed = JSON.parse(value);
+    if (Array.isArray(parsed) && parsed.length === 7) return parsed as HoursDay[];
+  } catch { /* valor ainda não é JSON de horário */ }
+  return DAYS_TEMPLATE.map(d => ({ ...d }));
+}
+
+/**
+ * Resumo do horário com dias seguidos iguais juntos num só intervalo —
+ * "Seg–Qui 09:00–18:00, Sex 09:00–19:30, Dom fechado". É a forma como o
+ * horário aparece na porta de um negócio, e é o que o agente recebe.
+ */
+function summarizeHours(days: HoursDay[]): string {
+  if (!days.length) return '';
+  const runs: { from: HoursDay; to: HoursDay }[] = [];
+  for (const day of days) {
+    const last = runs[runs.length - 1];
+    const mesmoHorario = last
+      && last.from.closed === day.closed
+      && (day.closed || (last.from.open === day.open && last.from.close === day.close));
+    if (mesmoHorario) last.to = day;
+    else runs.push({ from: day, to: day });
+  }
+  return runs
+    .map(({ from, to }) => {
+      const nome = from === to ? shortLabel(from) : `${shortLabel(from)}–${shortLabel(to)}`;
+      return from.closed ? `${nome} fechado` : `${nome} ${from.open}–${from.close}`;
+    })
+    .join(', ');
 }
 
 function slugify(str: string): string {
   return str
     .toLowerCase()
-    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .normalize('NFD').replace(/[̀-ͯ]/g, '')
     .replace(/[^a-z0-9]+/g, '_')
     .replace(/^_+|_+$/g, '')
     .slice(0, 64) || `custom_${Date.now()}`;
 }
 
-// ─── Estilos base ─────────────────────────────────────────────
-const sectionStyle: React.CSSProperties = {
-  marginBottom: 24,
-};
+// ─── Medidas e vozes ──────────────────────────────────────────
+/* A secção vive numa coluna estreita: um telefone não precisa de 1000px de
+   caixa, e o horário só se lê como grelha se as horas ficarem ao lado do dia. */
+const COL = 560;        // largura da coluna de conteúdo
+const LABEL_COL = 120;  // coluna dos rótulos — a mesma para campos fixos e personalizados
+const VALUE_MAX = 420;  // medida máxima de um valor
+const TIME_W = 112;     // caixa de hora (o seletor nativo precisa de espaço para o ícone)
 
-const sectionHeaderStyle: React.CSSProperties = {
+/* Literata para os valores que o utilizador escreve; IBM Plex Sans para tudo
+   o que é rótulo, controlo ou contagem — é a regra escrita no orion.css. */
+const PLEX = "'IBM Plex Sans', system-ui, -apple-system, sans-serif";
+
+const labelStyle: CSSProperties = {
+  fontFamily: PLEX,
   fontSize: 'var(--o-fs-sm)',
-  fontWeight: 600,
-  letterSpacing: 1,
-  color: 'var(--o-sub)',
-  marginBottom: 10,
-  paddingBottom: 6,
-  borderBottom: '1px solid var(--o-border)',
+  fontWeight: 400,
+  color: 'var(--o-dim)',
+  lineHeight: 'var(--o-lh-snug)',
+  /* Rótulos de campos personalizados são escritos pelo utilizador: partem a
+     linha em vez de serem cortados com reticências. */
+  overflowWrap: 'break-word',
 };
 
-const fieldRowStyle: React.CSSProperties = {
-  display: 'flex',
-  alignItems: 'center',
-  gap: 10,
-  marginBottom: 8,
+const countStyle: CSSProperties = {
+  fontFamily: PLEX,
+  fontSize: 'var(--o-fs-xs)',
+  fontVariantNumeric: 'tabular-nums',
+  color: 'var(--o-dim)',
+  whiteSpace: 'nowrap',
 };
 
-const labelStyle: React.CSSProperties = {
-  fontSize: 'var(--o-fs-base)',
-  color: 'var(--o-sub)',
-  width: 80,
-  flexShrink: 0,
-};
+/* Botão pequeno sobre a base .o-btn, que é desenhada para toda a largura. */
+const smallBtnStyle: CSSProperties = { padding: '6px 10px', fontSize: 'var(--o-fs-xs)' };
 
-const inputStyle: React.CSSProperties = {
-  flex: 1,
-  background: 'var(--o-b1)',
-  border: '1px solid var(--o-border)',
-  borderRadius: 4,
-  color: 'var(--o-text)',
-  fontSize: 'var(--o-fs-base)',
-  padding: '7px 10px',
-  outline: 'none',
-};
+// ─── Cabeçalho de grupo ───────────────────────────────────────
+function GroupHeader({
+  title, count, action, collapsible, expanded, onToggle,
+}: {
+  title: string;
+  /** Contagem do grupo — só quando há mais do que um campo para contar. */
+  count?: string;
+  action?: ReactNode;
+  collapsible?: boolean;
+  expanded?: boolean;
+  onToggle?: () => void;
+}) {
+  const titleStyle: CSSProperties = {
+    fontFamily: PLEX,
+    fontSize: 'var(--o-fs-sm)',
+    fontWeight: 600,
+    color: 'var(--o-text)',
+    lineHeight: 'var(--o-lh-snug)',
+  };
+
+  return (
+    <div
+      style={{
+        display: 'flex', alignItems: 'center', gap: 10,
+        maxWidth: COL, paddingBottom: 8, marginBottom: 14,
+        borderBottom: '1px solid var(--o-b0)',
+      }}
+    >
+      {collapsible ? (
+        <button
+          type="button"
+          className="o-focusable"
+          aria-expanded={!!expanded}
+          onClick={onToggle}
+          style={{
+            ...titleStyle,
+            display: 'flex', alignItems: 'center', gap: 7,
+            background: 'none', border: 'none', padding: 0, cursor: 'pointer',
+          }}
+        >
+          <ChevronDown
+            size={13}
+            aria-hidden="true"
+            style={{
+              color: 'var(--o-faint)',
+              transform: expanded ? 'rotate(0deg)' : 'rotate(-90deg)',
+              transition: 'transform 0.15s',
+            }}
+          />
+          {title}
+        </button>
+      ) : (
+        <span style={titleStyle}>{title}</span>
+      )}
+      <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 10 }}>
+        {count && <span style={countStyle}>{count}</span>}
+        {action}
+      </div>
+    </div>
+  );
+}
+
+// ─── Linha de campo ───────────────────────────────────────────
+/** Rótulo à esquerda, valor à direita — a mesma grelha para todos os campos. */
+function FactRow({
+  htmlFor, label, align = 'center', children,
+}: {
+  htmlFor: string;
+  label: string;
+  align?: 'center' | 'start';
+  children: ReactNode;
+}) {
+  return (
+    <div
+      style={{
+        display: 'grid',
+        gridTemplateColumns: `minmax(0, ${LABEL_COL}px) minmax(0, 1fr)`,
+        gap: 14,
+        alignItems: align === 'center' ? 'center' : 'start',
+        maxWidth: COL,
+        marginBottom: 10,
+      }}
+    >
+      <label htmlFor={htmlFor} style={{ ...labelStyle, paddingTop: align === 'start' ? 11 : 0 }}>
+        {label}
+      </label>
+      <div style={{ minWidth: 0 }}>{children}</div>
+    </div>
+  );
+}
 
 // ─── Campo simples (controlado pelo pai) ─────────────────────
 function SimpleField({
+  fieldKey,
   label,
   value,
   inputType = 'text',
@@ -87,6 +206,7 @@ function SimpleField({
   onChange,
   multiline = false,
 }: {
+  fieldKey: string;
   label: string;
   value: string;
   inputType?: string;
@@ -94,27 +214,31 @@ function SimpleField({
   onChange: (v: string) => void;
   multiline?: boolean;
 }) {
+  const id = `bi-${fieldKey}`;
   return (
-    <div style={fieldRowStyle}>
-      <span style={labelStyle}>{label}</span>
+    <FactRow htmlFor={id} label={label} align={multiline ? 'start' : 'center'}>
       {multiline ? (
         <textarea
+          id={id}
+          className="o-textarea"
           value={value}
           onChange={e => onChange(e.target.value)}
           placeholder={placeholder}
           rows={2}
-          style={{ ...inputStyle, resize: 'vertical' as const, fontFamily: 'inherit' }}
+          style={{ maxWidth: VALUE_MAX, minHeight: 68 }}
         />
       ) : (
         <input
+          id={id}
           type={inputType}
+          className="o-input"
           value={value}
           onChange={e => onChange(e.target.value)}
           placeholder={placeholder}
-          style={inputStyle}
+          style={{ maxWidth: VALUE_MAX }}
         />
       )}
-    </div>
+    </FactRow>
   );
 }
 
@@ -128,20 +252,14 @@ function HoursEditor({
   onSave: (v: string) => Promise<void>;
   onChange?: (v: string) => void;
 }) {
-  const [days, setDays] = useState<HoursDay[]>(() => {
-    try {
-      const parsed = JSON.parse(value);
-      if (Array.isArray(parsed) && parsed.length === 7) return parsed;
-    } catch { /* */ }
-    return DAYS_TEMPLATE.map(d => ({ ...d }));
-  });
+  const [days, setDays] = useState<HoursDay[]>(() => parseDays(value));
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     try {
       const parsed = JSON.parse(value);
       if (Array.isArray(parsed) && parsed.length === 7) setDays(parsed);
-    } catch { /* */ }
+    } catch { /* valor ainda não é JSON de horário */ }
   }, [value]);
 
   const save = useCallback(async (updated: HoursDay[]) => {
@@ -164,81 +282,98 @@ function HoursEditor({
     save(days);
   }
 
-  const preview = formatHoursPreview(days);
+  /* Plex Sans com algarismos tabulares em estilo em linha, e não pela classe
+     .font-data-orion: as duas regras têm a mesma especificidade e a .o-input
+     está declarada depois no orion.css, por isso ganharia a Literata. */
+  const timeStyle: CSSProperties = {
+    width: TIME_W,
+    flex: 'none',
+    padding: '6px 10px',
+    fontFamily: PLEX,
+    fontVariantNumeric: 'tabular-nums',
+    fontSize: 'var(--o-fs-sm)',
+  };
 
   return (
     <div>
-      <div style={{ marginBottom: 10, overflowX: 'auto' as const }}>
-        <table style={{ width: '100%', borderCollapse: 'collapse' as const, fontSize: 'var(--o-fs-base)' }}>
-          <tbody>
-            {days.map((d, idx) => (
-              <tr key={d.day} style={{ borderBottom: '1px solid var(--o-border)' }}>
-                {/* Toggle dia */}
-                <td style={{ padding: '7px 8px', width: 24 }}>
-                  <button
-                    onClick={() => toggle(idx)}
-                    title={d.closed ? 'Marcar aberto' : 'Marcar fechado'}
-                    style={{
-                      width: 18, height: 18, borderRadius: 3, flexShrink: 0,
-                      border: `1.5px solid ${!d.closed ? 'var(--o-green)' : 'var(--o-border)'}`,
-                      background: !d.closed ? 'var(--o-green)' : 'transparent',
-                      cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    }}
-                  >
-                    {!d.closed && (
-                      <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
-                        <path d="M1.5 5L4 7.5L8.5 2.5" stroke="#000" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-                      </svg>
-                    )}
-                  </button>
-                </td>
-                {/* Nome do dia */}
-                <td style={{ padding: '7px 8px', width: 72, color: d.closed ? 'var(--o-sub)' : 'var(--o-text)', fontWeight: 500 }}>
-                  {d.label}
-                </td>
-                {/* Status / horários */}
-                {d.closed ? (
-                  <td style={{ padding: '7px 8px', color: 'var(--o-sub)', fontStyle: 'italic', fontSize: 'var(--o-fs-base)' }} colSpan={3}>
-                    Fechado
-                  </td>
-                ) : (
-                  <>
-                    <td style={{ padding: '7px 4px' }}>
-                      <input
-                        type="time"
-                        value={d.open}
-                        onChange={e => setTime(idx, 'open', e.target.value)}
-                        onBlur={commitTime}
-                        style={{ ...inputStyle, width: 90, padding: '5px 6px', flex: 'none' }}
-                      />
-                    </td>
-                    <td style={{ padding: '7px 4px', color: 'var(--o-sub)', fontSize: 'var(--o-fs-base)', textAlign: 'center' as const }}>
-                      até
-                    </td>
-                    <td style={{ padding: '7px 4px' }}>
-                      <input
-                        type="time"
-                        value={d.close}
-                        onChange={e => setTime(idx, 'close', e.target.value)}
-                        onBlur={commitTime}
-                        style={{ ...inputStyle, width: 90, padding: '5px 6px', flex: 'none' }}
-                      />
-                    </td>
-                  </>
-                )}
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      <div style={{ maxWidth: COL }}>
+        {days.map((d, idx) => (
+          <div
+            key={d.day}
+            style={{
+              display: 'flex', alignItems: 'center', gap: 12,
+              minHeight: 44, flexWrap: 'wrap',
+              borderBottom: idx < days.length - 1 ? '1px solid var(--o-b0)' : 'none',
+            }}
+          >
+            <button
+              type="button"
+              role="switch"
+              aria-checked={!d.closed}
+              aria-label={`${d.label} — ${d.closed ? 'fechado' : 'aberto'}`}
+              className={`o-toggle ${!d.closed ? 'on' : ''}`}
+              onClick={() => toggle(idx)}
+            />
+            <span
+              style={{
+                fontFamily: PLEX, fontSize: 'var(--o-fs-sm)',
+                width: 72, flexShrink: 0,
+                color: d.closed ? 'var(--o-dim)' : 'var(--o-text)',
+              }}
+            >
+              {d.label}
+            </span>
+            {d.closed ? (
+              <span style={{ fontFamily: PLEX, fontSize: 'var(--o-fs-sm)', color: 'var(--o-dim)' }}>
+                Fechado
+              </span>
+            ) : (
+              <>
+                <input
+                  type="time"
+                  className="o-input"
+                  value={d.open}
+                  aria-label={`${d.label} — abre às`}
+                  onChange={e => setTime(idx, 'open', e.target.value)}
+                  onBlur={commitTime}
+                  style={timeStyle}
+                />
+                <span aria-hidden="true" style={{ color: 'var(--o-faint)' }}>–</span>
+                <input
+                  type="time"
+                  className="o-input"
+                  value={d.close}
+                  aria-label={`${d.label} — fecha às`}
+                  onChange={e => setTime(idx, 'close', e.target.value)}
+                  onBlur={commitTime}
+                  style={timeStyle}
+                />
+              </>
+            )}
+          </div>
+        ))}
       </div>
-      {saving && (
-        <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-green)', marginBottom: 6 }}>Salvando...</div>
-      )}
-      <div style={{
-        fontSize: 'var(--o-fs-sm)', color: 'var(--o-sub)', background: 'var(--o-b1)',
-        borderRadius: 4, padding: '5px 8px', lineHeight: 1.5,
-      }}>
-        {preview}
+
+      <div style={{ maxWidth: COL, marginTop: 12 }}>
+        <div
+          style={{
+            fontFamily: PLEX, fontSize: 'var(--o-fs-sm)', color: 'var(--o-sub)',
+            fontVariantNumeric: 'tabular-nums', lineHeight: 'var(--o-lh-body)',
+          }}
+        >
+          O agente recebe: {summarizeHours(days)}
+        </div>
+        <div
+          style={{
+            fontFamily: PLEX, fontSize: 'var(--o-fs-xs)', marginTop: 6,
+            lineHeight: 'var(--o-lh-snug)',
+            color: saving ? 'var(--o-active)' : 'var(--o-dim)',
+          }}
+        >
+          {saving
+            ? 'Salvando horário…'
+            : 'O horário é salvo automaticamente. Os outros campos precisam do botão Salvar informações.'}
+        </div>
       </div>
     </div>
   );
@@ -256,6 +391,7 @@ function CustomFieldRow({
 }) {
   const [draft, setDraft] = useState(field.value ?? '');
   const [saving, setSaving] = useState(false);
+  const [confirming, setConfirming] = useState(false);
 
   useEffect(() => { setDraft(field.value ?? ''); }, [field.value]);
 
@@ -265,27 +401,56 @@ function CustomFieldRow({
     try { await onSave(field.id, draft.trim()); } finally { setSaving(false); }
   }
 
+  const id = `bi-custom-${field.id}`;
+
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-      <span style={{ ...labelStyle, width: 'auto', minWidth: 80, maxWidth: 140, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' as const }}>
-        {field.label}
-      </span>
-      <input
-        value={draft}
-        onChange={e => setDraft(e.target.value)}
-        onBlur={commit}
-        onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); commit(); } }}
-        placeholder="valor..."
-        style={{ ...inputStyle, borderColor: saving ? 'var(--o-green)' : 'var(--o-border)' }}
-      />
-      <button
-        onClick={() => onDelete(field.id)}
-        title="Remover campo"
-        style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', fontSize: 'var(--o-fs-base)', padding: '2px 4px', flexShrink: 0 }}
-      >
-        ✕
-      </button>
-    </div>
+    <FactRow htmlFor={id} label={field.label}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
+        <input
+          id={id}
+          className="o-input"
+          value={draft}
+          onChange={e => setDraft(e.target.value)}
+          onBlur={commit}
+          onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); commit(); } }}
+          placeholder="Ainda por preencher"
+          style={{
+            flex: '1 1 auto', minWidth: 0, maxWidth: VALUE_MAX,
+            borderColor: saving ? 'var(--o-active)' : undefined,
+          }}
+        />
+        {confirming ? (
+          <>
+            <button
+              type="button"
+              className="o-btn o-btn-danger"
+              style={smallBtnStyle}
+              onClick={() => onDelete(field.id)}
+            >
+              Remover
+            </button>
+            <button
+              type="button"
+              className="o-btn"
+              style={smallBtnStyle}
+              onClick={() => setConfirming(false)}
+            >
+              Cancelar
+            </button>
+          </>
+        ) : (
+          <button
+            type="button"
+            className="o-btn"
+            style={{ ...smallBtnStyle, flexShrink: 0 }}
+            aria-label={`Remover ${field.label}`}
+            onClick={() => setConfirming(true)}
+          >
+            <X size={13} aria-hidden="true" />
+          </button>
+        )}
+      </div>
+    </FactRow>
   );
 }
 
@@ -313,38 +478,36 @@ function AddCustomModal({ onClose, onAdd }: { onClose: () => void; onAdd: (label
               Adicione qualquer informação relevante do seu negócio
             </div>
           </div>
-          <button className="o-close-btn" onClick={onClose}>✕</button>
+          <button className="o-close-btn" onClick={onClose} aria-label="Fechar">✕</button>
         </div>
-        <div className="o-modal-body" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+        <div className="o-modal-body" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           <div>
-            <label style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-sub)', letterSpacing: 0.5, display: 'block', marginBottom: 6 }}>
-              Nome do campo *
-            </label>
+            <label htmlFor="bi-novo-nome" className="o-field-label">Nome do campo</label>
             <input
+              id="bi-novo-nome"
               autoFocus
+              className="o-input"
               value={label}
               onChange={e => setLabel(e.target.value)}
-              placeholder="Ex: Link do Calendly, Cupom de desconto..."
-              style={{ width: '100%', boxSizing: 'border-box' as const, ...inputStyle }}
+              placeholder="Ex: Link do Calendly, Cupom de desconto…"
               onKeyDown={e => e.key === 'Enter' && handleSave()}
             />
           </div>
           <div>
-            <label style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-sub)', letterSpacing: 0.5, display: 'block', marginBottom: 6 }}>
-              Valor (opcional)
-            </label>
+            <label htmlFor="bi-novo-valor" className="o-field-label">Valor</label>
             <input
+              id="bi-novo-valor"
+              className="o-input"
               value={value}
               onChange={e => setValue(e.target.value)}
               placeholder="Preencha agora ou depois"
-              style={{ width: '100%', boxSizing: 'border-box' as const, ...inputStyle }}
               onKeyDown={e => e.key === 'Enter' && handleSave()}
             />
           </div>
         </div>
         <div className="o-modal-footer">
           <button className="o-btn o-btn-primary" onClick={handleSave} disabled={!label.trim() || saving}>
-            {saving ? 'Salvando...' : 'Adicionar campo'}
+            {saving ? 'Salvando…' : 'Adicionar campo'}
           </button>
           <button className="o-btn" onClick={onClose}>Cancelar</button>
         </div>
@@ -357,6 +520,10 @@ function AddCustomModal({ onClose, onAdd }: { onClose: () => void; onAdd: (label
 const DEFAULT_KEYS = new Set(['horario', 'telefone', 'email', 'website', 'endereco', 'instagram', 'facebook', 'youtube', 'whatsapp']);
 
 const SIMPLE_KEYS = ['telefone', 'email', 'website', 'whatsapp', 'endereco', 'instagram', 'facebook', 'youtube', 'horario'] as const;
+const SIMPLE_SET = new Set<string>(SIMPLE_KEYS);
+
+const CONTATO_KEYS = ['telefone', 'email', 'website', 'whatsapp'];
+const SOCIAL_KEYS = ['instagram', 'facebook', 'youtube'];
 
 export function BusinessInfo() {
   const [fields, setFields] = useState<BusinessInfoField[]>([]);
@@ -444,36 +611,49 @@ export function BusinessInfo() {
   }
 
   const customFields = fields.filter(f => !DEFAULT_KEYS.has(f.field_key));
-  const filledCount = fields.filter(f => f.enabled && f.value && f.value.trim() !== '').length;
-
   const d = (key: string) => drafts[key] ?? '';
 
+  /* Contagens a partir do que está no ecrã: os campos fixos vêm dos rascunhos
+     (mudam antes de gravar), os personalizados do servidor (gravam ao sair). */
+  const isFilled = (key: string) => d(key).trim() !== '';
+  const contatoCount = CONTATO_KEYS.filter(isFilled).length;
+  const socialCount = SOCIAL_KEYS.filter(isFilled).length;
+  const openDays = parseDays(d('horario')).filter(day => !day.closed).length;
+
+  const activeCount = fields.filter(f => {
+    if (!f.enabled) return false;
+    const v = SIMPLE_SET.has(f.field_key) ? (drafts[f.field_key] ?? '') : (f.value ?? '');
+    return v.trim() !== '';
+  }).length;
+
   if (loading) {
-    return <div style={{ padding: '20px 0', color: 'var(--o-sub)', fontSize: 'var(--o-fs-base)', textAlign: 'center' }}>Carregando...</div>;
+    return (
+      <div style={{ padding: '20px 0', color: 'var(--o-dim)', fontSize: 'var(--o-fs-base)' }}>
+        Carregando…
+      </div>
+    );
   }
 
   return (
     <div>
       {/* Cabeçalho */}
-      <div style={{ marginBottom: 20 }}>
-        <div style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-sub)' }}>
+      <div style={{ marginBottom: 24 }}>
+        <div style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-sub)', maxWidth: '68ch', lineHeight: 'var(--o-lh-body)' }}>
           Informações disponíveis para o agente em qualquer fase do funil. Apenas campos preenchidos são injetados no prompt.
         </div>
-        {filledCount > 0 && (
-          <div style={{
-            marginTop: 6, display: 'inline-flex', alignItems: 'center', gap: 5,
-            fontSize: 'var(--o-fs-sm)', color: 'var(--o-green)',
-            background: 'rgba(74,222,128,0.08)', borderRadius: 4, padding: '2px 8px',
-          }}>
-            ✓ {filledCount} campo{filledCount !== 1 ? 's' : ''} ativo{filledCount !== 1 ? 's' : ''} no prompt
+        {activeCount > 0 && (
+          <div className="o-status-pill" style={{ marginTop: 10 }}>
+            <Check size={12} aria-hidden="true" />
+            {activeCount} campo{activeCount !== 1 ? 's' : ''} no prompt
           </div>
         )}
       </div>
 
       {/* CONTATO */}
-      <div style={sectionStyle}>
-        <div style={sectionHeaderStyle}>Contato</div>
+      <div style={{ marginBottom: 28 }}>
+        <GroupHeader title="Contato" count={`${contatoCount} de ${CONTATO_KEYS.length}`} />
         <SimpleField
+          fieldKey="telefone"
           label="Telefone"
           value={d('telefone')}
           inputType="tel"
@@ -481,6 +661,7 @@ export function BusinessInfo() {
           onChange={val => setDraft('telefone', val)}
         />
         <SimpleField
+          fieldKey="email"
           label="E-mail"
           value={d('email')}
           inputType="email"
@@ -488,6 +669,7 @@ export function BusinessInfo() {
           onChange={val => setDraft('email', val)}
         />
         <SimpleField
+          fieldKey="website"
           label="Website"
           value={d('website')}
           inputType="url"
@@ -495,6 +677,7 @@ export function BusinessInfo() {
           onChange={val => setDraft('website', val)}
         />
         <SimpleField
+          fieldKey="whatsapp"
           label="WhatsApp"
           value={d('whatsapp')}
           inputType="tel"
@@ -504,9 +687,10 @@ export function BusinessInfo() {
       </div>
 
       {/* LOCALIZAÇÃO */}
-      <div style={sectionStyle}>
-        <div style={sectionHeaderStyle}>Localização</div>
+      <div style={{ marginBottom: 28 }}>
+        <GroupHeader title="Localização" />
         <SimpleField
+          fieldKey="endereco"
           label="Endereço"
           value={d('endereco')}
           placeholder="Rua Exemplo, 123 — Cidade"
@@ -516,8 +700,11 @@ export function BusinessInfo() {
       </div>
 
       {/* HORÁRIO */}
-      <div style={sectionStyle}>
-        <div style={sectionHeaderStyle}>Horário de Funcionamento</div>
+      <div style={{ marginBottom: 28 }}>
+        <GroupHeader
+          title="Horário de funcionamento"
+          count={`${openDays} ${openDays === 1 ? 'dia aberto' : 'dias abertos'}`}
+        />
         <HoursEditor
           value={getField('horario')?.value ?? ''}
           onSave={handleSaveHorario}
@@ -526,47 +713,50 @@ export function BusinessInfo() {
       </div>
 
       {/* REDES SOCIAIS (colapsável) */}
-      <div style={sectionStyle}>
-        <button
-          onClick={() => setShowSocial(s => !s)}
-          style={{
-            ...sectionHeaderStyle,
-            background: 'none', border: 'none', cursor: 'pointer',
-            display: 'flex', alignItems: 'center', gap: 6,
-            width: '100%', textAlign: 'left' as const, padding: 0,
-          }}
-        >
-          <span style={{ fontSize: 'var(--o-fs-xs)', opacity: 0.6 }}>{showSocial ? '▼' : '▶'}</span>
-          Redes Sociais
-        </button>
+      <div style={{ marginBottom: 28 }}>
+        <GroupHeader
+          title="Redes sociais"
+          count={`${socialCount} de ${SOCIAL_KEYS.length}`}
+          collapsible
+          expanded={showSocial}
+          onToggle={() => setShowSocial(s => !s)}
+        />
         {showSocial && (
-          <div style={{ marginTop: 10 }}>
-            <SimpleField label="Instagram" value={d('instagram')} placeholder="@usuario" onChange={val => setDraft('instagram', val)} />
-            <SimpleField label="Facebook"  value={d('facebook')}  placeholder="facebook.com/pagina" onChange={val => setDraft('facebook', val)} />
-            <SimpleField label="YouTube"   value={d('youtube')}   placeholder="youtube.com/@canal" onChange={val => setDraft('youtube', val)} />
-          </div>
+          <>
+            <SimpleField fieldKey="instagram" label="Instagram" value={d('instagram')} placeholder="@usuario" onChange={val => setDraft('instagram', val)} />
+            <SimpleField fieldKey="facebook"  label="Facebook"  value={d('facebook')}  placeholder="facebook.com/pagina" onChange={val => setDraft('facebook', val)} />
+            <SimpleField fieldKey="youtube"   label="YouTube"   value={d('youtube')}   placeholder="youtube.com/@canal" onChange={val => setDraft('youtube', val)} />
+          </>
         )}
       </div>
 
       {/* CAMPOS PERSONALIZADOS */}
-      <div style={sectionStyle}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', ...sectionHeaderStyle }}>
-          <span>Campos Personalizados</span>
-          <button
-            onClick={() => setShowAddModal(true)}
+      <div style={{ marginBottom: 28 }}>
+        <GroupHeader
+          title="Campos personalizados"
+          count={customFields.length > 0
+            ? `${customFields.length} ${customFields.length === 1 ? 'campo' : 'campos'}`
+            : undefined}
+          action={
+            <button
+              type="button"
+              className="o-btn"
+              style={smallBtnStyle}
+              onClick={() => setShowAddModal(true)}
+            >
+              Adicionar
+            </button>
+          }
+        />
+        {customFields.length === 0 ? (
+          <div
             style={{
-              fontSize: 'var(--o-fs-sm)', padding: '3px 10px', borderRadius: 4,
-              background: 'var(--o-b1)', border: '1px solid var(--o-border)',
-              color: 'var(--o-sub)', cursor: 'pointer', textTransform: 'none' as const,
-              letterSpacing: 0, fontWeight: 400,
+              fontSize: 'var(--o-fs-sm)', color: 'var(--o-dim)', maxWidth: COL,
+              lineHeight: 'var(--o-lh-body)', paddingBottom: 4,
             }}
           >
-            + Adicionar
-          </button>
-        </div>
-        {customFields.length === 0 ? (
-          <div style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-sub)', fontStyle: 'italic', padding: '8px 0' }}>
-            Nenhum campo personalizado.
+            Nada aqui ainda. Adicione o que mais o agente deva saber — um link de
+            agendamento, um cupom, uma condição de entrega.
           </div>
         ) : (
           customFields.map(f => (
@@ -582,29 +772,19 @@ export function BusinessInfo() {
 
       {/* BOTÃO DE SALVAR — só aparece quando há alterações pendentes ou feedback */}
       {(isDirty || saving || savedAt || saveError) && (
-        <div style={{ marginTop: 8, marginBottom: 24, display: 'flex', alignItems: 'center', gap: 12 }}>
+        <div style={{ marginTop: 4, marginBottom: 24, display: 'flex', alignItems: 'center', gap: 12 }}>
           {(isDirty || saving) && (
-            <button
-              onClick={handleSaveAll}
-              disabled={saving}
-              style={{
-                padding: '8px 20px', borderRadius: 4, fontSize: 'var(--o-fs-base)', fontWeight: 500,
-                background: 'var(--o-active)',
-                color: '#000',
-                border: 'none', cursor: saving ? 'default' : 'pointer',
-                opacity: saving ? 0.7 : 1,
-              }}
-            >
-              {saving ? 'Salvando...' : 'Salvar informações'}
+            <button className="o-btn o-btn-primary" onClick={handleSaveAll} disabled={saving}>
+              {saving ? 'Salvando…' : 'Salvar informações'}
             </button>
           )}
           {savedAt && !isDirty && (
-            <span style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-green)' }}>
-              ✓ Salvo às {savedAt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
+            <span style={{ fontFamily: PLEX, fontSize: 'var(--o-fs-sm)', color: 'var(--o-active)' }}>
+              Salvo às {savedAt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
             </span>
           )}
           {saveError && (
-            <span style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-hot)' }}>{saveError}</span>
+            <span style={{ fontFamily: PLEX, fontSize: 'var(--o-fs-sm)', color: 'var(--o-hot)' }}>{saveError}</span>
           )}
         </div>
       )}
