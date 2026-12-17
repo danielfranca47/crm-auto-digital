@@ -378,7 +378,7 @@ export function KnowledgeIngestPanel({
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
               {applied.map(c => (
-                <div key={c.category} style={{ padding: '8px 12px', background: 'var(--o-b0)', border: '1px solid var(--o-active-b)', borderRadius: 4 }}>
+                <div key={c.category} style={{ padding: '8px 12px', background: 'var(--o-b0)', border: '1px solid var(--o-act-b)', borderRadius: 4 }}>
                   <div style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-text)', fontWeight: 500 }}>
                     {labelByKey.get(c.category) ?? c.category}
                   </div>

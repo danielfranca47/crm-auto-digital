@@ -230,10 +230,10 @@ export function AgentExportImportPanel({ config, onClose, onImportSuccess }: Pro
     fontSize: 'var(--o-fs-base)',
     fontWeight: activeTab === tab ? 600 : 400,
     color: activeTab === tab ? 'var(--o-text)' : 'var(--o-sub)',
-    borderBottom: activeTab === tab ? '2px solid var(--o-accent)' : '2px solid transparent',
+    borderBottom: activeTab === tab ? '2px solid var(--o-active)' : '2px solid transparent',
     background: 'none',
     border: 'none',
-    borderBottom: activeTab === tab ? '2px solid var(--o-accent)' : '2px solid transparent',
+    borderBottom: activeTab === tab ? '2px solid var(--o-active)' : '2px solid transparent',
     cursor: 'pointer',
     transition: 'color 0.15s',
   });

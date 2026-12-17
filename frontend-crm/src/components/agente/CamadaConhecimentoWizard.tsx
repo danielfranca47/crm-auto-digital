@@ -53,7 +53,7 @@ const READINESS_CONFIG = {
     message: 'O agente consegue operar, mas sem diferenciação.',
   },
   optimized: {
-    color: 'var(--o-active)', dot: 'var(--o-active)', borderColor: 'var(--o-active-b)',
+    color: 'var(--o-active)', dot: 'var(--o-active)', borderColor: 'var(--o-act-b)',
     label: 'Otimizado',
     message: 'O agente está pronto para operar com alta performance.',
   },
