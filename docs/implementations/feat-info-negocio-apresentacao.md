@@ -98,7 +98,7 @@ resto por botão), `slugify`, formato guardado do horário e o contrato de `Busi
 
 | # | Commit | O que foi implementado |
 |---|---|---|
-| 1 | `<hash>` | Redesenho da secção, tokens corrigidos, acessibilidade |
+| 1 | `5c5fa6d2` | Redesenho da secção, tokens corrigidos, acessibilidade |
 
 ---
 
