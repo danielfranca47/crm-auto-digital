@@ -417,6 +417,16 @@ npm install
 npm run dev -- --port 8080
 ```
 
+**Se o Vite não arrancar com "Failed to load PostCSS config: Cannot find module
+'@alloc/quick-lru'"**, o `node_modules` está incompleto. Visto a 17/12/2026 na pasta
+principal: faltava `@alloc/quick-lru` e a pasta `.bin`, e o `@dnd-kit/core` estava truncado
+(108 ficheiros `.d.ts` em vez de 130, com directórios inteiros em falta — o que fazia o `tsc`
+dar um erro a mais em `KanbanBoard.tsx` que não existe numa instalação limpa).
+
+Um servidor já a correr sobrevive a isto, porque tem os módulos em memória; só falha ao
+reiniciar. Resolve-se com `npm ci` dentro de `frontend-crm`. A causa provável é mais do que um
+`npm ci`/`npm install` em paralelo na mesma pasta — nunca correr dois ao mesmo tempo.
+
 ---
 
 ## Ordem recomendada de inicialização

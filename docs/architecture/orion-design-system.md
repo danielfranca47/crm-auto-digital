@@ -98,6 +98,30 @@ que esta área já teve.
 
 Não há `--o-green` nem `--o-error`: verde de sucesso é `--o-active`, vermelho de erro é `--o-hot`.
 
+### Nomes que não existem, e o que usar em vez deles
+
+Os que já apareceram escritos no código — e que custaram duas correções. A coluna da direita
+é o que o sistema tem para o mesmo papel:
+
+| Escrito por engano | O certo |
+|---|---|
+| `--o-green`, `--o-success-text` | `--o-active` |
+| `--o-success-bg`, `--o-active-bg` | `--o-act-dim` |
+| `--o-success-border`, `--o-active-b` | `--o-act-b` |
+| `--o-error`, `--o-danger`, `--o-red` | `--o-hot` |
+| `--o-danger-bg` | `--o-hot-dim` |
+| `--o-warning-text` | `--o-warn` |
+| `--o-warning-bg` | `--o-warn-dim` |
+| `--o-warning-border` | `--o-warn-b` |
+| `--o-border` | `--o-b1` (contornos) ou `--o-b0` (réguas) |
+| `--o-bg2`, `--o-surface`, `--o-card` | `--o-s1` |
+| `--o-muted` | `--o-s3` |
+| `--o-accent` | `--o-active` |
+
+O padrão por trás da maioria: o sistema abrevia (`act`, não `active`; `warn`, não `warning`) e
+sufixa com `-dim` o fundo ténue e `-b` a borda. Quem escreve o nome por extenso ou inventa
+`-bg`/`-border` acerta no sentido e falha no nome.
+
 ### Escala de tamanho e entrelinha
 `--o-fs-display` 28 · `--o-fs-xl` 18 · `--o-fs-lg` 16 · `--o-fs-base` 15 · `--o-fs-sm` 13 ·
 `--o-fs-xs` 12 (**piso** — selos, tags, contagens) · `--o-fs-nav` 14 (subnav).
