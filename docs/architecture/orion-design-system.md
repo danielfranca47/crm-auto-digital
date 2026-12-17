@@ -38,15 +38,37 @@ grep -rhoE "var\(\s*--o-[a-z0-9-]+\s*\)" --include=*.tsx --include=*.css . \
   | while read t; do echo "$definidos" | grep -qx -- "$t" || echo "$t"; done
 ```
 
-> Um `var(--o-x, #fallback)` com valor de recurso **não** é um defeito: a declaração continua
-> válida. A varredura acima ignora-os de propósito.
+**A segunda forma, mais difícil de ver:** um `var(--o-x, #cor)` *com* valor de recurso não
+parte — pinta a cor literal. Fica igual nos dois temas e tipicamente fora da paleta. Varredura
+própria, idêntica à de cima mas a procurar a vírgula:
 
-**Estado actual:** sete tokens inexistentes continuam a ser usados sem recurso —
-`--o-accent`, `--o-active-b`, `--o-bg2`, `--o-card`, `--o-error`, `--o-muted`, `--o-surface` —
-em nove ficheiros da área do Agente (`AgentExportImportPanel`, `CamadaApresentacao`,
-`CamadaConhecimento`, `CamadaConhecimentoWizard`, `CamadaFluxoVenda`, `CamadaIdentidade`,
-`KnowledgeIngestPanel`, `ServicePricingTables`, `TiposAgentes`). Cada um apaga a declaração
-onde aparece.
+```bash
+grep -rhoE "var\(\s*--o-[a-z0-9-]+\s*," --include=*.tsx --include=*.css . \
+  | grep -oE -- "--o-[a-z0-9-]+" | sort -u \
+  | while read t; do echo "$definidos" | grep -qx -- "$t" || echo "$t"; done
+```
+
+**Correr as duas.** Um mesmo nome pode aparecer nas duas formas em ficheiros diferentes: foi o
+caso de `--o-error`, que a primeira varredura apanhou em `CamadaFluxoVenda.tsx` e só a segunda
+apanhou em `CamadaQualificacao.tsx`.
+
+**Estado actual: as duas varreduras estão a zero** em toda a área do Agente.
+
+### Um parente próximo: a declaração apagada pela que vem a seguir
+
+Nem todo o estilo que desaparece vem de um token. Em `AgentExportImportPanel.tsx` o objecto de
+estilo tinha `borderBottom` declarado duas vezes, com `border: 'none'` pelo meio:
+
+```js
+borderBottom: '2px solid var(--o-active)',  // chave repetida: fica com o valor da última,
+background: 'none',                         // mas mantém a posição da primeira
+border: 'none',                             // ← apaga todas as bordas, esta incluída
+borderBottom: '2px solid var(--o-active)',  // código morto
+```
+
+Num objecto de estilo, a ordem das chaves é a ordem em que a propriedade é aplicada, e uma
+propriedade de atalho (`border`) apaga as longas que vieram antes. O TypeScript assinala a
+chave repetida (`TS1117`), mas não a ordem — essa só se vê a medir.
 
 ---
 

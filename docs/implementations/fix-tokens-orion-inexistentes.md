@@ -1,7 +1,7 @@
 # Tokens Orion inexistentes nos restantes ecrãs do Agente
 
 **Branch:** `fix/tokens-orion-inexistentes`
-**Status:** Em andamento
+**Status:** Checks todos validados — pronto a graduar
 **Autonomia:** manual
 
 ---
@@ -95,7 +95,7 @@ dentro de `var()`.
 
 | # | Commit | O que foi implementado |
 |---|---|---|
-| 1 | _(a registar)_ | |
+| 1 | `f7df0b4d` | 26 trocas de token em 9 ficheiros |
 
 ### Fase 2 — Grupo B (cores literais fora da paleta)
 
@@ -106,24 +106,51 @@ dentro de `var()`.
 
 | # | Commit | O que foi implementado |
 |---|---|---|
-| 1 | _(a registar)_ | |
+| 1 | `b2114c80` | 29 trocas em 5 ficheiros, com as cores literais retiradas |
+
+### Fase 3 — não planeada: o sublinhado continuava apagado
+
+Medir no DOM real mostrou que a Fase 1 não chegava ao caso principal. Em
+`AgentExportImportPanel.tsx` o objecto de estilo tinha `borderBottom` declarado
+**duas vezes**, com `border: 'none'` pelo meio. Em JavaScript a chave repetida
+mantém a posição da primeira e fica com o valor da última, por isso o sublinhado
+era aplicado **antes** do `border: 'none'` — e apagado por ele.
+
+Já estava assim em `origin/main`, e o TypeScript até o assinalava
+(`TS1117: An object literal cannot have multiple properties with the same name`),
+sem que ninguém o tivesse corrigido. Sem esta fase, a troca de token neste ecrã
+não produzia efeito nenhum.
+
+| # | Commit | O que foi implementado |
+|---|---|---|
+| 1 | `a5745d8a` | chave repetida removida, `borderBottom` depois do `border: 'none'` |
 
 ---
 
 ## Checks de validação
 
-- [ ] **Varredura do grupo A a zero** — nenhum `var(--o-...)` sem recurso que não exista
-- [ ] **Varredura do grupo B a zero** — nenhum `var(--o-...)` com cor literal de recurso
-- [ ] **Separador activo volta a ter sublinhado** — `border-bottom-width` de `0px` para `2px`
-- [ ] **Cartões deixam de ser transparentes** — Camada 7 e Tipos de Agentes com `background-color` ≠ `rgba(0,0,0,0)`
-- [ ] **Borda de item activo distingue-se da inactiva** — `border-color` diferente
-- [ ] **As caixas de aviso/sucesso seguem o tema** — medem diferente no escuro e no claro (hoje medem igual, por estarem presas ao valor de recurso)
-- [ ] **O diff é só troca de nome** — verificação mecânica: cada linha alterada difere da original apenas dentro de um `var(...)`
-- [ ] **TypeScript** — mesma contagem de erros da `main`, zero nos ficheiros tocados
-- [ ] **Antes/depois** dos ecrãs afectados, nos dois temas
+Medidos com `puppeteer-core` sobre o Chrome instalado, nos dois temas, comparando a `main`
+(porta 5173, o servidor do utilizador) com o ramo (porta 8080).
+
+- [x] **Varredura do grupo A a zero** — nenhum `var(--o-...)` sem recurso por definir *(17/12/2026)*
+- [x] **Varredura do grupo B a zero** — e apanhou um ficheiro que a lista inicial não tinha, `CamadaQualificacao.tsx`, com `--o-error` na forma com recurso *(17/12/2026)*
+- [x] **Separador activo volta a ter sublinhado** — `0px / none` → `2px solid`, `rgb(126,207,184)` no escuro e `rgb(12,110,82)` no claro; o inactivo fica `2px solid transparent` *(17/12/2026)*
+- [x] **Cartões deixam de ser transparentes** — cartão de gatilho da Camada 7: `rgba(0,0,0,0)` → `rgb(14,14,26)`; cartões de Tipos de Agentes: `rgba(0,0,0,0)` → `rgb(14,14,26)` no escuro e `rgb(255,255,255)` no claro *(17/12/2026)*
+- [x] **As caixas de aviso/sucesso seguem o tema** — das 16 expressões medidas, **13 tinham a cor presa** (idêntica nos dois temas: 4 transparentes, 9 em cores fixas do Chakra); **depois, as 16 seguem o tema** *(17/12/2026)*
+- [x] **O diff é só troca de nome** — Fase 1: 26 linhas removidas, 26 adicionadas; Fase 2: 16 e 16. Verificação mecânica (apagar cada `var(...)`, incluindo parênteses aninhados, e comparar): **zero** alterações fora de um `var()` *(17/12/2026)*
+- [x] **TypeScript** — ramo 60 erros, `main` 62. As duas diferenças estão explicadas: `TS1117` em `AgentExportImportPanel.tsx` é o erro da chave repetida que a Fase 3 **corrigiu**; `TS2739` em `KanbanBoard.tsx` (ficheiro não tocado, byte a byte igual nos dois) aparece só na `main` porque o `node_modules` dela está danificado — o `@dnd-kit/core` tem 108 ficheiros `.d.ts` contra 130 numa instalação limpa, com directórios inteiros em falta *(17/12/2026)*
+- [x] **Antes/depois** dos ecrãs afectados, nos dois temas — capturas da Camada 7, do painel Exportar/Importar e de Tipos de Agentes *(17/12/2026)*
 
 ---
 
 ## Ajustes Possíveis
 
-_(a preencher no fim)_
+- **O `node_modules` do `frontend-crm` do utilizador está incompleto.** Três sintomas
+  independentes: falta `@alloc/quick-lru` (o Vite não arranca — "Failed to load PostCSS
+  config"), falta a pasta `.bin`, e o `@dnd-kit/core` está truncado. O servidor em 5173
+  só funciona porque já estava a correr antes; um reinício falha. Resolve-se com um
+  `npm ci` — não é alteração de código, é manutenção da máquina.
+- Os ecrãs do Agente estão escritos com estilos em linha, não com as classes `.o-*` do
+  sistema, que já trazem borda, raio, foco e os dois temas. Foi isso que permitiu que
+  estes tokens inventados passassem despercebidos tanto tempo. Passar os ecrãs para as
+  classes do sistema é um trabalho de apresentação à parte, com âmbito próprio.
