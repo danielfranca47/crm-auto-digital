@@ -130,3 +130,24 @@ nome. As regras de ícone estão em
 
 O gatilho natural é mexer na Camada 7 por outro motivo — fazer as duas coisas na
 mesma passagem evita um segundo ciclo de validação visual no mesmo ecrã.
+
+## M8 — Dois modelos de gravação no mesmo painel (Informações gerais do negócio)
+
+**Prioridade: BAIXA**
+
+No painel "Informações gerais do negócio", no fim da Camada 4, o horário de
+funcionamento grava-se sozinho a cada alteração, enquanto telefone, e-mail,
+morada, redes sociais e campos personalizados esperam pelo botão **Salvar
+informações**. São dois comportamentos no mesmo ecrã.
+
+Hoje a diferença está escrita numa linha de texto por baixo do horário, e a
+gravação automática foi confirmada a funcionar contra o backend real. Não é um
+defeito — é uma inconsistência que o utilizador tem de aprender.
+
+Unificar (tudo automático, ou tudo pelo botão) é mudança de comportamento, não
+de apresentação, e por isso ficou fora do redesenho. Ver
+[`docs/architecture/knowledge-base.md`](../architecture/knowledge-base.md),
+secção "Painel Informações gerais do negócio".
+
+> Este item surgiu como "Ajuste possível" na graduação de
+> `feat-info-negocio-apresentacao.md`.

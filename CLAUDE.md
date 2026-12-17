@@ -283,6 +283,7 @@ Configuração via `.env` e `.env.agent1` / `.env.agent2`.
 A skill `frontend-design` orienta as escolhas visuais; a base shadcn/ui de cada frontend tem prioridade sobre ela.
 - Compor ecrãs com os componentes de `src/components/ui/`. Uma variação visual entra por `className` ou por uma variante nova no `cva`, com as variantes, props e `ref` existentes intactos.
 - `frontend-crm` e `website` (Tailwind v3): cores e fontes vêm dos tokens de `src/index.css` e `tailwind.config.ts`.
+- **Área do Agente** (`/ai-profile/*` e Tipos de Agentes, dentro de `.orion-shell`): não usa esses tokens — tem o design system Orion próprio, em `frontend-crm/src/styles/orion.css`. Ler [`docs/architecture/orion-design-system.md`](docs/architecture/orion-design-system.md) antes de lhe mexer: um `var(--o-...)` inventado apaga a declaração inteira sem dar erro.
 - `frontend-admin` (Tailwind v4, sem `components.json` nem tokens de tema, por isso `bg-primary` e afins não geram estilo): seguir as classes das páginas existentes.
 - Direção visual nova (paleta, tipografia, tokens ou componentes base) só quando o pedido é um redesenho, verificando todos os ecrãs afetados.
 - Componente em falta: criar só o ficheiro dele em `src/components/ui/`, na versão de Tailwind desse frontend. `shadcn init` e `shadcn add --overwrite` substituem configuração e componentes já ajustados.

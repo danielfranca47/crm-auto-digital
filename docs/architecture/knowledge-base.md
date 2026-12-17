@@ -163,6 +163,51 @@ antes. A UI só ativa o modo "Tabela estruturada" quando o conteúdo já é JSON
 
 ---
 
+## Painel "Informações gerais do negócio" (`BusinessInfo.tsx`)
+
+Última secção da Camada 4, à parte das categorias guiadas: tabela `business_info`
+(`user_id, field_key, label, value, enabled, sort_order`), não `knowledge_items`. Chega ao LLM
+por `_build_business_info_block()` e alimenta as variáveis `{{negocio.*}}`
+(ver [`dynamic-variables.md`](dynamic-variables.md)).
+
+**Nove campos fixos**, semeados por `seed_business_info_defaults()` (em
+`backend-crm/database.py`) com `value = NULL` no primeiro `GET`: `telefone`, `email`,
+`website`, `whatsapp`, `endereco`, `horario`, `instagram`, `facebook`, `youtube`. Nunca são
+apagados — só limpos. Além desses, o utilizador cria **campos personalizados**, cujo
+`field_key` sai do rótulo por `slugify`.
+
+`horario` guarda JSON: sete objectos `{day, label, open, close, closed}`, de `seg` a `dom`.
+
+### Modelo de gravação — misto, de propósito
+
+| O quê | Quando grava |
+|---|---|
+| Horário | **sozinho**, a cada alteração (interruptor do dia, ou `blur` numa hora) |
+| Todos os outros campos | só no botão **Salvar informações**, que aparece quando há algo por gravar |
+
+Uma linha de texto no painel explica a diferença ao utilizador. O botão só surge com
+alterações pendentes; terminada a gravação dá lugar a "Salvo às HH:MM".
+
+Remover um campo personalizado pede **confirmação na própria linha** (dois passos).
+
+### Endpoints — `backend-crm/routes/knowledge.py`
+
+| Método | Caminho | Para quê |
+|---|---|---|
+| `GET` | `/api/knowledge/business-info` | lista; semeia os nove fixos se faltarem |
+| `PUT` | `/api/knowledge/business-info/{id}` | grava o `value` |
+| `PATCH` | `/api/knowledge/business-info/{id}/clear` | põe `value = NULL` — é assim que se esvazia um campo fixo, não com `PUT ""` |
+| `POST` | `/api/knowledge/business-info` | cria campo personalizado |
+| `DELETE` | `/api/knowledge/business-info/{id}` | apaga campo personalizado |
+
+### Apresentação
+
+O painel é composto com as classes do [Orion](orion-design-system.md) — `.o-input`,
+`.o-toggle`, `.o-btn`, `.o-status-pill` — e os estilos em linha ficam só para disposição. As
+horas levam a família tipográfica em linha, pela regra de especificidade descrita nesse doc.
+
+---
+
 ## Wizard de onboarding (`CamadaConhecimentoWizard.tsx`)
 
 Guia o preenchimento da base numa conta nova, categoria a categoria. Nenhuma categoria é
