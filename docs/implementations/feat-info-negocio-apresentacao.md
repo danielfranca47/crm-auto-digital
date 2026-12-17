@@ -1,7 +1,7 @@
 # Informações gerais do negócio — interface e apresentação
 
 **Branch:** `feat/info-negocio-apresentacao`
-**Status:** Em andamento
+**Status:** Checks todos validados — pronto a graduar
 **Autonomia:** manual
 
 ---
@@ -120,7 +120,7 @@ Medições feitas com `puppeteer-core` e a API simulada, nos dois temas, compara
 - [x] **Ordem de tabulação** — interruptor → abre → fecha → dia seguinte *(17/12/2026)*
 - [x] **Comportamento inalterado** — mesmo roteiro de 5 acções na `main` e no ramo: os pedidos não-GET saem **byte a byte iguais** (incluindo o DELETE, agora alcançado em dois cliques) *(17/12/2026)*
 - [x] **TypeScript** — 61 erros, os mesmos da `main`, **zero** em `BusinessInfo.tsx` *(17/12/2026)*
-- [ ] **Volta com o backend verdadeiro** — mudar um dia do horário e um campo de contacto na app real, recarregar e confirmar que persistiram *(a fazer pelo utilizador: escreve na base de dados dele)*
+- [x] **Volta com o backend verdadeiro** — na conta de desenvolvimento (`dev@local.dev`, id 1 — **não** a conta do utilizador), com os backends reais nas portas 8000/8001: reabrir a quarta-feira, pôr a segunda a fechar às 16:30, mudar telefone e e-mail e criar um campo personalizado. Os cinco `PUT`/`POST` responderam `200` e, depois de recarregar a página, **tudo estava lá** — telefone `+351 910 000 002`, e-mail `volta.real.2@exemplo.pt`, segunda `09:00–16:30`, quarta aberta, campo personalizado com o seu valor. O resumo reagrupou sozinho: `Seg 09:00–16:30, Ter–Sex 09:00–18:00, Sáb 09:00–13:00, Dom fechado`. Conferido também direto na API, não só no ecrã. A conta foi **reposta ao estado inicial** no fim (campos a vazio pelo `PATCH .../clear`, os dois campos de teste apagados) e comparada com o retrato tirado antes: idêntica *(17/12/2026)*
 
 ---
 
