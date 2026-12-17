@@ -787,17 +787,17 @@ export default function TiposAgentes() {
 
       {/* Topbar */}
       <header className="o-topbar">
-        <div className="font-mono-orion" style={{ fontSize: 11, letterSpacing: 3, textTransform: 'uppercase', color: 'var(--o-sub)', paddingRight: 24, borderRight: '1px solid var(--o-b1)', marginRight: 20, whiteSpace: 'nowrap' }}>
+        <div className="font-mono-orion" style={{ fontSize: 13, letterSpacing: 2.5, textTransform: 'uppercase', color: 'var(--o-sub)', paddingRight: 24, borderRight: '1px solid var(--o-b1)', marginRight: 20, whiteSpace: 'nowrap' }}>
           Orion CRM
         </div>
-        <div className="font-mono-orion" style={{ fontSize: 10, letterSpacing: '1.5px', color: 'var(--o-dim)', display: 'flex', alignItems: 'center', gap: 8 }}>
+        <div className="font-mono-orion" style={{ fontSize: 12, letterSpacing: '1.2px', color: 'var(--o-dim)', display: 'flex', alignItems: 'center', gap: 8 }}>
           <span>Identidade do Agente</span><span>›</span>
           <span style={{ color: 'var(--o-text)' }}>Tipos de Agentes</span>
         </div>
         <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 10 }}>
-          <button onClick={() => document.getElementById('s-faq')?.scrollIntoView({ behavior: 'smooth' })}  className="o-btn" style={{ fontSize: 9 }}>Dúvidas frequentes</button>
-          <button onClick={() => document.getElementById('s-quiz')?.scrollIntoView({ behavior: 'smooth' })} className="o-btn" style={{ fontSize: 9, color: 'var(--o-active)', borderColor: 'rgba(80,216,200,0.4)' }}>Qual agente é pra mim?</button>
-          <Link to="/ai-profile" className="o-btn" style={{ fontSize: 9 }}>← Configuração</Link>
+          <button onClick={() => document.getElementById('s-faq')?.scrollIntoView({ behavior: 'smooth' })}  className="o-btn" style={{ fontSize: 11 }}>Dúvidas frequentes</button>
+          <button onClick={() => document.getElementById('s-quiz')?.scrollIntoView({ behavior: 'smooth' })} className="o-btn" style={{ fontSize: 11, color: 'var(--o-active)', borderColor: 'rgba(80,216,200,0.4)' }}>Qual agente é pra mim?</button>
+          <Link to="/ai-profile" className="o-btn" style={{ fontSize: 11 }}>← Configuração</Link>
         </div>
       </header>
 
