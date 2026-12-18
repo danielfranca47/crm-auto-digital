@@ -167,6 +167,15 @@ _ESCAPE_HATCH_BLOCK = (
     "Nunca chame o lead pelo nome se ele não o forneceu na conversa.\n"
 )
 
+# Ressalva só para as fases de agendamento (p3a/p3b), que são as únicas com factos de agenda
+# no prompt. Sem ela, "fora do knowledge fornecido" faria a Filha prometer confirmar horários
+# que tem à frente — e o agente de agendamento deixaria de fazer o seu trabalho.
+_ESCAPE_HATCH_AGENDA_SCOPE = (
+    "\nLIMITE DA REGRA SEGUINTE: horário, disponibilidade, data e dia da semana nunca contam "
+    "como informação em falta — vêm da agenda e da tabela_de_dias deste prompt. Responda-os "
+    "normalmente, sem prometer confirmar com a equipa.\n"
+)
+
 
 def _build_validation_block(max_chars: Optional[int]) -> str:
     max_chars_label = str(max_chars) if max_chars else "N/D"
@@ -4988,7 +4997,7 @@ def _build_child_prompt_pre_agendamento(
         '  "outcome": null,\n'
         '  "kanban_highlight": null,\n'
         '  "signals": [],\n'
-        '  "signals_structured": {"checkin_at_iso": "YYYY-MM-DDTHH:MM:SS"} | null,\n'
+        '  "signals_structured": {"checkin_at_iso": "YYYY-MM-DDTHH:MM:SS", "handoff_requested": false} | null,\n'
         '  "confidence": 0.0\n'
         "}\n\n"
         f"Contexto:\n"
@@ -5001,6 +5010,8 @@ def _build_child_prompt_pre_agendamento(
         + _build_custom_instructions_block(ai_profile)
         + _build_business_info_block(context)
         + _build_knowledge_reference_block(context)
+        + _ESCAPE_HATCH_AGENDA_SCOPE
+        + _ESCAPE_HATCH_BLOCK
         + _build_agenda_fact_block(context, message_text)
     )
     # A confirmação também cai aqui: num agente de agendamento, quando a Mãe diz "closing",
@@ -5015,7 +5026,7 @@ def _build_child_prompt_pre_agendamento(
                 "\nSINAIS DA MARCAÇÃO (neste turno, em vez de checkin_at_iso): signals_structured = "
                 '{"meeting_datetime_candidate": "YYYY-MM-DDTHH:MM:SS" | null, "meeting_day_reference": '
                 '"..." | null, "meeting_duration_minutes": inteiro | null, "meeting_service": inteiro | '
-                f'"{meeting_proposal.OFF_TABLE}" | null}} — '
+                f'"{meeting_proposal.OFF_TABLE}" | null, "handoff_requested": false|true}} — '
                 "candidato em ISO naive no fuso de ai_profile.timezone; duração em minutos só se foi dita na "
                 "conversa; meeting_service como em SERVIÇO DA TABELA, quando houver.\n"
                 + _MEETING_DAY_REFERENCE_RULE
@@ -5186,7 +5197,7 @@ def _build_child_prompt_agendamento(
         '  "outcome": null,\n'
         '  "kanban_highlight": null,\n'
         '  "signals": [],\n'
-        '  "signals_structured": {"meeting_proposed": false, "meeting_datetime_candidate": null, "meeting_day_reference": null, "meeting_duration_minutes": null, "meeting_service": null} (opcional),\n'
+        '  "signals_structured": {"meeting_proposed": false, "meeting_datetime_candidate": null, "meeting_day_reference": null, "meeting_duration_minutes": null, "meeting_service": null, "handoff_requested": false} (opcional),\n'
         '  "confidence": 0.0\n'
         "}\n\n"
         "REGRAS DE SINALIZAÇÃO ESTRUTURADA (obrigatório):\n"
@@ -5215,6 +5226,8 @@ def _build_child_prompt_agendamento(
         + _build_custom_instructions_block(ai_profile)
         + _build_business_info_block(context)
         + _build_knowledge_reference_block(context, exclude_categories=("service_pricing_table",))
+        + _ESCAPE_HATCH_AGENDA_SCOPE
+        + _ESCAPE_HATCH_BLOCK
         + _build_agenda_fact_block(context, message_text)
         + (
             _confirmation_block(context)

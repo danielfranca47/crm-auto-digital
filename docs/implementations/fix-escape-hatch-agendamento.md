@@ -85,7 +85,39 @@ configurada na conta, sem alterar a mensagem enviada ao lead.
 
 | # | Commit | O que foi implementado |
 |---|---|---|
-| 1 | _(a registar)_ | |
+| 1 | `72987d33` | notificação por sinal + razão própria do aviso + 10 testes |
+
+**Detalhes do commit `72987d33`:**
+- `backend-executors/app/services/handoff_policy.py` — nova `notify_signalled_handoff()`,
+  mais dois helpers privados (`_child_signalled_handoff`, `_meeting_recorded_this_turn`).
+  Sai sem fazer nada quando a rota já é `handoff` (`apply()` trata esse turno), quando não
+  há sinal, e quando a política da conta não é `disable_bot` nem `keep_active_notify`.
+  As chamadas ao CRM estão em `try/except`: a resposta ao lead já está composta e uma falha
+  de rede não a pode deitar fora.
+- `backend-executors/app/services/decision_engine.py` — uma linha de chamada antes do
+  `return handoff_policy.apply(context, decision, ...)` do caminho principal (`:6996`). Os
+  outros dois locais de `apply()` (atalho `fast_path` e `FALLBACK_DECISION`) já entram com
+  `next_action == "handoff"`, por isso não precisam da chamada.
+- `backend-crm/services/owner_notifications.py` — entrada `ai_unsure` em
+  `_SYSTEM_HANDOFF_REASONS`. Sem ela o aviso usaria o texto por omissão **"Pediu para falar
+  com uma pessoa"**, que é falso: o lead não pediu pessoa nenhuma, a IA é que não soube.
+  Com a entrada, o tipo passa a `handoff_other`, que o frontend já rotula
+  (`frontend-crm/src/lib/notificationLabels.ts`) — nenhuma alteração de frontend necessária.
+- `backend-executors/tests/test_handoff_signalled_notify.py` — 10 testes.
+
+**Relatório em linguagem simples:** até agora, quando a IA não sabia responder, dizia ao
+contacto "vou confirmar essa informação com a equipa e já te respondo" — e mais nada
+acontecia. Ninguém na equipa ficava a saber, por isso a confirmação prometida nunca chegava.
+Agora, sempre que a IA diz isso, aparece um aviso no cartão do contacto: *"A IA não soube
+responder e prometeu confirmar consigo"*, com a última mensagem do contacto ao lado. A
+resposta que o contacto recebe não muda nada — continua a ser a frase da IA, não um texto
+genérico. Se a conta estiver configurada para pausar o robô nestes casos, ele é pausado,
+com uma excepção: se nesse mesmo momento tiver sido marcada uma reunião, o robô fica activo,
+para o contacto não ficar sem resposta logo depois de marcar.
+
+**Testes:** 10 novos a passar; suite do `backend-executors` 571 a passar (as 2 falhas de
+`test_recepcao_sales_flow_pending.py` já existem em `main` e não têm relação com isto);
+suite do `backend-crm` 407 a passar.
 
 ---
 
