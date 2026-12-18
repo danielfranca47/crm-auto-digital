@@ -193,6 +193,16 @@ de responder ao pedido comercial — acrescentar o bloco ali arriscaria contradi
    confirmar horários que tem à frente. Qualquer Filha com factos próprios no prompt precisa
    da mesma ressalva.
 
+**Medido: o bloco não é suficiente (18/12/2026).** Numa bancada local com o Agente 01, perguntado
+pela política de reembolso — que não estava na Base de Conhecimento —, o agente inventou em duas
+corridas seguidas, **com o bloco presente no prompt da fase que respondeu** (`apresentation` e
+`follow-up`), e inventou políticas opostas nas duas, uma com `confidence = 1.0`, afirmando nas
+duas que estava no contrato. `handoff_requested` nunca foi marcado. Hipótese: a regra diz
+"pergunta **técnica** fora do knowledge", e reembolso/contrato/multa não são lidos como
+"técnicos". Ou seja: **ter o bloco não garante o comportamento** — ao escrever ou rever um
+prompt, não tratar a presença do bloco como protecção dada. Detalhe e plano de correcção em
+`docs/plans/motor-llm-otimizacoes.md` M6.
+
 **O sinal tem de ter consumidor.** `signals_structured.handoff_requested` não altera
 `next_action`, por isso `handoff_policy.apply()` não o vê. Quem o lê é
 `handoff_policy.notify_signalled_handoff()`, chamada no fim de `decide()`: avisa o dono da

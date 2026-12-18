@@ -362,6 +362,19 @@ uvicorn app:app --reload --port 8000
 
 ### Backend-executors (porta 8010)
 
+> **`LLM_API_BASE` tem de ser o endpoint completo, não a raiz da API.** O código faz
+> `client.post(resolved_base, ...)` com o valor tal e qual (`app/services/llm_service.py`), sem
+> acrescentar caminho nenhum. Para a OpenAI o valor certo é
+> `https://api.openai.com/v1/responses` — a via OpenAI usa a **Responses API** (envia
+> `{"model", "input"}` e lê `output_text`), não o Chat Completions. Com `https://api.openai.com/v1`
+> cada chamada dá 404; com `.../v1/chat/completions` dá 400 (`Missing required parameter:
+> 'messages'`). Nos dois casos **não há erro visível**: o `except` de `decide()` devolve o
+> `FALLBACK_DECISION` e o agente responde a frase de handoff da conta, como se tivesse decidido
+> passar a conversa a uma pessoa. Sintoma típico: no Playground, toda a mensagem recebe
+> "Vou te conectar com alguém do time agora", com `rota None -> None` e `confidence 0.0`.
+> (Um `LLM_API_KEY` vazio dá outro sintoma: "Olá! Como posso ajudar?", `reason stub_no_key`.)
+> O `OPENROUTER_API_BASE` já segue a mesma regra: traz `/chat/completions` no valor.
+
 Em um terminal:
 ```powershell
 cd backend-executors

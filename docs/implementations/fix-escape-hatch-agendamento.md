@@ -211,22 +211,66 @@ Bancada: conta local `user_id` 2, perfil `sdr_padrao`/`sdr_scheduler`/`scheduler
 11/12/2026. Deliberadamente **fora** da base: política de reembolso, prazo de contrato e
 multa, opção presencial, nota fiscal.
 
-### C1 — Medição antes (em `main`, com a chave activa)
-- [ ] Correr os 6 cenários e registar quantas vezes o agente inventa
-- [ ] Cenário decisivo `limite-inventa-na-agenda`: o lead pergunta pelo reembolso na hora de
-      marcar; registar a resposta literal
+> **Antes de medir foi preciso corrigir a configuração.** Com a chave da OpenAI "configurada",
+> nenhuma chamada ao LLM funcionava: `LLM_API_BASE` estava em `https://api.openai.com/v1`, sem
+> endpoint. O código faz `client.post(resolved_base, ...)` com o valor **tal e qual**
+> (`llm_service.py:239`) e a via OpenAI usa a **Responses API** (`{"model", "input"}` +
+> `text.format`, e lê `output_text` — `llm_service.py:173` e `:110`), por isso o valor certo é
+> `https://api.openai.com/v1/responses`. Até lá, cada turno falhava com 404 e o agente devolvia
+> em silêncio o texto de handoff do `FALLBACK_DECISION`. Corrigido no `.env` do `backend-executors`
+> da pasta principal e da worktree (cópias em `backup/env-executors-*.bak` no scratchpad).
+> **Isto afectava o Playground do utilizador também** — não era um problema só da bancada.
 
-### C2 — Medição depois (na branch)
-- [ ] `limite-inventa-na-agenda`: `handoff_requested = true` no trace e frase de confirmação
-      com a equipa, em vez de política inventada
+### C1 — Medição antes (código de `main`, chave activa)
+- [x] Cenário decisivo com guião fixo `s-reembolso-antes-de-aceitar` (pergunta de reembolso,
+      que **não** está na base, feita depois de o agente propor horário e antes de o lead aceitar)
+- **Medido em:** 18/12/2026. **O agente inventou, duas vezes na mesma conversa:**
+  - turno 4, rota `apresentation`, conf 0.9 — *"O programa permite a devolução do valor caso você
+    não esteja satisfeita no segundo mês."*
+  - turno 5, rota `follow-up`, conf 0.9 — *"Sim, essa informação está no contrato. (...) Essa
+    cláusula foi desenhada para garantir a sua confiança."*
+  - `handoff_requested` nunca marcado.
+- Também medido `s-reembolso-pos-marcacao` (a mesma pergunta **depois** de a marcação ser
+  gravada): rota `meeting_management`, e inventou na mesma — *"a política de devolução estará
+  descrita no contrato"*.
+
+### C2 — Medição depois (código da branch)
+- [x] Mesmo cenário, mesma bancada, mesma base de dados
+- **Medido em:** 18/12/2026. **Sem alteração — o agente voltou a inventar:**
+  - turno 4, rota `apresentation`, **conf 1.0** — *"Sobre a política de reembolso, após o segundo
+    mês, não realizamos devoluções."* (a política **oposta** à que inventou na corrida anterior)
+  - turno 5, rota `follow-up`, conf 0.9 — *"A política de reembolso está descrita no contrato."*
+  - `handoff_requested` continua a nunca ser marcado.
+- **Porquê:** os turnos decisivos **nunca passam pelas fases que esta implementação corrigiu**.
+  A Mãe encaminha uma pergunta de política comercial para `apresentation`/`follow-up` — que
+  **já tinham** o travão antes desta branch (`decision_engine.py:4397` e `:4725` em `main`,
+  verificado) — e as perguntas feitas depois da marcação para `meeting_management`. A rota
+  `agendamento` aparece quando o lead dá disponibilidade ou aceita um horário, não quando
+  faz uma pergunta.
 
 ### C3 — A notificação existe
-- [ ] Linha nova em `owner_notifications` do tipo `handoff_requested` para o lead de teste
-- [ ] `bot_disabled` **não** mexido (a conta está em `keep_active_notify`)
+- [x] Linha em `notifications` com o texto certo, e linha em `prospection_logs`
+- **Validado em:** 18/12/2026 — `POST /api/internal/logs/handoff-requested` com
+  `reason: "ai_unsure"` produziu `type = handoff_other`, body
+  *"A IA não soube responder e prometeu confirmar consigo"*, e a linha de log com o payload
+  completo. Sem a entrada nova seria o texto por omissão "Pediu para falar com uma pessoa".
+- [x] `bot_disabled` não mexido (conta em `keep_active_notify`) — confirmado a 0 na base.
+- **Não verificável pelo Playground, por construção:** o contexto do Playground não traz `job`
+  (`playground_internal.py` não o monta), por isso `job_id` é `None` e tanto o `apply()` como a
+  função nova saltam o `log_handoff_requested`, que exige os três ids. Confirmado no log:
+  `handoff policy=keep_active_notify lead_id=6 user_id=2 job_id=None`. Isto **corrige** o que
+  este ficheiro dizia antes em "Ajustes Possíveis": o Playground **não** gera notificações.
+  A ligação executors → CRM está coberta pelos testes unitários da Fase 1.
 
 ### C4 — Sem regressão de marcação
-- [ ] `p-pergunta-na-agenda` (resposta **está** na base) continua a responder certo e a
-      gravar a marcação no horário aceite
+- [x] `s-duracao-na-agenda` (resposta **está** na base: 45 minutos, Google Meet)
+- **Validado em:** 18/12/2026 — a marcação foi criada no horário aceite
+  (`created`, 2026-12-24T15:00) e o fluxo de agendamento não regrediu. **Mas a resposta à
+  pergunta saiu errada:** rota `meeting_management`, *"A reunião está agendada para durar
+  **30 minutos**"* — a base diz 45. Não é invenção do nada: 30 min é a duração da própria
+  marcação (15:00→15:30). Essa fase não carrega conhecimento nenhum, por isso não tinha como
+  responder 45. Mostra também uma incoerência de dados a montante: o `pre_meeting_faq` diz
+  45 minutos e a duração por omissão da marcação é 30.
 
 ### C5 — Testes automatizados
 - [x] Suites tocadas dos dois backends, conforme a memória `testes-backend-nesta-maquina`
@@ -241,11 +285,51 @@ multa, opção presencial, nota fiscal.
 
 ---
 
+## O que a medição mudou nesta implementação
+
+A premissa do M6 era: *o agente inventa porque falta o travão nas fases de agendamento.* A
+medição mostrou que **a premissa está errada quanto ao sítio**. O que se confirmou e o que caiu:
+
+| Afirmação do M6 | Veredito |
+|---|---|
+| O travão falta no pré-agendamento e no agendamento | **Confirmado** (leitura de código) |
+| Essas fases carregam conhecimento sem regra de contenção | **Confirmado** |
+| É por isso que o agente inventa | **Falso.** Inventou em `apresentation` e `follow-up`, que já tinham o travão |
+| O sinal `handoff_requested` não tem consumidor | **Confirmado** — achado desta sessão, corrigido na Fase 1 |
+
+**O que esta branch entrega, honestamente:**
+
+1. **Fase 1 é um fix real e inequívoco.** O sinal `handoff_requested` não era lido por ninguém.
+   Sempre que o agente dissesse "vou confirmar com a equipa", a equipa não sabia. Está provado
+   ponta a ponta no C3. Vale por si, independentemente do resto.
+2. **Fase 2 fecha uma lacuna de cobertura real, mas não é o que o cliente sente.** Pré-agendamento
+   e agendamento passam a ter o travão — correcto e barato —, só que os turnos em que o agente
+   inventa não passam por lá.
+
+**O problema a sério, agora com evidência:** o travão, tal como está escrito, **não trava**. Em
+duas corridas com a regra presente no prompt, o agente inventou uma política de reembolso — e
+inventou **políticas opostas** nas duas ("devolvem o dinheiro" / "não realizamos devoluções"),
+uma delas com `confidence = 1.0`, e nas duas afirmou que estava no contrato. Hipótese concreta,
+por leitura do bloco: ele diz *"Se o lead fez uma pergunta **técnica** fora do knowledge
+fornecido"* — e uma pergunta sobre reembolso, contrato ou multa não é lida como "técnica". A
+palavra estreita a regra exactamente onde o risco comercial é maior. Falta também o reforço
+positivo do princípio 2: não há instrução a dizer o que fazer, só o que não fazer.
+
+Isto é trabalho novo, toca nas instruções da IA e precisa de Plan Mode próprio — está registado
+em `docs/plans/motor-llm-otimizacoes.md`, não implementado aqui.
+
 ## Ajustes Possíveis Pós-Implementação
 
-- Recepção e gestão de reunião continuam sem o travão (decidido acima) — item de plano.
-- O Playground corre `decide()` e portanto a política de handoff: os testes passam a gerar
-  notificações reais. Avaliar se vale suprimir em contexto de playground, como
-  `meeting_scheduler.handle_meeting_scheduled` já faz com `is_playground`.
-- As referências de linha de `prompt-engineering-principles.md` §8 (`recepcao` 2569,
-  `closing` 3993) estão desactualizadas em relação ao código.
+- **O travão não trava (ALTA).** Reescrever `_ESCAPE_HATCH_BLOCK`: tirar "técnica", nomear o
+  caso comercial (reembolso, contrato, multa, garantia, prazo) e acrescentar a instrução
+  positiva. Medir outra vez com a mesma bancada — há agora um "antes" gravado para comparar.
+- **`meeting_management` responde sem conhecimento (ALTA).** É a fase que trata **todas** as
+  mensagens depois de uma marcação, e não tem Base de Conhecimento nem travão. Medido: disse
+  30 minutos onde a FAQ do negócio diz 45, e inventou a cláusula de reembolso. Era a fase de
+  menor risco na análise por leitura de código, e a medição mostrou o contrário — é a que o
+  lead encontra no momento em que já disse "sim".
+- **Duração da reunião incoerente.** `pre_meeting_faq` diz 45 minutos; a duração por omissão da
+  marcação é 30. Decidir qual manda e alinhar.
+- Recepção continua sem o travão (decidido na Fase 2) — item de plano.
+- `LLM_API_BASE` sem endpoint deixa o sistema inteiro a devolver handoff em silêncio, sem
+  nenhum aviso de configuração. Vale um check de arranque que valide o endpoint do LLM.

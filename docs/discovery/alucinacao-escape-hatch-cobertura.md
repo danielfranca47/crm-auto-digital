@@ -38,11 +38,18 @@ agente pedia ajuda à equipa. Ambas corrigidas.
   e por lead, sem precisar de painel novo.
 - Também há regras "NUNCA prometa descontos… não presentes em knowledge_items"
   (`decision_engine.py:3829`, `4396`, `4726`, `4851`).
-- **Continua em aberto:** detetar alucinação *depois do facto* — os casos em que o agente
-  inventou sem sinalizar nada. Esses não deixam rasto nenhum, e nenhuma das correções acima
-  os apanha. A medição exige conversas reais de produção (leitura autorizada pelo utilizador
-  — ver `_guia-discovery.md`, Passo 3) ou uma bateria de cenários no Playground com chave de
-  LLM configurada.
+- **Medir invenção: resolvido como método (18/12/2026).** A bateria no Playground com cenários
+  cuja resposta é *deliberadamente* retirada da base deteta invenção de forma fiável e barata —
+  reproduziu-a à primeira, duas corridas, duas políticas de reembolso opostas, uma com
+  `confidence = 1.0`. Exige a chave de LLM a funcionar (atenção ao `LLM_API_BASE`: tem de ser o
+  endpoint completo, `https://api.openai.com/v1/responses`, senão tudo cai em handoff silencioso).
+  O resultado está em `docs/plans/motor-llm-otimizacoes.md` M6 e M8.
+- **Continua em aberto:** detetar invenção *em produção, depois do facto* — os casos reais em
+  que o agente inventou sem sinalizar nada não deixam rasto nenhum, e nenhuma das correções
+  acima os apanha. A `confidence` devolvida não serve de alarme: nos casos medidos foi 0.9 e
+  1.0 precisamente quando a resposta era inventada. Exige ou amostragem de conversas reais
+  (leitura autorizada pelo utilizador — ver `_guia-discovery.md`, Passo 3) ou um segundo modelo
+  a avaliar a resposta contra o conhecimento carregado, antes do envio.
 - Risco a vigiar na direção oposta: o travão disparar **demais**, quando a informação existe
   mas não foi carregada naquela fase (ver `conhecimento-fora-fase-apresentacao.md` e
   `docs/architecture/knowledge-base.md` — as categorias órfãs foram resolvidas a 27/09/2026).

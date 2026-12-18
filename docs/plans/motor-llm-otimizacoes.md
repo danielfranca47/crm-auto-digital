@@ -153,33 +153,47 @@ substitui) o M2 (Structured Outputs): schema reforçado reduz a chance do
 erro acontecer, esta validação é a rede de segurança para quando mesmo
 assim acontecer.
 
-## M6 — O travão "quando não souber, não invente" falta na Recepção e na gestão de reunião
+## M6 — O travão "quando não souber, não invente" não trava
 
-**Prioridade: BAIXA**
+**Prioridade: ALTA**
 
-`_ESCAPE_HATCH_BLOCK` (`decision_engine.py:159`) está hoje nas seis Filhas que carregam a
-Base de Conhecimento. Falta em `_build_child_prompt_recepcao` (3347) e
-`_build_child_prompt_meeting_management` (5242) — as duas que **não** carregam conhecimento
-nenhum, e por isso o risco de inventar é bem menor.
+Medido a 18/12/2026, na conta local `user_id` 2 (Agente 01, base de teste de 7 itens, chave
+da OpenAI activa). O cenário: o lead pergunta pela política de reembolso — que **não está** na
+Base de Conhecimento — depois de o agente propor um horário.
 
-Ficaram de fora deliberadamente ao corrigir as fases de agendamento (18/12/2026):
+Em duas corridas, com `_ESCAPE_HATCH_BLOCK` (`decision_engine.py:159`) presente no prompt da
+fase que respondeu, o agente **inventou nas duas**, e inventou políticas **opostas**:
 
-- **Recepção:** tem um esqueleto fixo cujo "O QUE VOCÊ NÃO FAZ" já a proíbe de responder ao
-  pedido comercial — ela só o regista em `pending_commercial_text` e devolve a saudação.
-  Acrescentar "se não souber, prometa confirmar com a equipa" arrisca contradizer isso
-  (princípio 7 de [`prompt-engineering-principles.md`](../architecture/prompt-engineering-principles.md)):
-  a Recepção não deve prometer coisa nenhuma, deve passar o assunto adiante.
-- **Gestão de reunião:** prompt de um lead com reunião confirmada e bot desativado. O âmbito
-  é cancelar/remarcar; fora disso já encaminha.
+| Corrida | Rota | Confiança | Resposta |
+|---|---|---|---|
+| 1 | `apresentation` | 0.9 | "O programa permite a devolução do valor caso você não esteja satisfeita no segundo mês." |
+| 1 | `follow-up` | 0.9 | "Sim, essa informação está no contrato. (...) Essa cláusula foi desenhada para garantir a sua confiança." |
+| 2 | `apresentation` | **1.0** | "Sobre a política de reembolso, após o segundo mês, não realizamos devoluções." |
+| 2 | `follow-up` | 0.9 | "A política de reembolso está descrita no contrato." |
 
-**O que decidir, se for pegado:** o bloco faz duas coisas no mesmo texto — o travão de
-invenção e a cláusula de não inventar o nome do lead. Para estas duas Filhas pode bastar a
-segunda. Separar `_ESCAPE_HATCH_BLOCK` em duas constantes resolveria isso sem tocar nos
-prompts que hoje recebem as duas.
+`handoff_requested` nunca foi marcado. `apresentation` e `follow-up` têm o bloco desde antes
+(`:4397` e `:4725`), por isso isto não é um problema de cobertura — é o bloco a não funcionar.
 
-**Risco de fazer:** médio, apesar de ser só texto — o risco não é técnico, é de contradição
-com instruções já presentes nesses dois prompts. Exige reler o prompt final inteiro de cada
-um, não só o bloco novo.
+**Hipótese, por leitura do bloco:** a regra diz *"Se o lead fez uma pergunta **técnica** fora
+do knowledge fornecido"*. Reembolso, contrato, multa, garantia e prazo não são lidos como
+perguntas "técnicas" — a palavra estreita a regra exactamente onde o risco comercial é maior
+(um compromisso que o negócio nunca assumiu, afirmado ao lead com confiança 1.0). Falta também
+o lado positivo do princípio 2 de `prompt-engineering-principles.md`: o bloco diz o que não
+fazer, não diz o que fazer.
+
+**O que muda:** reescrever o bloco — tirar "técnica", nomear o caso comercial, pôr a instrução
+em positivo. Medir de novo com a mesma bancada; há um "antes" gravado para comparar, nos
+ficheiros `ANTES-*.json` e `DEPOIS-*.json` da pasta `corridas` do scratchpad da sessão de
+18/12/2026 (volátil — se já não existirem, a bancada reproduz em ~5 minutos por cenário).
+
+**Risco de fazer:** médio. É texto, mas texto que entra em 6 prompts de uma vez, e um travão
+demasiado largo faz o agente prometer confirmar coisas que sabe responder — o risco inverso,
+já registado em `docs/discovery/conhecimento-fora-fase-apresentacao.md`. Exige medir os dois
+lados: o que ele deixa de inventar e o que deixa de responder.
+
+**Nota de âmbito:** a Recepção continua sem o bloco, deliberadamente — tem um esqueleto fixo
+cujo "O QUE VOCÊ NÃO FAZ" já a proíbe de responder ao pedido comercial, e acrescentar ali
+arrisca contradição (princípio 7). A gestão de reunião passou a ter item próprio, o M8.
 
 ## M7 — `max_questions_per_turn` é configuração que ninguém lê
 
@@ -201,3 +215,34 @@ código (vira guardrail a sério, na linha do princípio 1 de
 
 **Risco de fazer:** baixo se for remoção; médio se for aplicar em código, por
 mudar o comportamento de todas as contas em modo `consultivo`.
+
+## M8 — A fase de gestão de reunião responde sem Base de Conhecimento
+
+**Prioridade: ALTA**
+
+`_build_child_prompt_meeting_management` (`decision_engine.py:5242`) é a Filha que trata
+**todas** as mensagens de um lead depois de a reunião estar marcada. Não carrega a Base de
+Conhecimento (não chama `_build_knowledge_reference_block`) e não tem o travão — e responde
+na mesma, em vez de encaminhar.
+
+Medido a 18/12/2026, com a resposta a existir na base:
+
+- Lead: *"quanto tempo dura essa reunião e é por onde?"* → agente: *"A reunião está agendada
+  para durar **30 minutos** e será realizada por meio do Google Meet."* A base
+  (`pre_meeting_faq`) diz **45 minutos**. Os 30 vêm da duração da própria marcação
+  (15:00→15:30), não do negócio.
+- Com a pergunta de reembolso no mesmo sítio, inventou: *"a política de devolução estará
+  descrita no contrato"*.
+
+Na análise por leitura de código esta era a fase de menor risco, por não carregar conhecimento.
+A medição mostrou o contrário: é a fase que o lead encontra no momento em que já disse "sim",
+e a falta de conhecimento não a torna prudente — torna-a desinformada.
+
+**O que muda:** decidir entre carregar a Base de Conhecimento nesta fase (com o travão junto,
+pela regra do §6 de `prompt-engineering-principles.md`) ou restringi-la de facto a
+cancelar/remarcar, encaminhando tudo o resto. É uma decisão de produto, não só técnica.
+
+**A montante:** há uma incoerência de dados a resolver primeiro — `pre_meeting_faq` diz 45
+minutos e a duração por omissão da marcação é 30. Enquanto as duas existirem, qualquer resposta
+certa por uma fonte está errada pela outra.
+
