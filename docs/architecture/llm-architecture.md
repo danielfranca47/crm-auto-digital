@@ -445,6 +445,14 @@ fim de `decide()` logo antes do `apply()` do caminho principal. Dispara só quan
 - As chamadas ao CRM estão em `try/except`: a resposta ao lead já está composta e uma falha de
   rede na notificação não a pode deitar fora.
 
+**Nenhum dos dois caminhos notifica a partir do Playground.** `log_handoff_requested` exige
+`user_id`, `lead_id` **e** `job_id`, e o contexto do Playground não traz `job` — não enfileira
+jobs, chama o engine directamente. Com `job_id = None` tanto o `apply()` como o
+`notify_signalled_handoff()` registam a política no log e saltam a notificação
+(`handoff policy=keep_active_notify ... job_id=None`). Consequência prática: um handoff só pode
+ser validado ponta a ponta pelo fluxo real, ou chamando
+`POST /api/internal/logs/handoff-requested` directamente com o `CRM_SERVICE_TOKEN`.
+
 Cobertura do bloco por Filha e as regras para o injectar numa Filha nova:
 [`prompt-engineering-principles.md`](prompt-engineering-principles.md) §6.
 

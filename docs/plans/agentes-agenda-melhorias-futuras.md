@@ -530,3 +530,25 @@ guardá-la no perfil e mostrá-la no ecrã "Horários de atendimento" (Camada 5 
 **O que construir:** campo estruturado (profissional → dia → intervalos) no AI Profile e no ecrã, que
 elimina a leitura pela IA (`professional_hours.get_hours`). Muda o ecrã e todas as contas (migração do
 texto atual); faz sentido junto do item multi-profissional por conta deste ficheiro.
+
+## M24 — Duração da reunião: a FAQ do negócio e a marcação dizem números diferentes
+
+**Prioridade: por definir**
+
+Medido a 18/12/2026 na bancada local (ver `docs/plans/motor-llm-otimizacoes.md` M8). O item
+`pre_meeting_faq` da Base de Conhecimento diz que a reunião de diagnóstico **dura 45 minutos**,
+mas a marcação criada pelo agente usa a duração por omissão do perfil, **30 minutos**
+(`15:00 → 15:30`). As duas fontes coexistem e contradizem-se.
+
+Consequência concreta: perguntado "quanto tempo dura essa reunião?", o agente respondeu
+*"30 minutos"* — correcto face à marcação, errado face ao que o negócio escreveu. Enquanto as
+duas existirem, **qualquer resposta certa por uma fonte está errada pela outra**, e nenhum
+trabalho de prompt resolve isso.
+
+**O que decidir:** qual das duas manda. Hipóteses: derivar a duração da marcação do que o dono
+configurou nos serviços/durações (e tratar a FAQ como texto livre que não deve repetir números),
+ou validar no ecrã que a duração por omissão bate com a FAQ. A primeira parece melhor — número
+num sítio só —, mas é decisão de produto.
+
+**Risco de fazer:** baixo em código, médio em dados — mudar a duração por omissão altera
+marcações futuras de todas as contas que dependam dela.

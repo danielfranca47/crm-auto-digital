@@ -246,3 +246,26 @@ cancelar/remarcar, encaminhando tudo o resto. É uma decisão de produto, não s
 minutos e a duração por omissão da marcação é 30. Enquanto as duas existirem, qualquer resposta
 certa por uma fonte está errada pela outra.
 
+
+## M9 — Falha de configuração do LLM é silenciosa e parece uma decisão do agente
+
+**Prioridade: por definir**
+
+Encontrado a 18/12/2026, depois de custar bastante tempo a diagnosticar. Com
+`LLM_API_BASE=https://api.openai.com/v1` (a raiz da API em vez do endpoint), **toda** chamada
+ao LLM dá 404, o `except` de `decide()` devolve o `FALLBACK_DECISION` e o lead recebe a frase
+de handoff da conta — *"Vou te conectar com alguém do time agora"*. Do lado de fora é
+indistinguível de o agente ter decidido passar a conversa a uma pessoa. Não há aviso de
+arranque, nem no Playground, nem no painel.
+
+O valor certo é `https://api.openai.com/v1/responses`, porque a via OpenAI usa a Responses API
+e `llm_service` faz `client.post(resolved_base, ...)` com o valor tal e qual, sem juntar
+caminho. Documentado em `docs/ops/local-dev.md`.
+
+**O que muda:** validar no arranque do `backend-executors` que o endpoint do LLM responde — ou,
+no mínimo, que `LLM_API_BASE` tem caminho para lá do `/v1` — e falhar alto (log de erro, ou
+recusar arrancar) em vez de degradar em silêncio. Vale também distinguir no log/trace um
+handoff por falha de infraestrutura de um handoff por decisão, que hoje partilham o mesmo
+`reason="llm_failure"` mas chegam ao dono com textos diferentes.
+
+**Risco de fazer:** baixo. Uma verificação de arranque não muda o comportamento de nenhum turno.
