@@ -194,7 +194,13 @@ caminho de handoff do `apply()`; o segundo caminho não estava documentado).
 
 | # | Commit | O que foi implementado |
 |---|---|---|
-| 1 | `(a registar)` | documentação dos dois caminhos de handoff e da cobertura real |
+| 1 | `299f6e01` | documentação dos dois caminhos de handoff e da cobertura real |
+
+**Relatório em linguagem simples:** a documentação afirmava, a preto e branco, que não havia
+lacuna nenhuma nesta regra ("Nenhum gap relevante identificado") — e era por isso que o
+problema tinha passado despercebido. Ficou corrigida, com uma tabela que diz exactamente em
+que fases a regra está e a razão de estar só nessas. Também ficou escrito o segundo caminho
+de aviso à equipa, que não existia em lado nenhum da documentação.
 
 ---
 
@@ -223,7 +229,15 @@ multa, opção presencial, nota fiscal.
       gravar a marcação no horário aceite
 
 ### C5 — Testes automatizados
-- [ ] Suites tocadas dos dois backends, conforme a memória `testes-backend-nesta-maquina`
+- [x] Suites tocadas dos dois backends, conforme a memória `testes-backend-nesta-maquina`
+- **Validado em:** 18/12/2026 — `backend-executors` 579 a passar (18 novos: 10 em
+  `test_handoff_signalled_notify.py`, 8 em `test_agendamento_escape_hatch.py`);
+  `backend-crm` 407 a passar. As 2 falhas de `test_recepcao_sales_flow_pending.py` já
+  existem em `main` (esperam `_build_child_prompt_recepcao`, recebem
+  `_build_child_prompt_apresentation`) e não têm relação com esta implementação.
+- Nota de ambiente: o pytest não está em nenhum venv desta máquina. Foi instalado numa
+  pasta à parte (`--target`, no scratchpad da sessão) e usado via `PYTHONPATH`, sem tocar
+  nos venvs do utilizador — ver memória `testes-backend-nesta-maquina`.
 
 ---
 
