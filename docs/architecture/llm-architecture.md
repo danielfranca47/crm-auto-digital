@@ -420,6 +420,34 @@ desligar o bot nem `log_handoff_requested` — e o runner reagenda o job (`event
 Só a última tentativa (`attempt >= JOB_MAX_ATTEMPTS`) aplica o handoff. Sem a chave (Playground,
 pré-geração de follow-up) o handoff é imediato.
 
+### Handoff sinalizado pela Filha (sem mudar a rota)
+
+Há um segundo caminho de handoff, com regras diferentes do `apply()`. O
+`_ESCAPE_HATCH_BLOCK` manda a Filha responder "Vou confirmar essa informação com a equipa e
+já te respondo" e marcar `signals_structured.handoff_requested = true` quando a pergunta do
+lead está fora do conhecimento fornecido. Esse campo **não** altera `next_action`, por isso
+`handoff_policy.apply()` nunca o vê.
+
+Quem o lê é `handoff_policy.notify_signalled_handoff(context, decision, logger)`, chamada no
+fim de `decide()` logo antes do `apply()` do caminho principal. Dispara só quando
+`decision.next_action != "handoff"` (o `apply()` já trata esse turno) e o sinal está em
+`decision_trace["child_signals_structured"]`. Diferenças face ao `apply()`:
+
+- **Não toca em `message_text` nem em `questions`.** O `apply()` substitui a mensagem pelo
+  texto genérico de handoff; aqui isso deitaria fora a resposta contextual da Filha e, nas
+  fases de agendamento, os sinais da marcação em curso.
+- Chama `crm_client.log_handoff_requested(..., reason="ai_unsure")`, que no backend-crm vira
+  um aviso ao dono do tipo `handoff_other` — "A IA não soube responder e prometeu confirmar
+  consigo" (ver [`agents.md`](agents.md), "Avisos ao dono"). Sem esse `reason` próprio o aviso
+  usaria o texto por omissão "Pediu para falar com uma pessoa", que seria falso.
+- Com `handoff_policy = "disable_bot"` pausa o bot, **excepto** no turno em que a marcação foi
+  gravada (`meeting_scheduled`) — pausar aí deixaria o lead sem resposta logo após marcar.
+- As chamadas ao CRM estão em `try/except`: a resposta ao lead já está composta e uma falha de
+  rede na notificação não a pode deitar fora.
+
+Cobertura do bloco por Filha e as regras para o injectar numa Filha nova:
+[`prompt-engineering-principles.md`](prompt-engineering-principles.md) §6.
+
 ---
 
 ## Arquivos críticos

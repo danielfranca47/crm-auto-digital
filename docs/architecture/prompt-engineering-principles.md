@@ -155,13 +155,50 @@ avaliação). Não duplicar a investigação aqui — só linkar.
 **Regra:** dar autorização explícita para o modelo dizer "não sei" em vez de
 arriscar uma resposta — reduz alucinação por adivinhação forçada.
 
-**Onde já aplicamos (bem):** bloco "QUANDO NÃO SOUBER RESPONDER" presente em
-`_build_child_prompt_qualification()` e `_build_child_prompt_apresentation()` —
-instrui a retornar `confidence < 0.5`, fazer uma pergunta de esclarecimento
-em vez de inventar, e sinalizar `signals_structured.handoff_requested = true`
-quando a pergunta do lead está fora do knowledge fornecido.
+**Como aplicamos:** `_ESCAPE_HATCH_BLOCK` (bloco "QUANDO NÃO SOUBER RESPONDER") instrui a
+retornar `confidence < 0.5`, fazer uma pergunta de esclarecimento em vez de inventar, e
+sinalizar `signals_structured.handoff_requested = true` quando a pergunta do lead está fora
+do knowledge fornecido.
 
-Nenhum gap relevante identificado.
+**Cobertura, por Filha:**
+
+| Filha | Tem o bloco | Carrega conhecimento |
+|---|---|---|
+| `qualification` | sim | sim |
+| `apresentation` | sim | sim |
+| `follow_up` | sim | sim |
+| `closing` | sim | sim |
+| `pre_agendamento` | sim | sim |
+| `agendamento` | sim | sim |
+| `recepcao` | **não** | não |
+| `meeting_management` | **não** | não |
+
+A regra que governa a cobertura: **toda Filha que carrega a Base de Conhecimento tem o
+bloco.** Conhecimento no prompt sem regra de contenção é a combinação que produz resposta
+inventada com ar de certeza. As duas Filhas sem o bloco também não têm conhecimento nenhum
+no prompt, e a Recepção tem um esqueleto fixo cuja secção "O QUE VOCÊ NÃO FAZ" já a proíbe
+de responder ao pedido comercial — acrescentar o bloco ali arriscaria contradição
+(princípio 7). Ver `docs/plans/motor-llm-otimizacoes.md`.
+
+**Duas exigências ao injectar o bloco numa Filha nova:**
+
+1. **Declarar `handoff_requested` no contrato de saída dessa Filha.** O bloco manda preencher
+   um campo; se o schema JSON do prompt não o listar, a instrução contradiz o schema
+   (princípios 5 e 7). `SIGNALS_SCHEMA` é whitelist global, por isso o campo sobrevive à
+   limpeza vindo de qualquer fase — o que falta é declará-lo no prompt.
+2. **Ressalvar os factos que não vêm do conhecimento.** Em `pre_agendamento` e `agendamento`,
+   `_ESCAPE_HATCH_AGENDA_SCOPE` precede o bloco para dizer que horário, disponibilidade, data
+   e dia da semana vêm da agenda e da `tabela_de_dias`, e não contam como informação em falta.
+   Sem essa ressalva, "fora do knowledge fornecido" faria o agente de agendamento prometer
+   confirmar horários que tem à frente. Qualquer Filha com factos próprios no prompt precisa
+   da mesma ressalva.
+
+**O sinal tem de ter consumidor.** `signals_structured.handoff_requested` não altera
+`next_action`, por isso `handoff_policy.apply()` não o vê. Quem o lê é
+`handoff_policy.notify_signalled_handoff()`, chamada no fim de `decide()`: avisa o dono da
+conta conforme a `handoff_policy` configurada, sem tocar em `message_text` nem em `questions`.
+Prometer ao lead uma confirmação que ninguém na equipa chega a saber é pior do que não
+prometer nada.
 
 ---
 
@@ -203,20 +240,20 @@ dinâmicos quando a tarefa varia caso a caso). Está alinhada aos princípios 2
 e 6 deste documento.
 
 **Onde já aplicamos (bem):**
-- `_build_child_prompt_recepcao()` (`decision_engine.py:2569`) segue o
+- `_build_child_prompt_recepcao()` (`decision_engine.py:3347`) segue o
   esqueleto inteiro, 100% fixo: `IDENTIDADE` → `O QUE VOCÊ FAZ` →
   `COMO VOCÊ FAZ` → `O QUE VOCÊ NÃO FAZ` → `EXEMPLOS DO QUE FAZER (✅)` →
   `EXEMPLOS DE ERRO (❌)` → JSON de saída. Faz sentido ser 100% fixo porque
   os exemplos descrevem um **comportamento** (extrair pedido comercial
   embutido na saudação), não um fato de negócio — vale igual para qualquer
   nicho de cliente.
-- `_build_child_prompt_closing()` (`decision_engine.py:3993`) segue o mesmo
+- `_build_child_prompt_closing()` (`decision_engine.py:4763`) segue o mesmo
   esqueleto com nomes de seção próprios — `PAPEL` / `ESCOPO` / `TOM` /
   `FRAMEWORK` / `RECUSAS` (= identidade + faz + não faz), `PROIBIÇÕES` (o que
   não faz, em lista), `_ESCAPE_HATCH_BLOCK` (permissão para dizer "não
   sei"), `_build_validation_block()` (checklist antes de retornar) — mas os
   **exemplos vêm de `_build_training_examples_block()`
-  (`decision_engine.py:1211`)**, não hardcoded: são classificações reais de
+  (`decision_engine.py:1407`)**, não hardcoded: são classificações reais de
   "bom"/"ruim" feitas pelo próprio operador no Playground
   (`context["training_examples"]`), few-shot dinâmico por negócio.
 

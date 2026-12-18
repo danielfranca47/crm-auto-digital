@@ -153,66 +153,33 @@ substitui) o M2 (Structured Outputs): schema reforçado reduz a chance do
 erro acontecer, esta validação é a rede de segurança para quando mesmo
 assim acontecer.
 
-## M6 — O travão "quando não souber, não invente" falta em 4 das 8 Filhas
+## M6 — O travão "quando não souber, não invente" falta na Recepção e na gestão de reunião
 
-**Prioridade: ALTA**
+**Prioridade: BAIXA**
 
-`_ESCAPE_HATCH_BLOCK` (`decision_engine.py:159`) é a rede de segurança contra
-alucinação: manda devolver `confidence < 0.5`, fazer uma pergunta de
-esclarecimento em vez de inventar e, numa pergunta técnica fora do
-conhecimento fornecido, responder "Vou confirmar essa informação com a equipa
-e já te respondo" com `signals_structured.handoff_requested = true`.
+`_ESCAPE_HATCH_BLOCK` (`decision_engine.py:159`) está hoje nas seis Filhas que carregam a
+Base de Conhecimento. Falta em `_build_child_prompt_recepcao` (3347) e
+`_build_child_prompt_meeting_management` (5242) — as duas que **não** carregam conhecimento
+nenhum, e por isso o risco de inventar é bem menor.
 
-Está injetado em 4 dos 8 builders de Filha: `_build_child_prompt_qualification`
-(linha 3826), `_build_child_prompt_apresentation` (4397),
-`_build_child_prompt_follow_up` (4725) e `_build_child_prompt_closing` (4848).
+Ficaram de fora deliberadamente ao corrigir as fases de agendamento (18/12/2026):
 
-Falta em `_build_child_prompt_recepcao` (3338),
-`_build_child_prompt_pre_agendamento` (4876),
-`_build_child_prompt_agendamento` (5065) e
-`_build_child_prompt_meeting_management` (5229).
+- **Recepção:** tem um esqueleto fixo cujo "O QUE VOCÊ NÃO FAZ" já a proíbe de responder ao
+  pedido comercial — ela só o regista em `pending_commercial_text` e devolve a saudação.
+  Acrescentar "se não souber, prometa confirmar com a equipa" arrisca contradizer isso
+  (princípio 7 de [`prompt-engineering-principles.md`](../architecture/prompt-engineering-principles.md)):
+  a Recepção não deve prometer coisa nenhuma, deve passar o assunto adiante.
+- **Gestão de reunião:** prompt de um lead com reunião confirmada e bot desativado. O âmbito
+  é cancelar/remarcar; fora disso já encaminha.
 
-Os dois casos graves são o Pré-agendamento e o Agendamento, porque **recebem a
-Base de Conhecimento** — chamam `_build_knowledge_reference_block` (5003 e
-5217) — mas não recebem nenhuma regra sobre o que fazer quando a resposta não
-está lá. Conhecimento carregado sem regra de contenção é a combinação que
-produz resposta inventada com aparência de certeza. A Recepção e a gestão de
-reunião não carregam conhecimento nenhum, por isso o risco é menor.
+**O que decidir, se for pegado:** o bloco faz duas coisas no mesmo texto — o travão de
+invenção e a cláusula de não inventar o nome do lead. Para estas duas Filhas pode bastar a
+segunda. Separar `_ESCAPE_HATCH_BLOCK` em duas constantes resolveria isso sem tocar nos
+prompts que hoje recebem as duas.
 
-Afeta os Agentes 01 e 03, que visitam essas fases no modo `agenda`. Não afeta
-o Agente 02: `SALES_FLOW_PHASES_BY_AGENT_MODE` (1175) dá ao modo `direto` só
-p0, p1, p2 e p5. O momento exposto é o pior possível — o lead está a aceitar
-um horário e faz a última pergunta antes de confirmar (reembolso, prazo de
-contrato, se é presencial).
-
-Porque passou despercebido: [`docs/prompts_llms.md`](../prompts_llms.md), que se
-apresenta como o mapa técnico de todos os prompts do sistema, documenta sete prompts
-(Mãe, fallback geral, Qualificação, Apresentação, Follow-up, Closing e a Filha genérica)
-e **nunca cobriu** a Recepção, o Pré-agendamento, o Agendamento nem a gestão de reunião —
-exatamente os quatro a que falta o bloco. O "Mapa de injeções condicionais" (secção 5)
-está certo e até confirma que pré-agendamento e agendamento recebem
-`_build_knowledge_reference_block`; o escape hatch não aparece lá porque é incondicional
-nos prompts onde existe, e por isso a cobertura parcial nunca ficou escrita.
-
-**Medição:** não medido em comportamento. A tentativa de 11/12/2026 na conta
-local (`user_id` 2) não produziu dados: todas as chaves de LLM do ambiente
-estão vazias (`LLM_API_KEY` em `backend-executors/.env`, `OPENAI_API_KEY` em
-`backend-crm/.env`), e sem chave o `llm_service` devolve `_stub_response()` —
-`"Olá! Como posso ajudar?"` com `reason: "stub_no_key"` — para qualquer
-entrada. A cobertura acima é de leitura de código, que é determinística e não
-depende de chave.
-
-**O que muda:** injetar o bloco nos dois builders que carregam conhecimento
-(pré-agendamento e agendamento). Para a Recepção e a gestão de reunião,
-decidir à parte: sem conhecimento injetado, pode bastar a cláusula de não
-inventar o nome do lead, que hoje viaja dentro do mesmo bloco.
-
-**Risco de fazer:** baixo — é acrescentar um bloco de texto já existente a
-dois prompts. Mesma causa estrutural do M14 de
-[`fluxo-vendas-melhorias-futuras.md`](fluxo-vendas-melhorias-futuras.md): esses
-dois builders são montados sem os blocos comuns às outras Filhas, por isso
-convém tratar os dois itens juntos. Responde à pergunta que estava aberta em
-[`docs/discovery/alucinacao-escape-hatch-cobertura.md`](../discovery/alucinacao-escape-hatch-cobertura.md).
+**Risco de fazer:** médio, apesar de ser só texto — o risco não é técnico, é de contradição
+com instruções já presentes nesses dois prompts. Exige reler o prompt final inteiro de cada
+um, não só o bloco novo.
 
 ## M7 — `max_questions_per_turn` é configuração que ninguém lê
 

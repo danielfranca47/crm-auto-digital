@@ -145,7 +145,35 @@ comercial — acrescentar ali arrisca contradição. Vai para `docs/plans/`.
 
 | # | Commit | O que foi implementado |
 |---|---|---|
-| 1 | _(a registar)_ | |
+| 1 | `d664687f` | travão + ressalva da agenda + contrato de saída nos dois prompts, e 8 testes |
+
+**Detalhes do commit `d664687f`:**
+- `backend-executors/app/services/decision_engine.py` — `_ESCAPE_HATCH_BLOCK` acrescentado
+  à cadeia dos dois builders, a seguir a `_build_knowledge_reference_block(...)`. Contrato
+  de saída estendido nos dois (`handoff_requested`), incluindo o bloco condicional
+  SINAIS DA MARCAÇÃO do p3a, que substitui `checkin_at_iso` e deixaria o campo de fora.
+- Constante nova `_ESCAPE_HATCH_AGENDA_SCOPE`, imediatamente **antes** do travão nos dois
+  prompts. Sem ela havia um risco concreto de regressão: o travão diz "se o lead fez uma
+  pergunta fora do knowledge fornecido, prometa confirmar", e disponibilidade **não** vem
+  do conhecimento — vem da agenda e da `tabela_de_dias`. Uma leitura literal faria o agente
+  de agendamento prometer confirmar horários que tem à frente, ou seja, deixar de fazer o
+  seu trabalho. A ressalva exclui explicitamente horário, disponibilidade, data e dia da
+  semana. Fica antes do bloco (e não depois) porque `_ESCAPE_HATCH_BLOCK` termina com o
+  parágrafo "NOME DO LEAD": colada no fim, a ressalva ficaria longe das regras que qualifica.
+- `backend-executors/tests/test_agendamento_escape_hatch.py` — 8 testes, incluindo um que
+  prova que o ramo do check-in proactivo **não** recebe o travão.
+
+**Relatório em linguagem simples:** nas duas fases em que o agente trata de marcar
+(pré-agendamento e agendamento) ele tinha a Base de Conhecimento à frente, mas nenhuma
+instrução sobre o que fazer quando a resposta não estava lá — e é aí que inventava. Agora
+tem a mesma regra que já existia nas outras fases: quando não sabe, diz que vai confirmar
+com a equipa, em vez de dar uma resposta inventada com ar de certeza. Houve o cuidado de
+deixar claro que isto **não** vale para horas e datas: essas o agente sabe, vêm da agenda,
+e continua a respondê-las na hora. A mensagem automática de confirmação da véspera não foi
+tocada — ali o contacto não perguntou nada.
+
+**Testes:** 8 novos a passar; suite do `backend-executors` 579 a passar (as mesmas 2 falhas
+pré-existentes de `test_recepcao_sales_flow_pending.py`).
 
 ---
 
@@ -158,11 +186,15 @@ comercial — acrescentar ali arrisca contradição. Vai para `docs/plans/`.
 | `docs/plans/motor-llm-otimizacoes.md` + `README.md` | retirar o M6; abrir item para Recepção + gestão de reunião |
 | `docs/discovery/alucinacao-escape-hatch-cobertura.md` | fechar a parte respondida |
 
+Dois ficheiros a mais do que o plano previa, encontrados ao verificar: `agents.md` (tabela
+de avisos ao dono, onde faltava o motivo `ai_unsure`) e `llm-architecture.md` (tinha só o
+caminho de handoff do `apply()`; o segundo caminho não estava documentado).
+
 ### Commits Fase 3
 
 | # | Commit | O que foi implementado |
 |---|---|---|
-| 1 | _(a registar)_ | |
+| 1 | `(a registar)` | documentação dos dois caminhos de handoff e da cobertura real |
 
 ---
 

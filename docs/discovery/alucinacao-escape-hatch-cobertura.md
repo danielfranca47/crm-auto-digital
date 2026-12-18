@@ -9,11 +9,11 @@
 
 ## Pergunta a responder
 
-Temos forma de saber quando o agente inventou uma resposta, ou quando pediu ajuda à
-equipa em vez de inventar?
+Temos forma de saber quando o agente **inventou** uma resposta?
 
-A outra metade da pergunta original — se a regra está em todas as fases — ficou respondida:
-não está. Ver "O que já se sabe" e `docs/plans/motor-llm-otimizacoes.md` M6.
+As outras duas metades da pergunta original ficaram respondidas (18/12/2026) e estão
+fechadas em baixo: a regra não estava em todas as fases, e não havia rasto de quando o
+agente pedia ajuda à equipa. Ambas corrigidas.
 
 ## O que já se sabe
 
@@ -21,24 +21,28 @@ não está. Ver "O que já se sabe" e `docs/plans/motor-llm-otimizacoes.md` M6.
   `confidence < 0.5`, perguntar em vez de inventar, e em perguntas técnicas fora do
   conhecimento dizer "Vou confirmar essa informação com a equipa" com
   `handoff_requested = true`.
-- **Cobertura verificada (11/12/2026, leitura de código):** está em 4 dos 8 builders de
-  Filha — qualificação (`decision_engine.py:3826`), apresentação (`4397`), follow-up
-  (`4725`) e fecho (`4848`). Falta na recepção (`_build_child_prompt_recepcao`, 3338), no
-  pré-agendamento (4876), no agendamento (5065) e na gestão de reunião (5229).
-  Pré-agendamento e agendamento são o caso grave, porque carregam a Base de Conhecimento
-  (`_build_knowledge_reference_block`, 5003 e 5217) sem a regra de contenção. Afeta os
-  Agentes 01 e 03; o modo `direto` não visita essas fases
-  (`SALES_FLOW_PHASES_BY_AGENT_MODE`, 1175). Item de plano:
-  `docs/plans/motor-llm-otimizacoes.md` M6.
+- **Cobertura — respondido e corrigido (18/12/2026).** Estava em 4 dos 8 builders de Filha;
+  faltava nos dois que mais importavam, pré-agendamento e agendamento, que carregam a Base
+  de Conhecimento sem regra de contenção. O bloco passou a ser injetado nos dois, com uma
+  ressalva que exclui horários e datas (vêm da agenda, não do conhecimento). Continua de
+  fora na Recepção e na gestão de reunião, que não carregam conhecimento nenhum — decisão
+  deliberada, registada em `docs/plans/motor-llm-otimizacoes.md` M6. Cobertura atual por
+  Filha: `docs/architecture/prompt-engineering-principles.md` §6.
+- **Rasto de "pediu ajuda" — respondido e corrigido (18/12/2026).** Era o buraco maior:
+  `signals_structured.handoff_requested` não era lido por ninguém, por isso o agente
+  prometia confirmar com a equipa e a equipa nunca sabia. Agora
+  `handoff_policy.notify_signalled_handoff()` grava uma linha em `prospection_logs`
+  (`action = 'handoff_requested'`, com `reason = "ai_unsure"`) e cria um aviso ao dono
+  (`notifications`, tipo `handoff_other`, "A IA não soube responder e prometeu confirmar
+  consigo"). Ou seja: **quantas vezes o escape hatch dispara é agora contável**, por conta
+  e por lead, sem precisar de painel novo.
 - Também há regras "NUNCA prometa descontos… não presentes em knowledge_items"
-  (`decision_engine.py:3820`, `4387`, `4717`).
-- Medição possível com conversas reais de produção (leitura autorizada pelo
-  utilizador — ver `_guia-discovery.md`, Passo 3). O Playground local não serve para isto
-  sem chave de LLM: sem `LLM_API_KEY` em `backend-executors/.env`, o `llm_service`
-  devolve `_stub_response()` ("Olá! Como posso ajudar?", `reason: "stub_no_key"`) para
-  qualquer entrada.
-- **Não se sabe** se há métrica/painel de quantas vezes o escape hatch dispara, nem
-  forma de detetar alucinação depois do facto. Há também o risco de ele disparar
-  **demais** quando a informação existe mas não foi carregada na fase (ver
-  `conhecimento-fora-fase-apresentacao.md` e
-  `docs/architecture/knowledge-base.md` (resolvido pela correção das categorias órfãs, 27/09/2026)).
+  (`decision_engine.py:3829`, `4396`, `4726`, `4851`).
+- **Continua em aberto:** detetar alucinação *depois do facto* — os casos em que o agente
+  inventou sem sinalizar nada. Esses não deixam rasto nenhum, e nenhuma das correções acima
+  os apanha. A medição exige conversas reais de produção (leitura autorizada pelo utilizador
+  — ver `_guia-discovery.md`, Passo 3) ou uma bateria de cenários no Playground com chave de
+  LLM configurada.
+- Risco a vigiar na direção oposta: o travão disparar **demais**, quando a informação existe
+  mas não foi carregada naquela fase (ver `conhecimento-fora-fase-apresentacao.md` e
+  `docs/architecture/knowledge-base.md` — as categorias órfãs foram resolvidas a 27/09/2026).

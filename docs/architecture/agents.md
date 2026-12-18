@@ -137,7 +137,7 @@ aviso dessa janela. Os avisos são só no CRM.
 | `opt_out` | pedido de paragem | "Pediu para não receber mensagens" |
 | `opt_out_reply` | mensagem de quem já pediu para parar | "Escreveu depois de pedir para parar" |
 | `handoff_requested` | `POST /api/internal/logs/handoff-requested` | "Pediu para falar com uma pessoa" |
-| `handoff_other` | mesma rota, com motivo do sistema (`llm_failure`, `service_not_in_table`, `service_not_in_table_insisted`) | "A IA passou a conversa para você" |
+| `handoff_other` | mesma rota, com motivo do sistema (`llm_failure`, `service_not_in_table`, `service_not_in_table_insisted`, `ai_unsure`) | "A IA passou a conversa para você" |
 | `followup_paused_by_reply` | resposta a um follow-up | "Respondeu ao follow-up" (abre a página Follow-ups) |
 | outros (ex.: `buying_signal_detected`) | — | o texto do tipo (`lib/notificationLabels.ts`) |
 
