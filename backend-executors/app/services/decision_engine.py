@@ -6990,6 +6990,9 @@ def decide(context: Dict[str, Any], logger: Optional[logging.Logger] = None) -> 
                     decision.decision_trace = {}
                 decision.decision_trace["buying_signal_detected"] = True
                 decision.decision_trace["checkout_link_injected"] = bool(_checkout_link)
+        # A Filha pode ter prometido confirmar com a equipa (escape hatch) sem que a rota
+        # seja handoff: avisa o dono sem mexer na mensagem já composta.
+        handoff_policy.notify_signalled_handoff(context, decision, logger=logger)
         return handoff_policy.apply(context, decision, logger=logger)
     except Exception as exc:
         if logger:

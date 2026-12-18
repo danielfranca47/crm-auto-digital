@@ -17,6 +17,7 @@ _SYSTEM_HANDOFF_REASONS = {
     "llm_failure": "A IA não conseguiu responder",
     "service_not_in_table": "Pediu um serviço fora da tabela",
     "service_not_in_table_insisted": "Insistiu num serviço fora da tabela",
+    "ai_unsure": "A IA não soube responder e prometeu confirmar consigo",
 }
 
 

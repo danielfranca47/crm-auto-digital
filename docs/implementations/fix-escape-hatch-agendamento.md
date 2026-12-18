@@ -1,0 +1,173 @@
+# Fix — o agente admite que não sabe, e a equipa fica a saber
+
+**Branch:** `fix/escape-hatch-agendamento`
+**Status:** Em andamento
+**Autonomia:** manual
+**Origem:** `docs/plans/motor-llm-otimizacoes.md` M6 (registado em 11/12/2026, commit
+`2c2cde9a`) + achado novo de 18/12/2026 sobre o `handoff_requested` não ligado.
+
+---
+
+## Motivação
+
+O cliente relatou que o Agente 01 "responde fora do assunto": ou ignora a pergunta do lead,
+ou inventa a resposta. O diagnóstico de 11/12/2026 encontrou a causa provável por leitura de
+código, mas não a pôde medir — o ambiente local não tinha chave de LLM e o `llm_service`
+devolvia sempre um stub. A chave está agora configurada, por isso a medição é possível.
+
+São dois defeitos que, juntos, formam um só comportamento visível: nas fases de agendamento
+a IA não tem regra que a impeça de inventar, e quando ela diz que vai confirmar com a equipa,
+a equipa nunca é avisada.
+
+---
+
+## Problemas Identificados (estado anterior)
+
+1. **O travão falta nas duas fases de agendamento** —
+   `backend-executors/app/services/decision_engine.py:159` define `_ESCAPE_HATCH_BLOCK`, a
+   regra que manda devolver `confidence < 0.5`, perguntar em vez de inventar e responder
+   "Vou confirmar essa informação com a equipa e já te respondo" com
+   `signals_structured.handoff_requested = true`. O bloco está em 4 dos 8 builders de Filha:
+   qualificação (`:3826`), apresentação (`:4397`), follow-up (`:4725`) e fecho (`:4848`).
+   Falta em `_build_child_prompt_pre_agendamento` (`:4876`),
+   `_build_child_prompt_agendamento` (`:5065`), `_build_child_prompt_recepcao` (`:3338`) e
+   `_build_child_prompt_meeting_management` (`:5229`).
+
+2. **Pré-agendamento e Agendamento são o caso grave** — ao contrário da Recepção e da gestão
+   de reunião, **carregam a Base de Conhecimento** (`_build_knowledge_reference_block`,
+   `:5003` e `:5217`). Conhecimento carregado sem regra de contenção é a combinação que
+   produz resposta inventada com aparência de certeza. São fases activas dos Agentes 01 e 03
+   (`SALES_FLOW_PHASES_BY_AGENT_MODE`, `:1175`), e o momento exposto é o pior possível: o
+   lead está a aceitar um horário e faz a última pergunta antes de confirmar.
+
+3. **A promessa não tem dono** — `handoff_policy.apply()`
+   (`backend-executors/app/services/handoff_policy.py:30`) só actua quando
+   `decision.next_action == "handoff"`. Esse valor é posto apenas por serviço fora da tabela
+   (`decision_engine.py:2440`), insistência fora da tabela (`:2500`), pedido explícito de
+   humano (`:2954`) e loop de qualificação em modo consultivo (`:6630`). **Nada converte
+   `signals_structured.handoff_requested = true` em acção.** O lead ouve "vou confirmar com a
+   equipa" e ninguém é notificado — o que afecta também as 4 fases que já têm o travão hoje.
+
+---
+
+## Abordagem
+
+```
+Lead pergunta algo fora da Base de Conhecimento, na fase de agendamento
+  → Filha recebe _ESCAPE_HATCH_BLOCK (Parte B)
+  → responde "vou confirmar com a equipa" + handoff_requested = true
+  → notificar_handoff_sinalizado() lê a handoff_policy da conta (Parte A)
+     ├─ keep_active_notify → notifica o dono, bot continua, mensagem da Filha intacta
+     └─ disable_bot        → notifica e desliga o bot (excepto se o turno gravou marcação)
+```
+
+Decisão deliberada: **não** converter `handoff_requested` em `next_action = "handoff"`.
+`handoff_policy.apply()` substitui `message_text` pelo texto genérico de `HANDOFF_TEMPLATES`
+e esvazia `questions` — isso deitaria fora a mensagem contextual da Filha e, na fase de
+agendamento, os sinais da marcação em curso.
+
+---
+
+## Plano de Implementação
+
+### Fase 1 — Parte A: ligar o sinal à política da conta
+
+**Objetivo:** quando a IA sinaliza handoff, a equipa é notificada conforme a política já
+configurada na conta, sem alterar a mensagem enviada ao lead.
+
+| Arquivo | O que muda |
+|---|---|
+| `backend-executors/app/services/handoff_policy.py` | nova função de notificação por sinal, ao lado de `apply()`, reaproveitando `_safe_get()` e `crm_client` |
+| `backend-executors/app/services/decision_engine.py` | chamada no fim de `decide()`, junto dos `handoff_policy.apply(...)` existentes |
+| `backend-executors/tests/` | cobertura da nova função |
+
+### Commits Fase 1
+
+| # | Commit | O que foi implementado |
+|---|---|---|
+| 1 | _(a registar)_ | |
+
+---
+
+### Fase 2 — Parte B: o travão nas duas fases de agendamento
+
+**Objetivo:** a IA deixa de inventar quando a resposta não está na Base de Conhecimento.
+
+| Arquivo | O que muda |
+|---|---|
+| `backend-executors/app/services/decision_engine.py` | `_ESCAPE_HATCH_BLOCK` na cadeia final de `_build_child_prompt_pre_agendamento` e `_build_child_prompt_agendamento`; contrato de saída de cada um estendido com `handoff_requested` (`:4991` e `:5189`) |
+
+O contrato de saída tem de ser alterado junto com o bloco: hoje p3a declara
+`{"checkin_at_iso": ...} | null` e p3b só os campos `meeting_*`, por isso a instrução do
+travão contradiria o schema pedido (princípios 5 e 7 de `prompt-engineering-principles.md`).
+
+**Não mexer** no ramo do check-in proactivo do p3a (`is_checkin_trigger`, `:4913`): tem
+`return` próprio, diz "NÃO preencha signals_structured", e é uma mensagem iniciada pelo bot —
+o lead não perguntou nada.
+
+**Fora de âmbito, com motivo:** Recepção e gestão de reunião não carregam conhecimento, e a
+Recepção tem um esqueleto fixo cuja secção "O QUE VOCÊ NÃO FAZ" manda não responder ao pedido
+comercial — acrescentar ali arrisca contradição. Vai para `docs/plans/`.
+
+### Commits Fase 2
+
+| # | Commit | O que foi implementado |
+|---|---|---|
+| 1 | _(a registar)_ | |
+
+---
+
+### Fase 3 — Parte C: documentação
+
+| Arquivo | O que muda |
+|---|---|
+| `docs/architecture/prompt-engineering-principles.md` | §6 diz "Nenhum gap relevante identificado" — reescrever com a cobertura real |
+| `docs/prompts_llms.md` | cobertura do escape hatch e a ligação nova |
+| `docs/plans/motor-llm-otimizacoes.md` + `README.md` | retirar o M6; abrir item para Recepção + gestão de reunião |
+| `docs/discovery/alucinacao-escape-hatch-cobertura.md` | fechar a parte respondida |
+
+### Commits Fase 3
+
+| # | Commit | O que foi implementado |
+|---|---|---|
+| 1 | _(a registar)_ | |
+
+---
+
+## Checks de Validação
+
+Bancada: conta local `user_id` 2, perfil `sdr_padrao`/`sdr_scheduler`/`scheduler`,
+`handoff_policy = keep_active_notify`, 7 itens de Base de Conhecimento de teste semeados a
+11/12/2026. Deliberadamente **fora** da base: política de reembolso, prazo de contrato e
+multa, opção presencial, nota fiscal.
+
+### C1 — Medição antes (em `main`, com a chave activa)
+- [ ] Correr os 6 cenários e registar quantas vezes o agente inventa
+- [ ] Cenário decisivo `limite-inventa-na-agenda`: o lead pergunta pelo reembolso na hora de
+      marcar; registar a resposta literal
+
+### C2 — Medição depois (na branch)
+- [ ] `limite-inventa-na-agenda`: `handoff_requested = true` no trace e frase de confirmação
+      com a equipa, em vez de política inventada
+
+### C3 — A notificação existe
+- [ ] Linha nova em `owner_notifications` do tipo `handoff_requested` para o lead de teste
+- [ ] `bot_disabled` **não** mexido (a conta está em `keep_active_notify`)
+
+### C4 — Sem regressão de marcação
+- [ ] `p-pergunta-na-agenda` (resposta **está** na base) continua a responder certo e a
+      gravar a marcação no horário aceite
+
+### C5 — Testes automatizados
+- [ ] Suites tocadas dos dois backends, conforme a memória `testes-backend-nesta-maquina`
+
+---
+
+## Ajustes Possíveis Pós-Implementação
+
+- Recepção e gestão de reunião continuam sem o travão (decidido acima) — item de plano.
+- O Playground corre `decide()` e portanto a política de handoff: os testes passam a gerar
+  notificações reais. Avaliar se vale suprimir em contexto de playground, como
+  `meeting_scheduler.handle_meeting_scheduled` já faz com `is_playground`.
+- As referências de linha de `prompt-engineering-principles.md` §8 (`recepcao` 2569,
+  `closing` 3993) estão desactualizadas em relação ao código.
