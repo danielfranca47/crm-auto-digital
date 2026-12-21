@@ -41,7 +41,10 @@ class _FakeScreen:
     _BULK_ENQUEUE_LABEL = MainScreen._BULK_ENQUEUE_LABEL
     _BULK_ENQUEUE_BUSY_LABEL = MainScreen._BULK_ENQUEUE_BUSY_LABEL
     _widget_alive = staticmethod(MainScreen._widget_alive)
+    _SAVE_ALL_LABEL = MainScreen._SAVE_ALL_LABEL
+    _SAVE_ALL_BUSY_LABEL = MainScreen._SAVE_ALL_BUSY_LABEL
     _set_bulk_enqueue_busy = MainScreen._set_bulk_enqueue_busy
+    _set_save_all_busy = MainScreen._set_save_all_busy
     _save_all_to_crm = MainScreen._save_all_to_crm
     _enqueue_selected_leads = MainScreen._enqueue_selected_leads
 
@@ -55,6 +58,8 @@ class _FakeScreen:
         self._bulk_channel_var = MagicMock()
         self._bulk_channel_var.get.return_value = "whatsapp"
         self._kanban_content = fake_ctk.FakeWidget()
+        self._save_all_busy = False
+        self._save_all_btn = fake_ctk.FakeWidget(text=MainScreen._SAVE_ALL_LABEL)
         self.toasts: list = []
         self.reloads = 0
         self._after_calls: list = []

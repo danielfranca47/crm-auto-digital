@@ -34,6 +34,11 @@ class MainScreen(ctk.CTkFrame):
         self._panel_frame: Optional[ctk.CTkFrame] = None
         self._nav_btns: Dict[str, ctk.CTkButton] = {}
         self._kanban_card_vars: Dict[int, ctk.BooleanVar] = {}
+        # Guarda de duplo-clique do "Guardar todos no CRM". Vive aqui, e não no
+        # construtor do painel, porque uma pesquisa nova reconstrói o header dos
+        # resultados enquanto o lote ainda corre.
+        self._save_all_busy = False
+        self._save_all_btn: Optional[ctk.CTkButton] = None
         self._build()
 
     # ── Build principal ────────────────────────────────────────────────────
@@ -305,12 +310,15 @@ class MainScreen(ctk.CTkFrame):
                     command=self._ir_para_assistente_ia,
                 ).pack(side="right", padx=(4, 0))
 
-                ctk.CTkButton(
-                    hdr, text="💾 Guardar todos no CRM", height=28, corner_radius=8,
+                self._save_all_btn = ctk.CTkButton(
+                    hdr, text=self._SAVE_ALL_LABEL, height=28, corner_radius=8,
                     fg_color="#065F46", hover_color="#047857",
                     font=ctk.CTkFont(size=11, weight="bold"),
                     command=self._save_all_to_crm,
-                ).pack(side="right", padx=(4, 0))
+                )
+                self._save_all_btn.pack(side="right", padx=(4, 0))
+                # Header reconstruído a meio de um lote: o botão nasce já travado.
+                self._set_save_all_busy(self._save_all_busy)
             else:
                 self._gen_local_copies_btn = ctk.CTkButton(
                     hdr, text="✨ Gerar copies (local)", height=28, corner_radius=8,
@@ -577,9 +585,30 @@ class MainScreen(ctk.CTkFrame):
                       font=ctk.CTkFont(size=13), wraplength=300).pack(pady=(24, 10))
         ctk.CTkButton(popup, text="OK", width=80, command=popup.destroy).pack()
 
+    _SAVE_ALL_LABEL = "💾 Guardar todos no CRM"
+    _SAVE_ALL_BUSY_LABEL = "⏳ A guardar…"
+
+    def _set_save_all_busy(self, busy: bool) -> None:
+        """Trava ou destrava o botão "Guardar todos no CRM"."""
+        self._save_all_busy = busy
+        btn = getattr(self, "_save_all_btn", None)
+        if not self._widget_alive(btn):
+            return
+        try:
+            btn.configure(
+                state="disabled" if busy else "normal",
+                text=self._SAVE_ALL_BUSY_LABEL if busy else self._SAVE_ALL_LABEL,
+            )
+        except Exception:
+            pass
+
     def _save_all_to_crm(self) -> None:
         """Guarda todos os resultados actuais no CRM (assíncrono, com popup de progresso)."""
         if not self._results:
+            return
+        # O popup é modal, mas o botão "Fechar" dele solta o `grab` com a thread
+        # ainda a correr — sem esta guarda, dava para arrancar um segundo lote.
+        if getattr(self, "_save_all_busy", False):
             return
         total = len(self._results)
 
@@ -598,7 +627,18 @@ class MainScreen(ctk.CTkFrame):
         close_btn = ctk.CTkButton(popup, text="Fechar", width=90, command=popup.destroy)
         close_btn.pack(pady=6)
 
-        def _do():
+        self._set_save_all_busy(True)
+
+        def _escrever(texto: str, cor: str) -> None:
+            """Escreve no label do popup — que pode já ter sido fechado a meio."""
+            if not self._widget_alive(lbl):
+                return
+            try:
+                lbl.configure(text=texto, text_color=cor)
+            except Exception:
+                pass
+
+        def _guardar_tudo():
             import requests
 
             from app.crm_client import create_lead
@@ -633,8 +673,8 @@ class MainScreen(ctk.CTkFrame):
                     logger.warning(
                         "Guardar no CRM falhou (lead=%s): %s", item.get("name", "?"), exc,
                     )
-                self.after(0, lambda c=i + 1: lbl.configure(
-                    text=f"A guardar {c} / {total} leads…", text_color="#9CA3AF"))
+                self.after(0, lambda c=i + 1: _escrever(
+                    f"A guardar {c} / {total} leads…", "#9CA3AF"))
 
             parts = []
             if saved:
@@ -652,7 +692,15 @@ class MainScreen(ctk.CTkFrame):
                 parts.append(f"✗ {errors} erro{'s' if errors != 1 else ''}{detalhe}")
             summary = "   ".join(parts) or "Nenhum lead processado"
             color = "#10B981" if (errors == 0 and unknown == 0) else "#F59E0B"
-            self.after(0, lambda: lbl.configure(text=summary, text_color=color))
+            self.after(0, lambda: _escrever(summary, color))
+
+        def _do():
+            try:
+                _guardar_tudo()
+            finally:
+                # Rede de segurança: o botão volta ao normal mesmo que algo
+                # rebente a meio do lote.
+                self.after(0, lambda: self._set_save_all_busy(False))
 
         threading.Thread(target=_do, daemon=True).start()
 
