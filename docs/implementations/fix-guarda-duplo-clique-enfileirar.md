@@ -1,7 +1,7 @@
 # Fix — Guarda contra duplo-clique em "Enfileirar" (M2)
 
 **Branch:** `fix/guarda-duplo-clique-enfileirar`
-**Status:** Em andamento
+**Status:** Checks validados — pronto a graduar
 **Autonomia:** manual
 **Origem:** item M2 (Prioridade: ALTA) de `docs/plans/agent-local-melhorias-futuras-V3.md`
 
@@ -113,13 +113,29 @@ self._set_bulk_enqueue_busy(True)
   `normal` no fim
 
 ### Cenário M1 — Duplo-clique real no Kanban (assinante)
-- [ ] Seleccionar 2 leads, carregar duas vezes rápido em "📤 Enfileirar"
-- [ ] Confirmar: botão fica "⏳ A enfileirar…" e cinzento; segundo clique sem efeito
-- [ ] Confirmar no CRM: 2 jobs criados, não 4
+- [x] Seleccionar 2 leads, carregar duas vezes rápido em "📤 Enfileirar"
+- [x] Confirmar: botão fica "⏳ A enfileirar…" e cinzento; segundo clique sem efeito
+- [x] Confirmar: 1 só lote com os 2 leads (não 2 lotes), e os 2 leads movidos
+      para "Em Andamento"
+- **Validado em:** 21/12/2026, na janela verdadeira (CustomTkinter 6.0.0, venv da
+  worktree). Os cliques foram disparados por código nos widgets reais
+  (`CTkCheckBox.toggle()` e `CTkButton.invoke()`, que respeita o `state`), com
+  `crm_client` substituído por duplos que contam as chamadas e demoram 2 s a
+  responder — é dentro dessa janela que os cliques 2 e 3 entram. 8/8 verificações.
+- **Contraprova no mesmo ecrã:** com o `main_screen.py` da versão anterior
+  (`3fb40160`) em vez do novo, os 3 cliques deram **3 lotes** — o bug reproduz-se
+  tal como descrito no M2.
+- **Não coberto:** a contagem de jobs no CRM de produção. O `BACKEND_URL` por
+  omissão aponta para o Railway de produção, e enfileirar ali com uma conta real
+  envia mensagens reais a leads reais; por isso o lado do servidor ficou com
+  duplos.
 
 ### Cenário M2 — Duplo-clique real no Kanban (conta local)
-- [ ] O mesmo na conta local (envio por WhatsApp Web)
-- [ ] Confirmar: botão bloqueado durante todo o envio, incluindo as pausas entre leads
+- [x] O mesmo na conta local (envio por WhatsApp Web)
+- [x] Confirmar: botão bloqueado durante todo o envio, incluindo as pausas entre leads
+- **Validado em:** 21/12/2026 — mesma técnica, com `app.whatsapp_client` falso e a
+  pausa entre leads encurtada. 3 cliques → **2 envios** (1 por lead), botão
+  bloqueado do princípio ao fim e devolvido ao normal no final. 6/6 verificações.
 
 ---
 
