@@ -162,5 +162,80 @@ class GuardarTodosTest(unittest.TestCase):
         self.assertTrue(ecra._save_all_busy)   # guarda funciona na mesma
 
 
+class _EcraProspeccao:
+    """`self` mínimo para `_prospect_selected`."""
+
+    _widget_alive = staticmethod(MainScreen._widget_alive)
+    _prospect_selected = MainScreen._prospect_selected
+
+    def __init__(self, leads=2):
+        self._session = {"token": "x"}
+        self._selected_leads = {f"l{i}": {"name": f"Lead {i}"} for i in range(leads)}
+        self._bulk_prospect_dialog = None
+
+
+class _DialogoFalso(fake_ctk.FakeWidget):
+    """Conta `lift`/`focus`, que é o que o segundo clique deve fazer."""
+
+    criados: list = []
+
+    def __init__(self, master=None, leads=None, session=None):
+        super().__init__()
+        self.leads = list(leads or [])
+        self.lifts = 0
+        self.focuses = 0
+        _DialogoFalso.criados.append(self)
+
+    def lift(self):
+        self.lifts += 1
+
+    def focus(self):
+        self.focuses += 1
+
+
+class ProspectarTest(unittest.TestCase):
+    """O risco aqui não é lote a dobrar: é diálogo empilhado sobre os mesmos leads."""
+
+    def setUp(self):
+        _DialogoFalso.criados = []
+        self._patch = patch(
+            "app.ui.bulk_prospect_dialog.BulkProspectDialog", _DialogoFalso
+        )
+        self._patch.start()
+
+    def tearDown(self):
+        self._patch.stop()
+
+    def test_duplo_clique_abre_apenas_um_dialogo(self):
+        ecra = _EcraProspeccao()
+        ecra._prospect_selected()
+        ecra._prospect_selected()
+        self.assertEqual(len(_DialogoFalso.criados), 1)
+
+    def test_segundo_clique_traz_o_dialogo_a_frente(self):
+        ecra = _EcraProspeccao()
+        ecra._prospect_selected()
+        ecra._prospect_selected()
+        dialogo = _DialogoFalso.criados[0]
+        self.assertEqual((dialogo.lifts, dialogo.focuses), (1, 1))
+
+    def test_dialogo_fechado_deixa_abrir_outro(self):
+        ecra = _EcraProspeccao()
+        ecra._prospect_selected()
+        _DialogoFalso.criados[0].destroy()
+        ecra._prospect_selected()
+        self.assertEqual(len(_DialogoFalso.criados), 2)
+
+    def test_dialogo_recebe_os_leads_seleccionados(self):
+        ecra = _EcraProspeccao(leads=3)
+        ecra._prospect_selected()
+        self.assertEqual(len(_DialogoFalso.criados[0].leads), 3)
+
+    def test_sem_leads_nao_abre_nada(self):
+        ecra = _EcraProspeccao(leads=0)
+        ecra._prospect_selected()
+        self.assertEqual(len(_DialogoFalso.criados), 0)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -39,6 +39,10 @@ class MainScreen(ctk.CTkFrame):
         # resultados enquanto o lote ainda corre.
         self._save_all_busy = False
         self._save_all_btn: Optional[ctk.CTkButton] = None
+        # Diálogo de prospecção em lote aberto, se houver. É a guarda de
+        # duplo-clique do "Prospectar": aqui um estado "ocupado" não servia,
+        # porque o diálogo pode ficar aberto minutos à espera do utilizador.
+        self._bulk_prospect_dialog = None
         self._build()
 
     # ── Build principal ────────────────────────────────────────────────────
@@ -452,8 +456,20 @@ class MainScreen(ctk.CTkFrame):
     def _prospect_selected(self) -> None:
         if not self._selected_leads:
             return
+        # Já há um diálogo aberto sobre estes leads: trazer esse à frente em vez
+        # de empilhar um segundo, que enviaria a mesma lista outra vez.
+        aberto = getattr(self, "_bulk_prospect_dialog", None)
+        if self._widget_alive(aberto):
+            try:
+                aberto.lift()
+                aberto.focus()
+            except Exception:
+                pass
+            return
         from app.ui.bulk_prospect_dialog import BulkProspectDialog
-        BulkProspectDialog(self, leads=list(self._selected_leads.values()), session=self._session)
+        self._bulk_prospect_dialog = BulkProspectDialog(
+            self, leads=list(self._selected_leads.values()), session=self._session,
+        )
 
     # ── Geração de copies em lote (local, modo gratuito) ─────────────────────
 
