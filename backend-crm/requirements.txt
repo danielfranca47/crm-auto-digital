@@ -20,3 +20,4 @@ apscheduler
 jinja2
 aiofiles
 pypdf
+boto3
