@@ -63,7 +63,7 @@ Não repetem (e dizem-no ao utilizador):
 
 ## Plano de Implementação
 
-### Fase 1 — `http_client.py` + `auth.py`
+### Fase 1 — `http_client.py` + `auth.py` ✅ (commit `835550a5`)
 
 | Arquivo | O que muda |
 |---|---|
@@ -72,37 +72,58 @@ Não repetem (e dizem-no ao utilizador):
 | `agent-local/app/auth.py` | Timeouts nomeados em todas as chamadas; repetição nas seguras; mensagens de timeout que dizem o que fazer a seguir |
 | `agent-local/tests/test_auth_timeouts.py` | Novo |
 
-### Fase 2 — Sinal de vida nos ecrãs de entrada
+### Fase 2 — Sinal de vida nos ecrãs de entrada ✅ (commit `6a2b022d`)
 
 | Arquivo | O que muda |
 |---|---|
-| `agent-local/app/ui/login_screen.py` | `_set_loading(True)` agenda aviso aos 8 s: "O servidor está a acordar…"; `False` cancela e limpa |
-| `agent-local/app/ui/otp_screen.py` | O mesmo (tem o mesmo padrão `_set_loading` + label `_error`) |
+| `agent-local/app/ui/server_wakeup_notice.py` | Novo: mixin `AvisoArranqueMixin` com o aviso e o seu agendamento/cancelamento |
+| `agent-local/app/ui/login_screen.py` | Herda o mixin; `_set_loading(True)` agenda o aviso aos 8 s, `False` cancela e limpa |
+| `agent-local/app/ui/otp_screen.py` | O mesmo (tinha o mesmo padrão `_set_loading` + label `_error`) |
+| `agent-local/tests/test_aviso_arranque.py` | Novo |
 
 ---
 
 ## Checks de Validação
 
 ### Cenário A1 — Repetição onde é segura
-- [ ] `refresh_access_token` e `login` com 2 timeouts e sucesso à 3.ª → devolvem token, 3 chamadas
-- [ ] Leituras (`check_subscription`, `get_smtp_status`) repetem
-- [ ] Erro HTTP (401/400) nunca repete, e as mensagens actuais mantêm-se
+- [x] `refresh_access_token` e `login` com 2 timeouts e sucesso à 3.ª → devolvem token, 3 chamadas *(2026-12-21)*
+- [x] Leituras (`check_subscription`, `get_smtp_status`) e `disconnect_smtp_account` repetem *(2026-12-21)*
+- [x] Erro HTTP (401/400) nunca repete, e as mensagens actuais mantêm-se *(2026-12-21)*
 
 ### Cenário A2 — Proibido repetir
-- [ ] `verify_otp` com timeout → 1 chamada só, mensagem a pedir código novo
-- [ ] `request_access` / `register_passwordless` com timeout → 1 chamada só, mensagem "pode estar a caminho"
+- [x] `verify_otp` com timeout → 1 chamada só, mensagem a pedir código novo *(2026-12-21)*
+- [x] `request_access` / `register_passwordless` / `register` com timeout → 1 chamada só, mensagem "pode estar a caminho" *(2026-12-21)*
 
 ### Cenário A3 — Nada de números soltos
-- [ ] Varredura: nenhum `timeout=<número>` em `auth.py`
-- [ ] Testes existentes (`test_refresh_token`, `test_crm_client`, `test_crm_client_timeouts`) passam sem alteração
+- [x] Varredura: nenhum `timeout=<número>` em `auth.py`, e nenhuma chamada sem timeout *(2026-12-21)*
+- [x] Testes existentes (`test_refresh_token`, `test_crm_client`, `test_crm_client_timeouts`, `test_timeout_feedback`, `test_enqueue_guard`) passam sem alteração — 77/77 no total *(2026-12-21)*
 
 ### Cenário M1 — Na janela real
-- [ ] Ecrã de entrada: aviso "o servidor está a acordar" aparece aos 8 s de espera
-- [ ] Mensagem final de timeout é a nova, e o botão volta ao normal
-- [ ] Login com 2 timeouts seguidos acaba por entrar
+- [x] Ecrã de entrada e ecrã do código: aviso "o servidor está a acordar" aparece aos 8 s de espera, em âmbar, e nada antes disso *(2026-12-21)*
+- [x] Mensagem final de timeout é a nova, a vermelho, e o botão volta ao normal — com **um só pedido** em ambos os ecrãs *(2026-12-21)*
+- [x] Servidor lento mas que responde (11 s): o aviso aparece, desaparece sozinho e a entrada segue em frente *(2026-12-21)*
+- [⏭️] "Login com 2 timeouts seguidos acaba por entrar" na janela real: o primeiro pedido do ecrã é `request_access`, que por decisão de desenho **não** repete — a repetição do `login` fica provada pelo teste automatizado A1 *(2026-12-21)*
 
----
+### Como foi testado
+
+**Automático** (`python -m unittest`, 77 testes): 16 novos em `test_auth_timeouts.py`,
+8 novos em `test_aviso_arranque.py`, 53 já existentes.
+
+**Contraprova** (trocar o ficheiro pelo de `main` e repetir os mesmos testes):
+`auth.py` de `main` → 6 falhas + 5 erros (mensagens antigas e `timeout=15` soltos);
+ecrãs de `main` → 2 falhas (não herdam nem chamam o aviso). Ficheiros repostos.
+
+**Janela real** (CustomTkinter 6.0.0, `requests` substituído por um servidor mudo
+que só estoura ao fim de 10 s): 13/13 no guião de timeout (os dois ecrãs) e 5/5
+no guião do servidor lento mas que responde.
 
 ## Ajustes Possíveis Pós-Implementação
 
-- (a preencher no fim)
+- **`_get_user_name` falha em silêncio.** Se a leitura do nome estourar mesmo
+  depois de repetir, o login continua e o utilizador entra sem nome no cabeçalho.
+  Hoje não há aviso nenhum disso.
+- **Os 8 s do aviso são fixos.** Numa ligação lenta mas saudável o aviso pode
+  aparecer sem o servidor estar a dormir. Dava para medir o tempo da última
+  resposta e ajustar.
+- **M17 (já no plano V3):** reaproveitar uma `requests.Session` em vez de abrir
+  ligação nova a cada pedido — encurta o próprio arranque.
