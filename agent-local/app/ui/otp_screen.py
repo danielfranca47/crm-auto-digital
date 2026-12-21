@@ -4,8 +4,10 @@ from __future__ import annotations
 import threading
 import customtkinter as ctk
 
+from app.ui.server_wakeup_notice import AvisoArranqueMixin
 
-class OtpScreen(ctk.CTkFrame):
+
+class OtpScreen(AvisoArranqueMixin, ctk.CTkFrame):
     def __init__(self, master, email: str, on_verified, on_back):
         """
         email       — email para onde foi enviado o código
@@ -141,6 +143,12 @@ class OtpScreen(ctk.CTkFrame):
             pass
 
     def _set_loading(self, loading: bool):
+        if loading:
+            # Confirmar o código não pode ser repetido (é de uso único), por isso
+            # a espera aqui pode chegar aos 45 s: dá sinal de vida.
+            self._agendar_aviso_arranque()
+        else:
+            self._cancelar_aviso_arranque()
         try:
             if loading:
                 self._btn.configure(state="disabled", text="Verificando...")

@@ -4,8 +4,10 @@ from __future__ import annotations
 import threading
 import customtkinter as ctk
 
+from app.ui.server_wakeup_notice import AvisoArranqueMixin
 
-class LoginScreen(ctk.CTkFrame):
+
+class LoginScreen(AvisoArranqueMixin, ctk.CTkFrame):
     def __init__(self, master, on_existing_user, on_new_user):
         """
         on_existing_user(email) — utilizador registado, ir para OTP
@@ -73,6 +75,12 @@ class LoginScreen(ctk.CTkFrame):
         threading.Thread(target=_worker, daemon=True).start()
 
     def _set_loading(self, loading: bool):
+        if loading:
+            # Pedir o código não pode ser repetido (conta para o limite de envio),
+            # por isso a espera aqui pode chegar aos 45 s: dá sinal de vida.
+            self._agendar_aviso_arranque()
+        else:
+            self._cancelar_aviso_arranque()
         try:
             if loading:
                 self._btn.configure(state="disabled", text="Verificando...")
