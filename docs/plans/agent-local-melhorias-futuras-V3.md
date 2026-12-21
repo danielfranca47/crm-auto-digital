@@ -22,14 +22,6 @@ sucesso no servidor. Isto já levou a subestimar sucessos reais (ex.: "3 erros"
 reportados quando 20/20 chamadas tinham retornado 200 OK). Rever/aumentar o
 timeout do cliente HTTP nestes fluxos (`agent-local/app/crm_client.py`).
 
-## M2 — Falta de guarda contra duplo-clique em "Enfileirar"
-
-**Prioridade: ALTA**
-
-Clicar "📤 Enfileirar" duas vezes seguidas no Kanban (assinante) cria jobs
-duplicados (2 leads seleccionados → 4 jobs em vez de 2). Adicionar debounce ou
-desabilitar o botão durante a chamada em `agent-local/app/ui/main_screen.py`.
-
 ## M3 — Falta de debounce/cancelamento de pedidos ao navegar entre painéis
 
 **Prioridade: MÉDIA**
@@ -158,3 +150,16 @@ mark real "Lara by DigitalPro" (mesmo desenhado em
 migra para `.ico`/`.png`, o que for mais simples de gerar a partir do novo
 asset. Afecta `website/`, `frontend-crm/` e `frontend-admin/`, não o
 `agent-local/` em si.
+
+## M15 — Mesma guarda de duplo-clique em falta nos outros botões de lote
+
+**Prioridade: MÉDIA**
+
+O "📤 Enfileirar" do Kanban já tem guarda (ver
+[`agent-local-app.md`](../architecture/agent-local-app.md), secção da automação
+do Kanban), mas "💾 Guardar todos no CRM" (header dos resultados de Pesquisa) e
+"📱 Prospectar agora →" continuam a lançar a thread sem bloquear o botão: dois
+cliques seguidos repetem a operação. Aplicar o mesmo padrão
+(`_set_bulk_enqueue_busy`) a esses dois handlers em
+`agent-local/app/ui/main_screen.py`. Não há relato de duplicação real nestes
+dois — ao contrário do M2, que foi observado — por isso fica MÉDIA.
