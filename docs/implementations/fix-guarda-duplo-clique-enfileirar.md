@@ -93,19 +93,24 @@ self._set_bulk_enqueue_busy(True)
 
 | # | Commit | O que foi implementado |
 |---|---|---|
-| 1 | _(a preencher)_ | guarda de duplo-clique + teste |
+| 1 | `ca127a39` | guarda de duplo-clique nos dois handlers + 8 testes + doc de arquitectura |
 
 ---
 
 ## Checks de Validação
 
 ### Cenário A1 — Dois cliques criam só um lote (teste automatizado)
-- [ ] `python -m unittest tests.test_enqueue_guard` passa
-- [ ] O teste prova: dois cliques seguidos → 1 thread criada (não 2), nos dois modos
+- [x] `python -m unittest tests.test_enqueue_guard` passa — 8/8
+- [x] O teste prova: dois cliques seguidos → 1 thread criada (não 2), nos dois modos
+- **Validado em:** 21/12/2026 — contraprova feita: com as duas linhas da guarda
+  removidas do código, 3 dos 8 testes falham (`2 != 1`); repostas, voltam a passar
 
 ### Cenário A2 — Estado devolvido no fim
-- [ ] Depois do `finally`, `_bulk_enqueue_busy` volta a `False` e um novo clique passa
-- [ ] Com excepção na thread, o estado também é devolvido (não fica preso)
+- [x] Depois do `finally`, `_bulk_enqueue_busy` volta a `False` e um novo clique passa
+- [x] Com excepção na thread, o estado também é devolvido (não fica preso)
+- **Validado em:** 21/12/2026 — `test_finally_devolve_estado_mesmo_com_excepcao`
+  corre a thread a sério com `enqueue_whatsapp` a rebentar e confirma botão
+  `normal` no fim
 
 ### Cenário M1 — Duplo-clique real no Kanban (assinante)
 - [ ] Seleccionar 2 leads, carregar duas vezes rápido em "📤 Enfileirar"
@@ -115,6 +120,25 @@ self._set_bulk_enqueue_busy(True)
 ### Cenário M2 — Duplo-clique real no Kanban (conta local)
 - [ ] O mesmo na conta local (envio por WhatsApp Web)
 - [ ] Confirmar: botão bloqueado durante todo o envio, incluindo as pausas entre leads
+
+---
+
+## Relatório da Fase 1 (21/12/2026)
+
+O botão "📤 Enfileirar" passou a bloquear-se a si próprio. Ao primeiro clique
+muda para "⏳ A enfileirar…", fica cinzento e deixa de aceitar cliques até o
+lote acabar; o campo de mensagem continua bloqueado como antes. Um segundo
+clique durante esse tempo não faz nada — é por isso que deixam de aparecer jobs
+a dobrar.
+
+Quando o lote termina (com sucesso ou com erro), o botão volta sempre ao normal.
+Essa volta está garantida em dois sítios ao mesmo tempo, de propósito: no fim
+normal e numa rede de segurança que corre mesmo que algo rebente a meio. Antes,
+uma falha no envio local deixava o campo de mensagem desactivado para sempre e
+sem aviso nenhum; agora aparece um aviso de erro, como já acontecia na conta de
+assinante.
+
+Falta só confirmar na app a correr (os dois cenários manuais abaixo).
 
 ---
 
