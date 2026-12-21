@@ -1,6 +1,7 @@
 """Ecrã principal — sidebar de navegação + painéis de conteúdo."""
 from __future__ import annotations
 
+import logging
 import threading
 import webbrowser
 from pathlib import Path
@@ -8,6 +9,8 @@ from typing import Any, Dict, List, Optional
 
 import customtkinter as ctk
 from app.session import is_subscriber
+
+logger = logging.getLogger(__name__)
 
 # ── Constantes de layout ───────────────────────────────────────────────────
 
@@ -596,8 +599,11 @@ class MainScreen(ctk.CTkFrame):
         close_btn.pack(pady=6)
 
         def _do():
+            import requests
+
             from app.crm_client import create_lead
-            saved = skipped = errors = 0
+            saved = skipped = errors = unknown = 0
+            primeiro_erro = ""
             for i, item in enumerate(self._results):
                 try:
                     result = create_lead(
@@ -611,8 +617,22 @@ class MainScreen(ctk.CTkFrame):
                         skipped += 1
                     else:
                         saved += 1
-                except Exception:
+                except (requests.exceptions.Timeout, requests.exceptions.ConnectionError) as exc:
+                    # O cliente já repetiu (ver crm_client._request_idempotent).
+                    # Chegar aqui não quer dizer que falhou: o servidor pode ter
+                    # gravado o lead e só a resposta é que não chegou.
+                    unknown += 1
+                    logger.warning(
+                        "Guardar no CRM sem resposta a tempo (lead=%s): %s",
+                        item.get("name", "?"), exc,
+                    )
+                except Exception as exc:
                     errors += 1
+                    if not primeiro_erro:
+                        primeiro_erro = str(exc)
+                    logger.warning(
+                        "Guardar no CRM falhou (lead=%s): %s", item.get("name", "?"), exc,
+                    )
                 self.after(0, lambda c=i + 1: lbl.configure(
                     text=f"A guardar {c} / {total} leads…", text_color="#9CA3AF"))
 
@@ -621,10 +641,17 @@ class MainScreen(ctk.CTkFrame):
                 parts.append(f"✓ {saved} guardado{'s' if saved != 1 else ''}")
             if skipped:
                 parts.append(f"⟳ {skipped} já existia{'m' if skipped != 1 else ''}")
+            if unknown:
+                parts.append(
+                    f"⚠ {unknown} sem resposta a tempo "
+                    f"(pode{'m' if unknown != 1 else ''} ter sido guardado"
+                    f"{'s' if unknown != 1 else ''} — actualize o Kanban)"
+                )
             if errors:
-                parts.append(f"✗ {errors} erro{'s' if errors != 1 else ''}")
+                detalhe = f": {primeiro_erro[:60]}" if primeiro_erro else ""
+                parts.append(f"✗ {errors} erro{'s' if errors != 1 else ''}{detalhe}")
             summary = "   ".join(parts) or "Nenhum lead processado"
-            color = "#10B981" if errors == 0 else "#F59E0B"
+            color = "#10B981" if (errors == 0 and unknown == 0) else "#F59E0B"
             self.after(0, lambda: lbl.configure(text=summary, text_color=color))
 
         threading.Thread(target=_do, daemon=True).start()
@@ -2318,9 +2345,35 @@ class MainScreen(ctk.CTkFrame):
 
                 self.after(0, _after)
             except Exception as exc:
-                def _err(e=str(exc)):
+                import requests
+
+                # Timeout não é falha: o enfileiramento não pode ser repetido
+                # (criaria job a dobrar), mas pode ter corrido bem no servidor.
+                # Em vez de gritar "erro", dizer a verdade e ir buscá-la ao
+                # servidor, recarregando o Kanban.
+                sem_resposta = isinstance(
+                    exc, (requests.exceptions.Timeout, requests.exceptions.ConnectionError)
+                )
+                logger.warning(
+                    "Enfileirar %s lead(s) terminou em %s: %s",
+                    len(lead_ids), type(exc).__name__, exc,
+                )
+
+                def _err(e=str(exc), indeterminado=sem_resposta):
                     self._set_bulk_enqueue_busy(False)
-                    self._show_enqueue_toast(f"✗ Erro: {e[:80]}", ok=False)
+                    if indeterminado:
+                        self._show_enqueue_toast(
+                            "⚠ Sem resposta a tempo — pode ter sido enfileirado.\n"
+                            "A verificar no servidor…",
+                            ok=False,
+                        )
+                        self._kanban_selected.clear()
+                        self._refresh_bulk_bar()
+                        kc = getattr(self, "_kanban_content", None)
+                        if kc and self._widget_alive(kc):
+                            self._reload_kanban(kc, is_subscriber(self._session))
+                    else:
+                        self._show_enqueue_toast(f"✗ Erro: {e[:80]}", ok=False)
                 self.after(0, _err)
             finally:
                 # Rede de segurança: devolve a barra ao estado normal mesmo que

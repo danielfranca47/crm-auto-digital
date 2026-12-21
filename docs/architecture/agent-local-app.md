@@ -26,7 +26,7 @@ jobs é infraestrutura separada, ainda usada pela automação do Kanban (ver
 | `main.py` | Entry point; fluxo email → OTP/Registo → OTP → sessão |
 | `app/auth.py` | `request_access()`, `register_passwordless()`, `verify_otp()`, `refresh_access_token()` |
 | `app/session.py` | Persistência local em `~/.agent-local/session.json`; templates; `local_leads`; `local_copy_prompt` |
-| `app/crm_client.py` | Cliente HTTP para backend-crm (JWT do utilizador); retry automático em 401 via refresh token |
+| `app/crm_client.py` | Cliente HTTP para backend-crm (JWT do utilizador); retry automático em 401 via refresh token; timeouts nomeados e repetição só no idempotente |
 | `app/maps_client.py` | Google Maps: proxy (assinante) / Places API directa (chave própria) / Selenium (fallback gratuito) |
 | `app/whatsapp_client.py` | Wrapper singleton sobre `agent/whatsapp_runner.py`; mantém o Chrome vivo entre envios |
 | `agent/whatsapp_runner.py` | Selenium: abre chat, digita, envia, detecta número inválido |
@@ -60,6 +60,36 @@ OTP screen → POST /auth/verify-otp(email, code) → { access_token, refresh_to
 - `access_token` (24h TTL) + `refresh_token` (30d TTL, `type:"refresh"`).
 - `crm_client._request()`: em 401, chama `POST /auth/token/refresh` silenciosamente, persiste a nova sessão via `save_session()` e repete o pedido original — sem interacção do utilizador. Sessões antigas sem `refresh_token` recebem 401 normal (login manual necessário uma vez).
 - Modo offline: `_check_session` em `main.py` engole exceptions de rede e preserva o `subscription_status` em cache da última sessão válida.
+
+### Timeouts e repetições (`crm_client.py`)
+
+Timeouts são `(connect, read)` e vivem em três constantes, nunca soltos nas
+chamadas; `_request()` aplica `_T_WRITE` a quem não passar nenhum:
+
+| Constante | Valor | Onde |
+|---|---|---|
+| `_T_READ` | `(10, 30)` | GETs de leitura e polling |
+| `_T_WRITE` | `(10, 45)` | POST/PATCH de escrita |
+| `_T_HEAVY` | `(10, 120)` | upload, geração de copy e processamento do Assistente IA |
+
+O `read` é generoso porque o backend de produção arranca a frio: um read curto
+fazia o cliente desistir de operações que o servidor tinha concluído, e o ecrã
+reportava erro num lote bem-sucedido.
+
+`_request_idempotent()` repete até 2 vezes (1 s, 3 s) em `Timeout` e
+`ConnectionError` — nunca em erro HTTP, que já é resposta do servidor. **Só é
+usado onde repetir dá o mesmo resultado que uma chamada só:**
+
+| Repete | Não repete |
+|---|---|
+| GETs de acção do utilizador (Kanban, histórico, mensagens do lead) | `enqueue_whatsapp` / `enqueue_email` — uma 2.ª chamada com mensagem escrita à mão cria `message_id` novo e, com ele, **job a dobrar** |
+| `create_lead` **com telefone** — o backend deduplica por telefone e devolve `status: "exists"` | `create_lead` sem telefone — sem deduplicação, repetir criaria duplicado |
+| `move_lead_category`, `log_outbound` — escrevem o mesmo estado | uploads e chamadas de LLM — não idempotentes |
+| | GETs de polling — o próximo tick já é a repetição |
+
+Nos ecrãs, o resultado desconhecido é dito como tal: `_save_all_to_crm` separa
+**guardado / já existia / sem resposta a tempo / erro real** (com o motivo do
+primeiro erro) em vez de contar tudo como erro.
 
 ---
 
@@ -173,8 +203,10 @@ no `finally` da thread, por isso uma falha a meio não deixa a barra presa. A me
 guarda cobre o envio local (`_send_selected_local_leads`), onde a janela dura
 minutos por causa das pausas de 25–60 s entre leads.
 
-**Conhecido:** feedback de erro atrasado/enganoso por timeout agressivo no
-cliente — ver `docs/plans/agent-local-melhorias-futuras-V3.md` (M1).
+**Sem resposta a tempo ≠ falhou:** um `Timeout`/`ConnectionError` no enfileirar
+mostra `⚠ Sem resposta a tempo — pode ter sido enfileirado` e recarrega o Kanban,
+em vez de afirmar erro. O enfileiramento **não** é repetido (ver "Timeouts e
+repetições" abaixo).
 
 ### Não-assinante — Kanban local
 
