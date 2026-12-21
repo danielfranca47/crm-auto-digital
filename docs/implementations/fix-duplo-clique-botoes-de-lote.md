@@ -59,14 +59,14 @@ Fase 2 — "Prospectar agora →" / "Prospectar seleccionados": guarda por refer
 
 ## Plano de Implementação
 
-### Fase 1 — "💾 Guardar todos no CRM"
+### Fase 1 — "💾 Guardar todos no CRM" ✅ (commit `00cb6baa`)
 
 | Arquivo | O que muda |
 |---|---|
 | `agent-local/app/ui/main_screen.py` | Referência do botão (`_save_all_btn`), flag `_save_all_busy`, helper `_set_save_all_busy`, saída antecipada, `try/finally` no `_do` e escritas no label protegidas |
 | `agent-local/tests/test_duplo_clique_lote.py` | Novo |
 
-### Fase 2 — "📱 Prospectar agora →" / "📱 Prospectar seleccionados"
+### Fase 2 — "📱 Prospectar agora →" / "📱 Prospectar seleccionados" ✅ (commit `612fc0bb`)
 
 | Arquivo | O que muda |
 |---|---|
@@ -77,26 +77,52 @@ Fase 2 — "Prospectar agora →" / "Prospectar seleccionados": guarda por refer
 ## Checks de Validação
 
 ### Cenário A1 — Guardar todos no CRM
-- [ ] Dois cliques seguidos → uma só thread; botão em "⏳ A guardar…" e desactivado
-- [ ] Estado devolvido no fim (e no `finally`, mesmo com excepção) → clique seguinte funciona
-- [ ] Popup fechado a meio → escritas no label não levantam nada, e o botão continua travado
-- [ ] Lista de resultados vazia → não marca ocupado
+- [x] Dois cliques seguidos → uma só thread; botão em "⏳ A guardar…" e desactivado *(2026-12-21)*
+- [x] Estado devolvido no fim (e no `finally`, mesmo com excepção) → clique seguinte funciona *(2026-12-21)*
+- [x] Popup fechado a meio → escritas no label não levantam nada, e o botão continua travado *(2026-12-21)*
+- [x] Lista de resultados vazia → não marca ocupado; botão destruído também não rebenta *(2026-12-21)*
+- [x] Header reconstruído a meio do lote (pesquisa nova) → o botão novo nasce já travado *(2026-12-21)*
 
 ### Cenário A2 — Prospectar
-- [ ] Dois cliques seguidos → um só diálogo criado; o segundo faz `lift`/`focus` no que já existe
-- [ ] Diálogo fechado → o clique seguinte cria um novo
+- [x] Dois cliques seguidos → um só diálogo criado; o segundo faz `lift`/`focus` no que já existe *(2026-12-21)*
+- [x] Diálogo fechado → o clique seguinte cria um novo; os leads seleccionados chegam lá *(2026-12-21)*
 
 ### Cenário A3 — Nada partido à volta
-- [ ] Os 77 testes já existentes continuam a passar
-- [ ] Contraprova: com os ficheiros de `main`, os testes novos falham
+- [x] 86 testes a passar (14 novos + 72 já existentes) *(2026-12-21)*
+- [x] Contraprova de comportamento: com o `main_screen.py` de `main`, dois cliques dão **2 lotes** e **2 diálogos**; com a correcção, 1 e 1 *(2026-12-21)*
 
 ### Cenário M1 — Na janela real
-- [ ] Dois cliques no "💾 Guardar todos no CRM" verdadeiro → um só lote
-- [ ] Fechar o popup a meio e voltar a carregar → continua a ser um só lote, sem erros na consola
-- [ ] Dois cliques no "📱 Prospectar" verdadeiro → um só diálogo
+- [x] Dois cliques no "💾 Guardar todos no CRM" verdadeiro → um só lote (3 leads, 3 chamadas) *(2026-12-21)*
+- [x] Fechar o popup a meio e voltar a carregar → continua a ser um só lote, sem erros na consola *(2026-12-21)*
+- [x] Dois cliques no "📱 Prospectar" verdadeiro → um só diálogo; fechado, o seguinte abre *(2026-12-21)*
+- [⏭️] Contraprova **na janela real**: não é possível com este guião — o código de `main` não guarda referência do botão, por isso não há o que carregar programaticamente. A contraprova de comportamento (A3) cobre o mesmo *(2026-12-21)*
 
----
+### Como foi testado
+
+**Automático:** `tests/test_duplo_clique_lote.py` (14 testes: 9 do guardar, 5 do
+prospectar), mais os 72 já existentes dos itens anteriores — 86 no total.
+`tests/test_timeout_feedback.py` teve de receber as peças novas que
+`_save_all_to_crm` passou a tocar.
+
+**Contraprova:** guiões que contam lotes e diálogos sem depender dos nomes novos
+— com o ficheiro de `main`, dois cliques dão 2 e 2; com a correcção, 1 e 1.
+
+**Janela real** (CustomTkinter 6.0.0, `create_lead` e `BulkProspectDialog`
+substituídos): 8/8, incluindo o gesto que motivou a fase 1 — fechar o popup a
+meio do lote e voltar a carregar no botão.
+
+**Nota:** `tests/test_bulk_prospect.py::test_subscriber_crm_saved_on_success`
+falha — e falha igual em `main`, com o código desta branch fora. Não foi tocada
+aqui.
 
 ## Ajustes Possíveis Pós-Implementação
 
-- (a preencher no fim)
+- **O popup do "Guardar todos" não dá para cancelar.** O botão "Fechar" só
+  esconde o progresso — a thread continua até ao fim. Dava para ter cancelamento
+  a sério, como o `BulkProspectDialog` já tem (`_cancel_flag`).
+- **`test_bulk_prospect.py::test_subscriber_crm_saved_on_success` está vermelho
+  em `main`.** Não é desta branch; ninguém reparou até agora, o que sugere que
+  esses testes não são corridos de propósito.
+- **"✨ Gerar copies (local)" trava o botão mas não tem a guarda de entrada.**
+  Usa `_gen_local_copies_btn.configure(state="disabled")` directamente; funciona,
+  mas é o terceiro padrão diferente no mesmo ficheiro.
