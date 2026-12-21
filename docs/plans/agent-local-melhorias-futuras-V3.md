@@ -9,19 +9,6 @@ Os itens abaixo, quando implementados, formam a v3.
 > arquitectura actual). Nenhum destes itens é bloqueante — todos os cenários de teste
 > das duas implementações originais foram validados.
 
-## M1 — Timeout agressivo no cliente gera falsos "erros"
-
-**Prioridade: ALTA**
-
-Em pelo menos dois pontos (enfileiramento de WhatsApp via Kanban — Fase 10/K2/G2 —
-e "Guardar todos no CRM" da Pesquisa — J6), o backend responde `200 OK` mas o
-cliente HTTP do agent-local desiste antes por um timeout curto (observado como
-"Read timed out (read timeout=1)" nalguns casos) e reporta erro ou contagem de
-progresso desatualizada ao utilizador, mesmo com a operação já concluída com
-sucesso no servidor. Isto já levou a subestimar sucessos reais (ex.: "3 erros"
-reportados quando 20/20 chamadas tinham retornado 200 OK). Rever/aumentar o
-timeout do cliente HTTP nestes fluxos (`agent-local/app/crm_client.py`).
-
 ## M3 — Falta de debounce/cancelamento de pedidos ao navegar entre painéis
 
 **Prioridade: MÉDIA**
@@ -163,3 +150,24 @@ cliques seguidos repetem a operação. Aplicar o mesmo padrão
 (`_set_bulk_enqueue_busy`) a esses dois handlers em
 `agent-local/app/ui/main_screen.py`. Não há relato de duplicação real nestes
 dois — ao contrário do M2, que foi observado — por isso fica MÉDIA.
+
+## M16 — Timeout de 15 s no login e no refresh de token
+
+**Prioridade: ALTA**
+
+`agent-local/app/auth.py` usa 15 s em todas as chamadas (login, OTP, registo,
+refresh). É o mesmo risco de arranque a frio já tratado nos fluxos de
+dados do `crm_client.py`, mas no ecrã de entrada — e um login que falha por espera curta é a pior
+primeira impressão possível. Aplicar as constantes de
+[`agent-local-app.md`](../architecture/agent-local-app.md), secção "Timeouts e
+repetições": `_T_WRITE` nas chamadas de autenticação, e repetir o refresh de
+token (é idempotente) em falha de rede.
+
+## M17 — Ligação HTTP aberta de novo a cada chamada
+
+**Prioridade: BAIXA**
+
+`crm_client.py` chama `requests.request(...)` solto por operação, por isso cada
+chamada paga o aperto de mão TLS outra vez. Numa `requests.Session` partilhada a
+ligação é reutilizada — nota-se em lotes grandes (ex.: guardar 20 leads de
+seguida). Afinação de desempenho; não há queixa do utilizador.
