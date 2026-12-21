@@ -166,9 +166,15 @@ Local" clássico (ver [`agents.md`](agents.md#agentes-locais-infrastructure-laye
 não pela própria instância do app desktop — daí o badge "Agente
 Online/Offline" poder mostrar offline mesmo com a app aberta.
 
-**Conhecido:** sem guarda contra duplo-clique em "Enfileirar" (cria jobs
-duplicados) e feedback de erro atrasado/enganoso por timeout agressivo no
-cliente — ver `docs/plans/agent-local-melhorias-futuras-V3.md` (M1, M2).
+**Guarda de duplo-clique:** enquanto o lote corre, `_set_bulk_enqueue_busy(True)`
+põe `_bulk_enqueue_busy = True`, desactiva o botão ("⏳ A enfileirar…") e bloqueia
+o campo de mensagem; um segundo clique sai sem efeito. O estado é sempre devolvido
+no `finally` da thread, por isso uma falha a meio não deixa a barra presa. A mesma
+guarda cobre o envio local (`_send_selected_local_leads`), onde a janela dura
+minutos por causa das pausas de 25–60 s entre leads.
+
+**Conhecido:** feedback de erro atrasado/enganoso por timeout agressivo no
+cliente — ver `docs/plans/agent-local-melhorias-futuras-V3.md` (M1).
 
 ### Não-assinante — Kanban local
 

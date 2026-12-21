@@ -1785,6 +1785,9 @@ class MainScreen(ctk.CTkFrame):
             self._kanban_stop_event.set()
         self._kanban_stop_event = _threading.Event()
         self._kanban_selected: dict = {}
+        # Guarda contra duplo-clique em "Enfileirar": nasce limpo com a barra nova,
+        # porque o painel é reconstruído a cada navegação.
+        self._bulk_enqueue_busy = False
 
         # ── Header ────────────────────────────────────────────────────────
         hdr = ctk.CTkFrame(parent, fg_color=_CARD, corner_radius=0, height=50)
@@ -1855,12 +1858,13 @@ class MainScreen(ctk.CTkFrame):
             ctk.CTkRadioButton(self._bulk_bar, text=lbl, variable=self._bulk_channel_var, value=val,
                                font=ctk.CTkFont(size=11)).pack(side="left", padx=(0, 8), pady=8)
 
-        ctk.CTkButton(
-            self._bulk_bar, text="📤 Enfileirar", height=28, corner_radius=6,
+        self._bulk_enqueue_btn = ctk.CTkButton(
+            self._bulk_bar, text=self._BULK_ENQUEUE_LABEL, height=28, corner_radius=6,
             fg_color="#1D4ED8", hover_color="#1E40AF",
             font=ctk.CTkFont(size=11, weight="bold"),
             command=self._enqueue_selected_leads if subscriber else self._send_selected_local_leads,
-        ).pack(side="left", padx=(0, 4), pady=8)
+        )
+        self._bulk_enqueue_btn.pack(side="left", padx=(0, 4), pady=8)
 
         ctk.CTkButton(
             self._bulk_bar, text="✕", width=28, height=28, corner_radius=6,
@@ -2220,6 +2224,34 @@ class MainScreen(ctk.CTkFrame):
         else:
             self._bulk_bar.pack_forget()
 
+    _BULK_ENQUEUE_LABEL = "📤 Enfileirar"
+    _BULK_ENQUEUE_BUSY_LABEL = "⏳ A enfileirar…"
+
+    def _set_bulk_enqueue_busy(self, busy: bool) -> None:
+        """Liga/desliga o estado "a enfileirar" da BulkActions.
+
+        Enquanto ocupado, o botão fica desactivado (guarda contra duplo-clique,
+        que criava jobs duplicados) e o campo de mensagem bloqueado. É sempre
+        chamado com `False` no `finally` da thread, para o estado nunca ficar
+        preso quando algo falha a meio.
+        """
+        self._bulk_enqueue_busy = busy
+        try:
+            btn = getattr(self, "_bulk_enqueue_btn", None)
+            if btn is not None and self._widget_alive(btn):
+                btn.configure(
+                    state="disabled" if busy else "normal",
+                    text=self._BULK_ENQUEUE_BUSY_LABEL if busy else self._BULK_ENQUEUE_LABEL,
+                )
+        except Exception:
+            pass
+        try:
+            entry = getattr(self, "_bulk_msg_entry", None)
+            if entry is not None and self._widget_alive(entry):
+                entry.configure(state="disabled" if busy else "normal")
+        except Exception:
+            pass
+
     def _clear_kanban_selection(self) -> None:
         self._kanban_selected.clear()
         select = getattr(self, "_kanban_col_select_all_var", None)
@@ -2239,12 +2271,13 @@ class MainScreen(ctk.CTkFrame):
         lead_ids = list(self._kanban_selected.keys())
         if not lead_ids:
             return
+        if getattr(self, "_bulk_enqueue_busy", False):
+            return
         msg = self._bulk_msg_entry.get().strip() if hasattr(self, "_bulk_msg_entry") else ""
         channel = self._bulk_channel_var.get() if hasattr(self, "_bulk_channel_var") else "whatsapp"
 
-        # Feedback visual imediato
-        if hasattr(self, "_bulk_msg_entry"):
-            self._bulk_msg_entry.configure(state="disabled")
+        # Feedback visual imediato + guarda contra duplo-clique
+        self._set_bulk_enqueue_busy(True)
 
         def _do():
             try:
@@ -2270,9 +2303,9 @@ class MainScreen(ctk.CTkFrame):
                 summary = "  ".join(parts) or "Nenhum lead enfileirado"
 
                 def _after():
+                    self._set_bulk_enqueue_busy(False)
                     try:
                         if hasattr(self, "_bulk_msg_entry") and self._widget_alive(self._bulk_msg_entry):
-                            self._bulk_msg_entry.configure(state="normal")
                             self._bulk_msg_entry.delete(0, "end")
                     except Exception:
                         pass
@@ -2286,13 +2319,13 @@ class MainScreen(ctk.CTkFrame):
                 self.after(0, _after)
             except Exception as exc:
                 def _err(e=str(exc)):
-                    try:
-                        if hasattr(self, "_bulk_msg_entry") and self._widget_alive(self._bulk_msg_entry):
-                            self._bulk_msg_entry.configure(state="normal")
-                    except Exception:
-                        pass
+                    self._set_bulk_enqueue_busy(False)
                     self._show_enqueue_toast(f"✗ Erro: {e[:80]}", ok=False)
                 self.after(0, _err)
+            finally:
+                # Rede de segurança: devolve a barra ao estado normal mesmo que
+                # `_after`/`_err` não cheguem a correr.
+                self.after(0, lambda: self._set_bulk_enqueue_busy(False))
 
         threading.Thread(target=_do, daemon=True).start()
 
@@ -2812,73 +2845,86 @@ class MainScreen(ctk.CTkFrame):
         lead_ids = list(self._kanban_selected.keys())
         if not lead_ids:
             return
+        if getattr(self, "_bulk_enqueue_busy", False):
+            return
         msg = self._bulk_msg_entry.get().strip() if hasattr(self, "_bulk_msg_entry") else ""
 
-        if hasattr(self, "_bulk_msg_entry"):
-            self._bulk_msg_entry.configure(state="disabled")
+        # Feedback visual imediato + guarda contra duplo-clique (aqui a janela é
+        # longa: há pausas de 25–60 s entre leads).
+        self._set_bulk_enqueue_busy(True)
 
         def _do():
-            import random as _random
-            import time as _time
-            from app.session import get_local_leads, move_local_lead, upsert_local_lead
-            from app.whatsapp_client import send_message
+            try:
+                import random as _random
+                import time as _time
+                from app.session import get_local_leads, move_local_lead, upsert_local_lead
+                from app.whatsapp_client import send_message
 
-            leads_by_id = {l.get("id"): l for l in get_local_leads(self._session)}
-            sent = failed = 0
-            total = len(lead_ids)
+                leads_by_id = {l.get("id"): l for l in get_local_leads(self._session)}
+                sent = failed = 0
+                total = len(lead_ids)
 
-            for i, lid in enumerate(lead_ids):
-                lead = leads_by_id.get(lid)
-                if not lead:
-                    continue
-                phone = lead.get("phone") or ""
-                text = msg or lead.get("customMessage") or ""
-                if not phone or not text:
-                    failed += 1
-                    continue
+                for i, lid in enumerate(lead_ids):
+                    lead = leads_by_id.get(lid)
+                    if not lead:
+                        continue
+                    phone = lead.get("phone") or ""
+                    text = msg or lead.get("customMessage") or ""
+                    if not phone or not text:
+                        failed += 1
+                        continue
 
-                move_local_lead(self._session, lid, "in-progress")
-                result = send_message(phone, text)
-                status = result["status"]
-                upsert_local_lead(
-                    self._session,
-                    phone=phone,
-                    name=lead.get("companyName", "Lead"),
-                    category="qualification" if status == "sent" else "to-prospect",
-                    website=lead.get("website", ""),
-                    address=lead.get("address", ""),
-                    customMessage=text,
-                )
-                if status == "sent":
-                    sent += 1
-                else:
-                    failed += 1
+                    move_local_lead(self._session, lid, "in-progress")
+                    result = send_message(phone, text)
+                    status = result["status"]
+                    upsert_local_lead(
+                        self._session,
+                        phone=phone,
+                        name=lead.get("companyName", "Lead"),
+                        category="qualification" if status == "sent" else "to-prospect",
+                        website=lead.get("website", ""),
+                        address=lead.get("address", ""),
+                        customMessage=text,
+                    )
+                    if status == "sent":
+                        sent += 1
+                    else:
+                        failed += 1
 
-                if i < total - 1:
-                    _time.sleep(_random.uniform(25, 60))
+                    if i < total - 1:
+                        _time.sleep(_random.uniform(25, 60))
 
-            parts = []
-            if sent:
-                parts.append(f"✓ {sent} enviado{'s' if sent != 1 else ''}")
-            if failed:
-                parts.append(f"⚠ {failed} falhado{'s' if failed != 1 else ''}")
-            summary = "  ".join(parts) or "Nenhum lead enviado"
+                parts = []
+                if sent:
+                    parts.append(f"✓ {sent} enviado{'s' if sent != 1 else ''}")
+                if failed:
+                    parts.append(f"⚠ {failed} falhado{'s' if failed != 1 else ''}")
+                summary = "  ".join(parts) or "Nenhum lead enviado"
 
-            def _after():
-                try:
-                    if hasattr(self, "_bulk_msg_entry") and self._widget_alive(self._bulk_msg_entry):
-                        self._bulk_msg_entry.configure(state="normal")
-                        self._bulk_msg_entry.delete(0, "end")
-                except Exception:
-                    pass
-                self._kanban_selected.clear()
-                self._refresh_bulk_bar()
-                self._show_enqueue_toast(summary)
-                kc = getattr(self, "_kanban_content", None)
-                if kc and self._widget_alive(kc):
-                    self._reload_kanban(kc, is_subscriber(self._session))
+                def _after():
+                    self._set_bulk_enqueue_busy(False)
+                    try:
+                        if hasattr(self, "_bulk_msg_entry") and self._widget_alive(self._bulk_msg_entry):
+                            self._bulk_msg_entry.delete(0, "end")
+                    except Exception:
+                        pass
+                    self._kanban_selected.clear()
+                    self._refresh_bulk_bar()
+                    self._show_enqueue_toast(summary)
+                    kc = getattr(self, "_kanban_content", None)
+                    if kc and self._widget_alive(kc):
+                        self._reload_kanban(kc, is_subscriber(self._session))
 
-            self.after(0, _after)
+                self.after(0, _after)
+            except Exception as exc:
+                def _err(e=str(exc)):
+                    self._set_bulk_enqueue_busy(False)
+                    self._show_enqueue_toast(f"✗ Erro: {e[:80]}", ok=False)
+                self.after(0, _err)
+            finally:
+                # Rede de segurança: devolve a barra ao estado normal mesmo que
+                # `_after`/`_err` não cheguem a correr.
+                self.after(0, lambda: self._set_bulk_enqueue_busy(False))
 
         threading.Thread(target=_do, daemon=True).start()
 
