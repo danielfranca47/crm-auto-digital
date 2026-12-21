@@ -225,6 +225,18 @@ no `finally` da thread, por isso uma falha a meio não deixa a barra presa. A me
 guarda cobre o envio local (`_send_selected_local_leads`), onde a janela dura
 minutos por causa das pausas de 25–60 s entre leads.
 
+Os outros dois caminhos de lote têm guarda da mesma família, cada uma à medida do
+que ali pode correr mal:
+
+| Botão | Guarda | Porquê assim |
+|---|---|---|
+| "💾 Guardar todos no CRM" (header dos resultados) | `_save_all_busy` + `_set_save_all_busy` ("⏳ A guardar…"), estado devolvido no `finally` | O popup de progresso é modal, mas o "Fechar" dele solta o `grab` com a thread a correr: sem a guarda, dava para arrancar um segundo lote. A flag vive no construtor do ecrã, não no do painel, porque uma pesquisa nova reconstrói o header a meio do lote — e o botão novo nasce já travado |
+| "📱 Prospectar agora →" / "📱 Prospectar seleccionados" (mesmo handler, `_prospect_selected`) | Referência ao diálogo aberto (`_bulk_prospect_dialog`): o segundo clique faz `lift()` + `focus()` | Não há thread nenhuma, e um "ocupado" temporal não serviria — o `BulkProspectDialog` fica aberto à espera do utilizador. O que se trava é **dois diálogos sobre os mesmos leads** |
+
+As escritas no label de progresso do "Guardar todos" passam por um `_escrever` que
+ignora o label já destruído: fechar o popup a meio deixou de deixar rasto de
+`TclError` na consola.
+
 **Sem resposta a tempo ≠ falhou:** um `Timeout`/`ConnectionError` no enfileirar
 mostra `⚠ Sem resposta a tempo — pode ter sido enfileirado` e recarrega o Kanban,
 em vez de afirmar erro. O enfileiramento **não** é repetido (ver "Timeouts e

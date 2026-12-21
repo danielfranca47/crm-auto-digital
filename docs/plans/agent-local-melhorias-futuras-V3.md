@@ -138,19 +138,6 @@ migra para `.ico`/`.png`, o que for mais simples de gerar a partir do novo
 asset. Afecta `website/`, `frontend-crm/` e `frontend-admin/`, não o
 `agent-local/` em si.
 
-## M15 — Mesma guarda de duplo-clique em falta nos outros botões de lote
-
-**Prioridade: MÉDIA**
-
-O "📤 Enfileirar" do Kanban já tem guarda (ver
-[`agent-local-app.md`](../architecture/agent-local-app.md), secção da automação
-do Kanban), mas "💾 Guardar todos no CRM" (header dos resultados de Pesquisa) e
-"📱 Prospectar agora →" continuam a lançar a thread sem bloquear o botão: dois
-cliques seguidos repetem a operação. Aplicar o mesmo padrão
-(`_set_bulk_enqueue_busy`) a esses dois handlers em
-`agent-local/app/ui/main_screen.py`. Não há relato de duplicação real nestes
-dois — ao contrário do M2, que foi observado — por isso fica MÉDIA.
-
 ## M17 — Ligação HTTP aberta de novo a cada chamada
 
 **Prioridade: BAIXA**
@@ -170,3 +157,26 @@ sem aviso nenhum de que aquilo é uma leitura falhada e não uma conta sem nome.
 Dava para tentar outra vez em segundo plano depois de entrar, ou marcar o
 cabeçalho como por carregar. Detectado na implementação do M16; ninguém se
 queixou.
+
+## M19 — Lote de "Guardar todos no CRM" não dá para cancelar
+
+**Prioridade: MÉDIA**
+
+O popup de progresso tem um botão "Fechar" que só esconde o progresso: a thread
+continua a gravar lead a lead até ao fim, e não há forma de parar. Num lote de 60
+leads com o backend lento, o utilizador fica sem saída. O `BulkProspectDialog` já
+tem cancelamento a sério (`_cancel_flag`, um `threading.Event` lido a cada volta
+do ciclo) — aplicar o mesmo padrão a `_save_all_to_crm` em
+`agent-local/app/ui/main_screen.py`, e trocar o "Fechar" por "Cancelar" enquanto
+o lote corre. Detectado na implementação do M15.
+
+## M20 — Teste do envio em lote vermelho em `main`
+
+**Prioridade: BAIXA**
+
+`agent-local/tests/test_bulk_prospect.py::test_subscriber_crm_saved_on_success`
+falha em `main` (`crm_saved` dá 0, esperava 1) e já falhava antes da branch do
+M15. Ou o teste ficou desactualizado em relação ao `_run_bulk`, ou o registo no
+CRM deixou mesmo de acontecer no envio em lote do assinante — a primeira coisa a
+fazer é descobrir qual dos dois. Que ninguém tenha reparado sugere que esta
+pasta de testes não é corrida de propósito.
