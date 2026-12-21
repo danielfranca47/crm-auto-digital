@@ -143,7 +143,8 @@ class TimeoutsDeclaradosTest(unittest.TestCase):
     """Nenhuma chamada sem timeout, nenhum número solto no módulo."""
 
     def setUp(self):
-        self.src = open(crm.__file__, encoding="utf-8").read()
+        with open(crm.__file__, encoding="utf-8") as fh:
+            self.src = fh.read()
 
     def test_sem_timeouts_numericos_soltos(self):
         soltos = re.findall(r"timeout=\d+", self.src)

@@ -3,28 +3,22 @@ from __future__ import annotations
 
 import logging
 import os
-import time
 from typing import Any, Dict
 
 import requests
 
+from app import http_client
 from app.auth import refresh_access_token
 from app.session import save_session
 
 logger = logging.getLogger(__name__)
 
-# ── Timeouts (connect, read) ───────────────────────────────────────────────
-# O `read` é o que importa: o backend de produção (Railway) arranca a frio e a
-# primeira chamada de um lote pode demorar dezenas de segundos. Um read curto
-# fazia o cliente desistir de operações que o servidor tinha concluído, e o
-# utilizador via "erro" num lote que correu bem.
-_T_READ = (10, 30)    # GETs de leitura
-_T_WRITE = (10, 45)   # POST/PATCH de escrita
-_T_HEAVY = (10, 120)  # upload e processamento pesado
-
-# Repetições em falha de rede, só para chamadas idempotentes (ver
-# `_request_idempotent`). Esperas em segundos entre tentativas.
-_RETRY_BACKOFF = (1.0, 3.0)
+# Timeouts e repetição vêm de `app/http_client.py`, partilhados com `auth.py`
+# (ver lá o porquê dos reads generosos).
+_T_READ = http_client.T_READ    # GETs de leitura
+_T_WRITE = http_client.T_WRITE  # POST/PATCH de escrita
+_T_HEAVY = http_client.T_HEAVY  # upload e processamento pesado
+_RETRY_BACKOFF = http_client.RETRY_BACKOFF
 
 
 def _base() -> str:
@@ -77,24 +71,11 @@ def _request_idempotent(method: str, url: str, session: dict, **kwargs) -> reque
     Erros HTTP (4xx/5xx) não são repetidos — o servidor respondeu, a resposta é
     que não agradou, e repetir não muda nada.
     """
-    attempts = len(_RETRY_BACKOFF) + 1
-    for attempt in range(attempts):
-        try:
-            return _request(method, url, session, **kwargs)
-        except (requests.exceptions.Timeout, requests.exceptions.ConnectionError) as exc:
-            if attempt == attempts - 1:
-                logger.warning(
-                    "%s %s falhou por rede em todas as %s tentativas: %s",
-                    method, url, attempts, exc,
-                )
-                raise
-            espera = _RETRY_BACKOFF[attempt]
-            logger.info(
-                "%s %s falhou por rede (%s) — a repetir em %.0fs (tentativa %s/%s)",
-                method, url, type(exc).__name__, espera, attempt + 2, attempts,
-            )
-            time.sleep(espera)
-    raise AssertionError("inalcançável")  # pragma: no cover
+    return http_client.repetir_em_falha_de_rede(
+        lambda: _request(method, url, session, **kwargs),
+        descricao=f"{method} {url}",
+        backoff=_RETRY_BACKOFF,
+    )
 
 
 def create_lead(
