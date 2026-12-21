@@ -24,7 +24,8 @@ jobs é infraestrutura separada, ainda usada pela automação do Kanban (ver
 | Arquivo | Responsabilidade |
 |---|---|
 | `main.py` | Entry point; fluxo email → OTP/Registo → OTP → sessão |
-| `app/auth.py` | `request_access()`, `register_passwordless()`, `verify_otp()`, `refresh_access_token()` |
+| `app/auth.py` | `request_access()`, `register_passwordless()`, `verify_otp()`, `refresh_access_token()`; timeouts nomeados e repetição só onde é segura |
+| `app/http_client.py` | Constantes de timeout e `repetir_em_falha_de_rede()`, partilhadas por `auth.py` e `crm_client.py` |
 | `app/session.py` | Persistência local em `~/.agent-local/session.json`; templates; `local_leads`; `local_copy_prompt` |
 | `app/crm_client.py` | Cliente HTTP para backend-crm (JWT do utilizador); retry automático em 401 via refresh token; timeouts nomeados e repetição só no idempotente |
 | `app/maps_client.py` | Google Maps: proxy (assinante) / Places API directa (chave própria) / Selenium (fallback gratuito) |
@@ -34,6 +35,7 @@ jobs é infraestrutura separada, ainda usada pela automação do Kanban (ver
 | `app/export.py` | Export `.xlsx` via openpyxl |
 | `app/ui/main_screen.py` | Ecrã principal — sidebar + todos os painéis (Pesquisar, Assistente IA, Prospectar, Histórico, Conta) |
 | `app/ui/login_screen.py`, `register_screen.py`, `otp_screen.py` | Fluxo de auth passwordless |
+| `app/ui/server_wakeup_notice.py` | `AvisoArranqueMixin` — aviso "o servidor está a acordar" nos ecrãs de entrada |
 | `app/ui/onboarding_screen.py` | Wizard multi-step (3 passos assinante / 4 passos gratuito) |
 | `app/ui/settings_screen.py` | Chave Google Maps própria (não-assinante) |
 | `app/ui/prospect_dialog.py` | Diálogo de prospecção individual (3 passos) |
@@ -61,35 +63,55 @@ OTP screen → POST /auth/verify-otp(email, code) → { access_token, refresh_to
 - `crm_client._request()`: em 401, chama `POST /auth/token/refresh` silenciosamente, persiste a nova sessão via `save_session()` e repete o pedido original — sem interacção do utilizador. Sessões antigas sem `refresh_token` recebem 401 normal (login manual necessário uma vez).
 - Modo offline: `_check_session` em `main.py` engole exceptions de rede e preserva o `subscription_status` em cache da última sessão válida.
 
-### Timeouts e repetições (`crm_client.py`)
+### Timeouts e repetições (`http_client.py`)
 
-Timeouts são `(connect, read)` e vivem em três constantes, nunca soltos nas
-chamadas; `_request()` aplica `_T_WRITE` a quem não passar nenhum:
+Timeouts são `(connect, read)` e vivem em três constantes de `app/http_client.py`,
+nunca soltos nas chamadas. `auth.py` e `crm_client.py` usam as mesmas; em
+`crm_client` elas têm os alias locais `_T_READ` / `_T_WRITE` / `_T_HEAVY`, e
+`_request()` aplica `T_WRITE` a quem não passar nenhum:
 
 | Constante | Valor | Onde |
 |---|---|---|
-| `_T_READ` | `(10, 30)` | GETs de leitura e polling |
-| `_T_WRITE` | `(10, 45)` | POST/PATCH de escrita |
-| `_T_HEAVY` | `(10, 120)` | upload, geração de copy e processamento do Assistente IA |
+| `T_READ` | `(10, 30)` | GETs de leitura e polling |
+| `T_WRITE` | `(10, 45)` | POST/PATCH de escrita, login e fluxo de código |
+| `T_HEAVY` | `(10, 120)` | upload, geração de copy, Assistente IA e gravar conta SMTP |
 
 O `read` é generoso porque o backend de produção arranca a frio: um read curto
 fazia o cliente desistir de operações que o servidor tinha concluído, e o ecrã
 reportava erro num lote bem-sucedido.
 
-`_request_idempotent()` repete até 2 vezes (1 s, 3 s) em `Timeout` e
-`ConnectionError` — nunca em erro HTTP, que já é resposta do servidor. **Só é
-usado onde repetir dá o mesmo resultado que uma chamada só:**
+`http_client.repetir_em_falha_de_rede(fn)` repete até 2 vezes (1 s, 3 s) em
+`Timeout` e `ConnectionError` — nunca em erro HTTP, que já é resposta do
+servidor. `crm_client._request_idempotent()` é o seu invólucro. **Só é usado onde
+repetir dá o mesmo resultado que uma chamada só:**
 
 | Repete | Não repete |
 |---|---|
 | GETs de acção do utilizador (Kanban, histórico, mensagens do lead) | `enqueue_whatsapp` / `enqueue_email` — uma 2.ª chamada com mensagem escrita à mão cria `message_id` novo e, com ele, **job a dobrar** |
 | `create_lead` **com telefone** — o backend deduplica por telefone e devolve `status: "exists"` | `create_lead` sem telefone — sem deduplicação, repetir criaria duplicado |
 | `move_lead_category`, `log_outbound` — escrevem o mesmo estado | uploads e chamadas de LLM — não idempotentes |
-| | GETs de polling — o próximo tick já é a repetição |
+| `login`, `refresh_access_token` — só emitem token, não gravam nem rodam o refresh token | `verify_otp` — o código é de uso único (`used = 1`) e cada falha conta para o bloqueio por tentativas |
+| `check_subscription`, `get_smtp_status`, `_get_user_name` — leituras | `request_access`, `register_passwordless`, `register` — contam para o limite anti-spam de envio de OTP |
+| `disconnect_smtp_account` — apagar duas vezes dá o mesmo estado | `save_smtp_account` — testa a ligação SMTP a sério; GETs de polling, cujo próximo tick já é a repetição |
 
 Nos ecrãs, o resultado desconhecido é dito como tal: `_save_all_to_crm` separa
 **guardado / já existia / sem resposta a tempo / erro real** (com o motivo do
-primeiro erro) em vez de contar tudo como erro.
+primeiro erro) em vez de contar tudo como erro. Nas chamadas que não repetem, a
+mensagem de timeout diz o passo seguinte em vez de um "tente novamente" genérico
+— pedir um código novo, ou ver o email antes de pedir outro.
+
+### Sinal de vida enquanto o servidor acorda
+
+Nos ecrãs de entrada o arranque a frio não pode ser absorvido por repetição (ver
+tabela acima), só pela espera — até 45 s. `app/ui/server_wakeup_notice.py` dá a
+`LoginScreen` e `OtpScreen` o `AvisoArranqueMixin`: o `_set_loading(True)` de cada
+ecrã agenda, com `after`, uma mensagem em âmbar ao fim de **8 s** no label `_error`
+que eles já tinham — "O servidor está a acordar — isto pode demorar até um
+minuto…" — e `_set_loading(False)` cancela com `after_cancel`.
+
+O aviso nunca tapa uma mensagem que já esteja no ecrã, e só mexe na cor do label
+se chegou mesmo a aparecer (senão pintava de vermelho o "Novo código enviado!" do
+reenvio). Sem widget novo e sem thread nova.
 
 ---
 

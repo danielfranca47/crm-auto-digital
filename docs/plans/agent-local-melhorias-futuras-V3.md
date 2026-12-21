@@ -151,18 +151,6 @@ cliques seguidos repetem a operação. Aplicar o mesmo padrão
 `agent-local/app/ui/main_screen.py`. Não há relato de duplicação real nestes
 dois — ao contrário do M2, que foi observado — por isso fica MÉDIA.
 
-## M16 — Timeout de 15 s no login e no refresh de token
-
-**Prioridade: ALTA**
-
-`agent-local/app/auth.py` usa 15 s em todas as chamadas (login, OTP, registo,
-refresh). É o mesmo risco de arranque a frio já tratado nos fluxos de
-dados do `crm_client.py`, mas no ecrã de entrada — e um login que falha por espera curta é a pior
-primeira impressão possível. Aplicar as constantes de
-[`agent-local-app.md`](../architecture/agent-local-app.md), secção "Timeouts e
-repetições": `_T_WRITE` nas chamadas de autenticação, e repetir o refresh de
-token (é idempotente) em falha de rede.
-
 ## M17 — Ligação HTTP aberta de novo a cada chamada
 
 **Prioridade: BAIXA**
@@ -171,3 +159,14 @@ token (é idempotente) em falha de rede.
 chamada paga o aperto de mão TLS outra vez. Numa `requests.Session` partilhada a
 ligação é reutilizada — nota-se em lotes grandes (ex.: guardar 20 leads de
 seguida). Afinação de desempenho; não há queixa do utilizador.
+
+## M18 — Nome do utilizador falha em silêncio no login
+
+**Prioridade: BAIXA**
+
+`agent-local/app/auth.py::_get_user_name` já repete em falha de rede, mas se
+mesmo assim estourar o login continua e o utilizador entra sem nome no cabeçalho,
+sem aviso nenhum de que aquilo é uma leitura falhada e não uma conta sem nome.
+Dava para tentar outra vez em segundo plano depois de entrar, ou marcar o
+cabeçalho como por carregar. Detectado na implementação do M16; ninguém se
+queixou.
