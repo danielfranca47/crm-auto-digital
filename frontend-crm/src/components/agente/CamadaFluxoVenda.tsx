@@ -85,12 +85,25 @@ function emptyBlock(typeId: SalesFlowBlockTypeId): SalesFlowBlock {
   return { id: crypto.randomUUID(), typeId };
 }
 
+/**
+ * `1 dia`, e não `1 dias`. As três unidades do `WAIT_UNIT_LABELS` (minutos,
+ * horas, dias) fazem o plural com "s", por isso cortar o último caractere chega
+ * — sem tabela de excepções a manter.
+ *
+ * O `wait_value` vem do formulário como string: comparar com 1 depois de
+ * converter, senão `'1' === 1` é falso e o plural nunca se corrige.
+ */
+function waitLabel(value: string | undefined, unit: string | undefined): string {
+  const rotulo = WAIT_UNIT_LABELS[unit || 'hours'];
+  return Number(value) === 1 ? `${value} ${rotulo.slice(0, -1)}` : `${value} ${rotulo}`;
+}
+
 function blockSummary(block: SalesFlowBlock): string {
   const kws = (block.keywords || '').split(',').map(k => k.trim()).filter(Boolean);
   switch (block.typeId) {
     case 'kw_trigger':       return block.label || (kws.length ? `"${kws.slice(0, 3).join('", "')}"` : '—');
     case 'phase_trigger':    return 'Auto ao entrar';
-    case 'no_reply_trigger': return block.wait_value ? `Sem resposta: ${block.wait_value} ${WAIT_UNIT_LABELS[block.wait_unit || 'hours']}` : '—';
+    case 'no_reply_trigger': return block.wait_value ? `Sem resposta: ${waitLabel(block.wait_value, block.wait_unit)}` : '—';
     case 'intent_trigger':   return block.label || (block.intent || '').slice(0, 55) || '—';
     case 'block_trigger':    return block.label || 'Depende de bloco anterior';
     case 'orientacao':       return (block.content || '').slice(0, 60) || '—';
@@ -102,7 +115,7 @@ function blockSummary(block: SalesFlowBlock): string {
       ? `${block.label || 'Sem nome'} (${block.branches.length} caminhos)`
       : (block.condition ? 'Bloco desatualizado — reconfigure' : '—');
     case 'espera':           return block.wait_value
-      ? `${block.wait_value} ${WAIT_UNIT_LABELS[block.wait_unit || 'hours']}${block.allow_llm_during_wait === false ? ' · pausa total' : ''}`
+      ? `${waitLabel(block.wait_value, block.wait_unit)}${block.allow_llm_during_wait === false ? ' · pausa total' : ''}`
       : '—';
     default:                 return '';
   }
@@ -1353,7 +1366,7 @@ function PhaseSection({ phase, onAddBlock, onEditBlock, onRemoveBlock, onAddToGr
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 2 }}>
                       <span style={{ fontSize: 'var(--o-fs-xs)', fontWeight: 700, color: meta.color }}>
-                        {block.typeId.replace(/_/g, ' ')}
+                        {BLOCK_TYPE_LABELS[block.typeId]}
                       </span>
                       {block.typeId === 'orientacao' && block.strict && (
                         <span style={{ fontSize: 'var(--o-fs-xs)', padding: '1px 6px', borderRadius: 4, border: `1px solid ${meta.color}`, color: meta.color }}>
@@ -1389,7 +1402,7 @@ function PhaseSection({ phase, onAddBlock, onEditBlock, onRemoveBlock, onAddToGr
                     <BlockIcon typeId="condicao" size={16} />
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ fontSize: 'var(--o-fs-xs)', fontWeight: 700, color: meta.color }}>
-                        Lógica de Ramificação
+                        {BLOCK_TYPE_LABELS.condicao}
                       </div>
                       <div style={{ fontSize: 'var(--o-fs-base)', fontWeight: 600, color: 'var(--o-text)' }}>
                         {node.label || 'Sem nome'}
