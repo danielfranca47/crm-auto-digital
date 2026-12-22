@@ -39,10 +39,26 @@ compilação, não há aviso no browser, o TypeScript não vê `className` nenhu
    `frontend-crm/src/components/agente/CustomVariablesManager.tsx` — os botões
    **Salvar** (l.115), **✕** (l.122), **Editar** (l.147), **Remover** (l.154) e
    **Adicionar** (l.200) estão escritos `className="o-btn-sm"` ou
-   `className="o-btn-sm o-btn-ghost"`, **sem a base `o-btn`**. Como nenhuma das
-   duas existe, ficam sem classe aplicada e o browser desenha-os com o estilo
-   nativo — botões cinzentos do Windows dentro de um painel escuro do Orion.
-   Visível hoje na gaveta «Variáveis personalizadas» da camada Identidade.
+   `className="o-btn-sm o-btn-ghost"`, **sem a base `o-btn`**. Nenhuma das duas
+   existe, por isso ficam sem uma única regra aplicada.
+
+   **Correcção ao que escrevi no plano:** disse que ficavam «botões cinzentos do
+   Windows». Não é verdade, e o estado real é pior. O preflight do Tailwind põe
+   `border: 0` e `padding: 0` em `button`, por isso nem o aspecto nativo lhes
+   resta. A medição da Fase 1 mostrou o que eram mesmo:
+
+   | | antes | depois |
+   |---|---|---|
+   | `fontFamily` | `Literata, Georgia, serif` | `IBM Plex Sans, system-ui…` |
+   | `padding` | `0px` | `5px 10px` |
+   | `border` | `0px` | `1px` |
+   | `borderRadius` | `0px` | `3px` |
+   | `display` | `block` | `flex` |
+   | `fontWeight` | `400` | `500` |
+
+   Ou seja: cinco palavras na **serifa do corpo de texto**, sem borda, sem
+   espaçamento e cada uma na sua linha — só com o cursor de mão a denunciar que
+   eram clicáveis. Na gaveta «Variáveis personalizadas» da camada Identidade.
 
 2. **Doze botões que pedem tamanho pequeno e recebem normal:**
    `CamadaQualificacao.tsx` (10×) e `ConexaoNumero.tsx` (2×) escrevem
@@ -157,14 +173,32 @@ na Qualificação já escreveram: `fontSize: 'var(--o-fs-sm)', padding: '3px 10p
 
 ## Checks de Validação
 
-### Cenário A — Os cinco botões deixaram de ser do sistema operativo
-- [ ] Abrir Identidade → gaveta «Variáveis personalizadas»
-- [ ] Confirmar: Salvar, ✕, Editar, Remover e Adicionar têm borda e cor do Orion
-- [ ] Repetir no tema claro
+### Cenário A — Os cinco botões passaram a ser botões
+- [x] Gaveta «Variáveis personalizadas» (Identidade), **tema escuro**: 7
+      elementos mudaram, todos botões. Letra de `Literata` (serifa) para
+      `IBM Plex Sans`, `padding` de `0` para `5px 10px`, borda de `0` para `1px`,
+      raio de `0` para `3px`, `display` de `block` para `flex`.
+- [x] O mesmo no **tema claro**, com as cores do tema claro
+      (`rgb(28,28,46)` → `rgb(92,92,120)`).
+- [x] Os três `-ghost` (✕, Editar, Remover) ficam com borda transparente, e o
+      «Adicionar» com a borda `--o-b1` visível — a distinção que `-ghost` existe
+      para fazer.
+- **Validado em:** 22/12/2026 — `orion-regressao.mjs comparar`, 7 de 330
+      elementos alterados em cada tema; nenhum outro elemento do ecrã se mexeu
 
 ### Cenário B — O efeito colateral nos dois ecrãs vizinhos
-- [ ] Qualificação e Conexão: os botões `-sm` encolheram
-- [ ] Nada mais se mexeu nesses dois ecrãs
+- [x] **Conexão:** os dois botões `o-btn-ghost` perderam a borda visível
+      (`rgba(255,255,255,0.09)` → transparente no escuro, `rgba(28,28,46,0.08)` →
+      transparente no claro). É o que `-ghost` quer dizer. Mais nada se mexeu:
+      1 elemento em 142.
+- [x] **Qualificação: nada mudou** — 213 elementos, zero diferenças, nos dois
+      temas. **Não é o que eu previa**, e a razão importa: os 10 botões `-sm`
+      dessa camada vivem dentro de gavetas e modais que o alvo não abre, por
+      isso nem sequer estão desenhados quando se mede.
+      **Consequência honesta: o encolhimento desses 10 botões ainda não está
+      provado por ninguém.** Fica para confirmação à mão, ou para um alvo que
+      abra as gavetas da Qualificação — trabalho da fatia desse ecrã.
+- **Validado em:** 22/12/2026 — `orion-regressao.mjs comparar`
 
 ### Cenário C — A Fase 3 não mudou nada do que se vê
 - [ ] `orion-regressao.mjs` contra a referência da `main`: **zero** elementos
@@ -183,7 +217,13 @@ na Qualificação já escreveram: `fontSize: 'var(--o-fs-sm)', padding: '3px 10p
 
 | # | Commit | O que foi implementado |
 |---|---|---|
-| 1 | `(a registar)` | teste de regressão de estilo da Área do Agente |
+| 1 | `ccb06405` | teste de regressão de estilo da Área do Agente: guião, 3 alvos nos 2 temas, README |
+
+### Commits Fase 2
+
+| # | Commit | O que foi implementado |
+|---|---|---|
+| 1 | `(a registar)` | `.o-btn-sm` e `.o-btn-ghost` definidas; base `o-btn` nos 5 botões |
 
 ---
 

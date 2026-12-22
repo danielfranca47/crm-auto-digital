@@ -295,6 +295,23 @@ a.o-subnav-item:focus-visible { outline-offset: -2px; }
 .o-btn-danger             { color: var(--o-hot); border-color: var(--o-hot-b); }
 .o-btn-danger:hover       { background: var(--o-hot-dim); }
 
+/* Estas duas eram usadas em 17 sitios e nao estavam definidas em lado nenhum.
+   Uma classe CSS que nao existe e silenciosa: nao ha erro de compilacao, nao ha
+   aviso no browser, o TypeScript nao olha para o `className`. Em
+   `CustomVariablesManager.tsx` cinco botoes tinham `o-btn-sm` SEM a base
+   `o-btn`. Como o preflight do Tailwind poe `border: 0` e `padding: 0` em
+   `button`, nao ficavam sequer com o aspecto de botao do sistema: ficavam a
+   `Literata` (a serifa do corpo de texto), sem borda, sem padding, sem raio e
+   em `display: block` -- texto corrido com um cursor de mao por cima.
+
+   O `-sm` so aperta o espacamento: o tamanho de letra fica no --o-fs-sm, porque
+   a escala la em cima diz que --o-fs-xs e piso de selos e contagens e que "um
+   botao que diz o que faz sobe para --o-fs-sm". E o que os dois sitios da
+   Qualificacao que compensavam isto a mao ja escreviam. */
+.o-btn-sm                 { padding: 5px 10px; }
+.o-btn-ghost              { border-color: transparent; }
+.o-btn-ghost:hover        { border-color: var(--o-b1); }
+
 /* ══ CARDS ══════════════════════════════════════════════════════ */
 .o-card {
   background: var(--o-s1);

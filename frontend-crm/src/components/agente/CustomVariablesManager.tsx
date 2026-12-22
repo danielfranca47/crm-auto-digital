@@ -112,14 +112,14 @@ export function CustomVariablesManager({
                     autoFocus
                   />
                   <button
-                    className="o-btn-sm"
+                    className="o-btn o-btn-sm"
                     onClick={() => handleUpdate(key)}
                     style={{ flexShrink: 0 }}
                   >
                     Salvar
                   </button>
                   <button
-                    className="o-btn-sm o-btn-ghost"
+                    className="o-btn o-btn-sm o-btn-ghost"
                     onClick={() => setEditingKey(null)}
                     style={{ flexShrink: 0 }}
                   >
@@ -144,14 +144,14 @@ export function CustomVariablesManager({
                     {val || '(vazio)'}
                   </span>
                   <button
-                    className="o-btn-sm o-btn-ghost"
+                    className="o-btn o-btn-sm o-btn-ghost"
                     onClick={() => startEdit(key, val)}
                     style={{ flexShrink: 0, fontSize: 'var(--o-fs-sm)' }}
                   >
                     Editar
                   </button>
                   <button
-                    className="o-btn-sm o-btn-ghost"
+                    className="o-btn o-btn-sm o-btn-ghost"
                     onClick={() => handleDelete(key)}
                     style={{ flexShrink: 0, fontSize: 'var(--o-fs-sm)', color: 'var(--o-hot)' }}
                   >
@@ -197,7 +197,7 @@ export function CustomVariablesManager({
             />
           </div>
           <button
-            className="o-btn-sm"
+            className="o-btn o-btn-sm"
             onClick={handleAdd}
             disabled={!newKey.trim()}
             style={{ flexShrink: 0 }}
