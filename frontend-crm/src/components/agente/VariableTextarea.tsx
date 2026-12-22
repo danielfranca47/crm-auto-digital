@@ -41,7 +41,7 @@ function TokenPreview({
       style={{
         marginTop: 6,
         fontSize: 'var(--o-fs-base)',
-        color: 'var(--o-sub, #888)',
+        color: 'var(--o-sub)',
         display: 'flex',
         flexWrap: 'wrap',
         gap: '2px 0',
@@ -67,7 +67,7 @@ function TokenPreview({
             style={{
               display: 'inline-block',
               background: 'rgba(167,139,250,0.18)',
-              color: 'var(--o-purple, #a78bfa)',
+              color: 'var(--o-purple)',
               borderRadius: 3,
               padding: '0 5px',
               fontSize: 'var(--o-fs-sm)',
@@ -254,7 +254,7 @@ export function VariableTextarea({
         <div
           style={{
             fontSize: 'var(--o-fs-sm)',
-            color: 'var(--o-sub, #888)',
+            color: 'var(--o-sub)',
             marginTop: 3,
             opacity: 0.7,
           }}

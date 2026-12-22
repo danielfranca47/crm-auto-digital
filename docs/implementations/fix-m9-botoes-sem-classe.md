@@ -164,10 +164,21 @@ na Qualificação já escreveram: `fontSize: 'var(--o-fs-sm)', padding: '3px 10p
 
 | Arquivo | O que muda |
 |---|---|
-| `VariablePicker.tsx`, `CustomVariablesManager.tsx`, `VariableTextarea.tsx` | 16 fallbacks fora: `var(--o-sub, #888)` → `var(--o-sub)` |
-| `frontend-crm/src/styles/orion.css` | Família `.o-menu` / `.o-menu-group` / `.o-menu-item` |
-| `VariablePicker.tsx` | Passa a usar `.o-menu`; em linha fica só a posição calculada (`position`, `top`, `left`, `zIndex`) |
-| `CustomVariablesManager.tsx`, `VariablePicker.tsx` | `✕` → `X` (com `aria-label`), `+` → `Plus`, de `lucide-react` |
+| `VariablePicker.tsx` (12), `CustomVariablesManager.tsx` (8), `VariableTextarea.tsx` (3) | **23** fallbacks fora: `var(--o-sub, #888)` → `var(--o-sub)`. Eram 16 na contagem do plano, que contava objectos de estilo e não ocorrências |
+| `CustomVariablesManager.tsx` | `✕` → `<X size={14}>` de `lucide-react`, com `aria-label` |
+
+O `↑↓` da dica de navegação do `VariablePicker` **fica**: é texto corrido a
+explicar que teclas carregar, não um ícone a fazer de texto.
+
+**Adiado: a família `.o-menu` e a conversão do `VariablePicker`.** Não consegui
+abrir o `VariablePicker` por guião de forma fiável, por isso não teria como
+provar que a conversão não o parte — e numa fatia cujo princípio é «com prova»,
+fazê-la à mesma seria contradizê-la. Os fallbacks desse ficheiro saíram na
+mesma: isso é seguro por construção, porque todos os tokens existem e a troca
+não pode mudar nada. A conversão fica para quem consiga um alvo que o abra.
+Pista: nos meus diagnósticos o `·` de «Abertura · Inbound» chegou a ser
+corrompido pelo terminal, o que explica parte das falhas — vale a pena tentar
+casando só por `Inbound`.
 
 ---
 
@@ -201,15 +212,35 @@ na Qualificação já escreveram: `fontSize: 'var(--o-fs-sm)', padding: '3px 10p
 - **Validado em:** 22/12/2026 — `orion-regressao.mjs comparar`
 
 ### Cenário C — A Fase 3 não mudou nada do que se vê
-- [ ] `orion-regressao.mjs` contra a referência da `main`: **zero** elementos
-      com estilo diferente nos alvos, nos dois temas
-- [ ] Qualquer desvio é defeito meu, não melhoria
+- [x] Depois da Fase 3, a comparação com a `main` dá **exactamente o mesmo** que
+      dava depois da Fase 2: 7 / 1 / 7 / 1 elementos, e **0 novos, 0
+      desaparecidos**. Os 23 fallbacks mortos saíram sem mexer em nada — que é o
+      que tinha de acontecer, já que todos os tokens existem.
+- **Validado em:** 22/12/2026 — `orion-regressao.mjs comparar`
 
 ### Cenário D — Varreduras a zero
-- [ ] Nenhuma `o-btn-sm`/`o-btn-ghost` por definir
-- [ ] Nenhum `className="o-btn-sm"` sem a base `o-btn`
-- [ ] Nenhum `var(--o-…,` com fallback nos três ficheiros do trio
-- [ ] `npx tsc --noEmit` limpo
+- [x] Nenhuma `o-btn-sm`/`o-btn-ghost` por definir — passaram a existir
+- [x] Nenhum `className="o-btn-sm"` sem a base `o-btn`
+- [x] Nenhum `var(--o-…,` com fallback nos três ficheiros do trio
+- [x] Todos os `--o-*` usados pelo trio existem mesmo no `orion.css`
+- [x] `npx tsc --noEmit` limpo
+- **Validado em:** 22/12/2026
+
+### O que esta fatia **não** provou
+
+Dito aqui para não passar por verificado:
+
+1. **Os 10 botões `-sm` da Qualificação.** Vivem em gavetas e modais que o alvo
+   não abre, por isso não estavam desenhados quando se mediu. Os dois `-ghost`
+   da Conexão, esses, ficaram provados.
+2. **Dois dos cinco botões da gaveta das variáveis.** O «Salvar» e o «✕» só
+   aparecem depois de carregar em «Editar», e o alvo não carrega. Os três que se
+   medem (Editar, Remover, Adicionar) estão provados; os outros dois levam
+   exactamente as mesmas classes, por isso a correcção aplica-se-lhes, mas quem
+   o diz é a leitura do código, não a medição.
+3. **A troca do `✕` por ícone**, pela mesma razão. A medição até o confirma:
+   `0 novos, 0 desaparecidos` — se o botão estivesse no ecrã, o `<svg>` novo
+   teria aparecido como elemento novo.
 
 ---
 
@@ -223,7 +254,13 @@ na Qualificação já escreveram: `fontSize: 'var(--o-fs-sm)', padding: '3px 10p
 
 | # | Commit | O que foi implementado |
 |---|---|---|
-| 1 | `(a registar)` | `.o-btn-sm` e `.o-btn-ghost` definidas; base `o-btn` nos 5 botões |
+| 1 | `3a0fcf59` | `.o-btn-sm` e `.o-btn-ghost` definidas; base `o-btn` nos 5 botões |
+
+### Commits Fase 3
+
+| # | Commit | O que foi implementado |
+|---|---|---|
+| 1 | `(a registar)` | 23 fallbacks mortos fora do trio; `✕` → ícone `X` |
 
 ---
 

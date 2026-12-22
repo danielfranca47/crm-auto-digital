@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { X } from 'lucide-react';
 
 interface CustomVariablesManagerProps {
   variables: Record<string, string>;
@@ -78,9 +79,9 @@ export function CustomVariablesManager({
                 alignItems: 'center',
                 gap: 8,
                 padding: '6px 10px',
-                background: 'var(--o-b1, rgba(255,255,255,0.04))',
+                background: 'var(--o-b1)',
                 borderRadius: 6,
-                border: '1px solid var(--o-b2, rgba(255,255,255,0.06))',
+                border: '1px solid var(--o-b2)',
               }}
             >
               <code
@@ -89,7 +90,7 @@ export function CustomVariablesManager({
                   padding: '2px 7px',
                   background: 'rgba(167,139,250,0.12)',
                   borderRadius: 4,
-                  color: 'var(--o-purple, #a78bfa)',
+                  color: 'var(--o-purple)',
                   flexShrink: 0,
                   fontFamily: 'monospace',
                   whiteSpace: 'nowrap',
@@ -122,8 +123,9 @@ export function CustomVariablesManager({
                     className="o-btn o-btn-sm o-btn-ghost"
                     onClick={() => setEditingKey(null)}
                     style={{ flexShrink: 0 }}
+                    aria-label="Cancelar edição"
                   >
-                    ✕
+                    <X size={14} strokeWidth={1.75} aria-hidden="true" />
                   </button>
                 </>
               ) : (
@@ -132,7 +134,7 @@ export function CustomVariablesManager({
                     style={{
                       flex: 1,
                       fontSize: 'var(--o-fs-base)',
-                      color: val ? 'var(--o-text, #e2e8f0)' : 'var(--o-sub, #888)',
+                      color: val ? 'var(--o-text)' : 'var(--o-sub)',
                       fontStyle: val ? 'normal' : 'italic',
                       overflow: 'hidden',
                       textOverflow: 'ellipsis',
@@ -165,7 +167,7 @@ export function CustomVariablesManager({
       )}
 
       {entries.length === 0 && (
-        <p style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-sub, #888)', marginBottom: 12 }}>
+        <p style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-sub)', marginBottom: 12 }}>
           Nenhuma variável personalizada ainda. Adicione abaixo.
         </p>
       )}
@@ -210,7 +212,7 @@ export function CustomVariablesManager({
             {error}
           </p>
         )}
-        <p style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-sub, #888)', margin: 0 }}>
+        <p style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-sub)', margin: 0 }}>
           Use a chave nos seus textos como{' '}
           <code
             style={{
@@ -219,7 +221,7 @@ export function CustomVariablesManager({
               background: 'rgba(167,139,250,0.1)',
               padding: '0 4px',
               borderRadius: 3,
-              color: 'var(--o-purple, #a78bfa)',
+              color: 'var(--o-purple)',
             }}
           >
             {newKey ? `{{${normalizeKey(newKey)}}}` : '{{sua.chave}}'}

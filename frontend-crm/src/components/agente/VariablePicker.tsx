@@ -17,7 +17,7 @@ function GroupHeader({ label }: { label: string }) {
         padding: '4px 12px 2px',
         fontSize: 'var(--o-fs-xs)',
         fontWeight: 600,
-        color: 'var(--o-sub, #888)',
+        color: 'var(--o-sub)',
       }}
     >
       {label}
@@ -46,7 +46,7 @@ function PickerItem({
       style={{
         padding: '5px 12px',
         cursor: 'pointer',
-        background: isSelected ? 'var(--o-b1, rgba(255,255,255,0.06))' : 'transparent',
+        background: isSelected ? 'var(--o-b1)' : 'transparent',
         display: 'flex',
         flexDirection: 'column',
         gap: 1,
@@ -57,7 +57,7 @@ function PickerItem({
           style={{
             fontSize: 'var(--o-fs-sm)',
             fontWeight: 500,
-            color: 'var(--o-purple, #a78bfa)',
+            color: 'var(--o-purple)',
             background: 'rgba(167,139,250,0.12)',
             borderRadius: 3,
             padding: '1px 5px',
@@ -67,12 +67,12 @@ function PickerItem({
         >
           {`{{${variable.key}}}`}
         </span>
-        <span style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-text, #e2e8f0)' }}>
+        <span style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-text)' }}>
           {variable.label}
         </span>
       </div>
       {variable.example && (
-        <span style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-sub, #888)', paddingLeft: 2 }}>
+        <span style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-sub)', paddingLeft: 2 }}>
           ex: {variable.example}
         </span>
       )}
@@ -146,8 +146,8 @@ export function VariablePicker({
         top: position.top,
         left: position.left,
         zIndex: 9999,
-        background: 'var(--o-bg, #0f1117)',
-        border: '1px solid var(--o-b1, rgba(255,255,255,0.08))',
+        background: 'var(--o-bg)',
+        border: '1px solid var(--o-b1)',
         borderRadius: 8,
         boxShadow: '0 8px 32px rgba(0,0,0,0.4)',
         minWidth: 260,
@@ -162,8 +162,8 @@ export function VariablePicker({
         style={{
           padding: '5px 12px 3px',
           fontSize: 'var(--o-fs-xs)',
-          color: 'var(--o-sub, #888)',
-          borderBottom: '1px solid var(--o-b1, rgba(255,255,255,0.06))',
+          color: 'var(--o-sub)',
+          borderBottom: '1px solid var(--o-b1)',
           marginBottom: 2,
         }}
       >
@@ -211,7 +211,7 @@ export function VariablePicker({
       {/* Nenhum resultado */}
       {filtered.length === 0 && (
         <div
-          style={{ padding: '10px 12px', fontSize: 'var(--o-fs-base)', color: 'var(--o-sub, #888)' }}
+          style={{ padding: '10px 12px', fontSize: 'var(--o-fs-base)', color: 'var(--o-sub)' }}
         >
           Nenhuma variável encontrada
         </div>
@@ -223,7 +223,7 @@ export function VariablePicker({
           <div
             style={{
               height: 1,
-              background: 'var(--o-b1, rgba(255,255,255,0.06))',
+              background: 'var(--o-b1)',
               margin: '4px 0',
             }}
           />
@@ -237,7 +237,7 @@ export function VariablePicker({
               textAlign: 'left',
               padding: '7px 12px',
               fontSize: 'var(--o-fs-base)',
-              color: 'var(--o-purple, #a78bfa)',
+              color: 'var(--o-purple)',
               background: 'none',
               border: 'none',
               cursor: 'pointer',
