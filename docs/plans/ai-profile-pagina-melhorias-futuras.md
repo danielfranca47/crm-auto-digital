@@ -146,27 +146,3 @@ aparência não regride.
 
 > Este item surgiu como "Ajuste possível" na graduação de
 > `fix-tokens-orion-inexistentes.md`.
-
-## M10 — A lista de blocos da Camada 7 mostra o nome técnico do tipo
-
-**Prioridade: BAIXA**
-
-Em `frontend-crm/src/components/agente/CamadaFluxoVenda.tsx`, o `BlockRow`
-desenha o tipo do bloco com `block.typeId.replace(/_/g, ' ')` — o valor cru da
-base de dados com os sublinhados trocados por espaços. Quem abre uma fase lê
-**"kw trigger"**, **"avancar fase"**, **"midia"**, **"no reply trigger"**.
-
-O rótulo legível já existe e já está a ser usado a dois centímetros de distância:
-`BLOCK_TYPE_LABELS` (`blockMeta.tsx`) diz "Palavra-chave", "Avançar Fase",
-"Enviar Mídia", "Sem resposta", e é o que aparece nos cards de escolha de tipo e
-no cabeçalho do gatilho. Só a linha do bloco é que não o usa.
-
-A troca é de uma linha. O que a torna maior do que parece é a decisão de estilo:
-o rótulo da linha está em maiúsculas de 12px com `letter-spacing`, pensado para o
-texto curto em minúsculas; "Lógica de Ramificação" é bem mais longo do que
-"condicao" e pode partir a linha nas larguras estreitas. Ver como o
-`BranchGroupRow`, logo abaixo, já resolve o mesmo problema — escreve
-"Lógica de Ramificação" por extenso e sem maiúsculas forçadas.
-
-> Este item surgiu como "Ajuste possível" na graduação de
-> `fix-m7-icones-blocos-camada-7.md`.
