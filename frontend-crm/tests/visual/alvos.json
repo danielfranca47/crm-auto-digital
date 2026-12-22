@@ -6,6 +6,9 @@
     "Passos possíveis: ir (URL), clicar (texto), escrever (seletor+texto), esperar (ms).",
     "`confirmar` e obrigatorio: o alvo so e gravado se o ecra provar que chegou onde queria.",
     "`ate` num passo `clicar`: o que tem de aparecer para o clique contar; e repetido ate 3 vezes.",
+    "Cuidado com `confirmar.texto`: o innerText devolve o texto JA TRANSFORMADO pela CSS.",
+    "Num sitio com text-transform: uppercase o codigo diz 'Debug UI' e o innerText diz 'DEBUG UI'.",
+    "Escolher texto que nao seja transformado - senao a assercao parte-se quando se mexer no estilo, que e exactamente o que estes alvos existem para medir.",
     "Em falta: o VariablePicker (o menu do `/`). Abri-lo por guiao e pouco fiavel - a gaveta do `Abertura - Inbound` nem sempre abre ao clique - e ficou de fora em vez de entrar um alvo que falha de vez em quando. Quem lhe mexer confirma-o a mao."
   ],
   "viewport": {
@@ -68,6 +71,40 @@
       ],
       "confirmar": {
         "texto": "Conexão"
+      }
+    },
+    {
+      "nome": "tipos-agentes",
+      "porque": "M4: 34 tamanhos abaixo do piso de 12px, 25 usos de uma fonte não carregada e 66 cores à mão. Página estática, sem API.",
+      "passos": [
+        {
+          "tipo": "ir",
+          "url": "/agentes-info"
+        },
+        {
+          "tipo": "esperar",
+          "ms": 1200
+        }
+      ],
+      "confirmar": {
+        "seletor": "#s-pipelines"
+      }
+    },
+    {
+      "nome": "debug-ai-profile",
+      "porque": "M4: o outro ecrã do mesmo problema — 45 tamanhos abaixo do piso e as cores do Tailwind. Sem API, estado local.",
+      "passos": [
+        {
+          "tipo": "ir",
+          "url": "/debug-ai-profile"
+        },
+        {
+          "tipo": "esperar",
+          "ms": 1200
+        }
+      ],
+      "confirmar": {
+        "texto": "Nova experiência de qualificação"
       }
     }
   ]

@@ -99,6 +99,11 @@ referência e o modo `comparar` acusa-o como por resolver.
 
 ## Em falta
 
+A **Debug** (`/debug-ai-profile`) mede 91 elementos contra os 730 da Tipos de
+Agentes: boa parte do ecrã dela só aparece depois de clicar (gavetas, campos
+personalizados, painel do JSON). O alvo cobre o que está à vista à chegada, e
+não mais do que isso.
+
 O **`VariablePicker`** (o menu que abre com `/`) não tem alvo. Abri-lo por
 guião não é fiável — a gaveta da `Abertura · Inbound` nem sempre abre ao
 clique — e um alvo que falha de vez em quando é pior do que não existir, porque
@@ -123,12 +128,35 @@ ensina a ignorar o relatório. Quem lhe mexer confirma-o à mão.
   abortaram corridas inteiras.
 - **Uma página só, reutilizada.** Abrir e fechar uma por alvo fazia o headless
   acumular separadores até pendurar.
-- **O Vite que o guião levanta nem sempre morre com ele.** Mata-se por
-  `taskkill /T /F`, mas já escapou um — e um Vite esquecido por corrida come a
-  máquina em silêncio. Depois de uma corrida, confirmar:
+- **`innerText` devolve o texto já transformado pela CSS.** Num sítio com
+  `text-transform: uppercase`, o código diz `Debug UI` e o `innerText` diz
+  `DEBUG UI` — um `confirmar.texto` escrito a partir do código falha sem razão
+  aparente. Pior: se o texto *for* transformado, a asserção parte-se no dia em
+  que alguém tirar as maiúsculas, que é precisamente o que estes alvos existem
+  para medir. Escolher texto que a CSS não toque.
+- **As animações são terminadas à mão antes de medir**
+  (`document.getAnimations().forEach(a => a.finish())`). O
+  `prefers-reduced-motion` encurta a duração para 0,01ms mas não garante que já
+  tenham corrido: a `.o-panel.o-fade-in` foi apanhada com `opacity: 0` numa
+  corrida e `1` na seguinte, **sem nada ter mudado no código**.
+- **A condição de "ecrã pronto" não pode exigir `.o-subnav`.** A subnavegação só
+  existe em `/ai-profile/*`; a Tipos de Agentes e a Debug não a têm. Exigi-la
+  dava 45 segundos de espera e um aviso falso de "não desenhou" em ecrãs que
+  tinham desenhado bem. Quem prova que chegámos ao sítio certo é o `confirmar`
+  de cada alvo.
+- **O Vite tem de ser morto de forma síncrona.** A paragem corre dentro do
+  `process.on("exit")`, onde o Node sai de imediato — um `taskkill` lançado com
+  `spawn` (assíncrono) **nunca chega a executar**. O handler parecia correr e não
+  matava nada: sete servidores esquecidos de uma vez, a comer a máquina em
+  silêncio. Agora é `spawnSync`, e não se desiste quando o invólucro do `npx` já
+  saiu — esse era justamente o caso em que o servidor ficava sozinho. Há ainda
+  uma rede de segurança que mata quem estiver agarrado à porta da corrida (só
+  nossa, por ser escolhida livre e fixada com `--strictPort`).
+
+  Para confirmar depois de uma corrida — tem de dar `0`:
 
   ```bash
-  powershell -NoProfile -Command "Get-CimInstance Win32_Process -Filter \"Name='node.exe'\" | Where-Object { $_.CommandLine -like '*worktrees*' } | ForEach-Object { $_.ProcessId }"
+  powershell -NoProfile -Command "(Get-CimInstance Win32_Process -Filter \"Name='node.exe'\" | Where-Object { $_.CommandLine -like '*worktrees*' } | Measure-Object).Count"
   ```
 
   Matar só esses — o `vite` da pasta principal é o servidor de quem está a

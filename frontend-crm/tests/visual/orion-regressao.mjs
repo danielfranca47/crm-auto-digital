@@ -29,7 +29,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import net from "node:net";
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const AQUI = path.dirname(fileURLToPath(import.meta.url));
@@ -179,16 +179,42 @@ await new Promise((r) => setTimeout(r, 1500));
  * `vite.kill()` sozinho mata o invólucro do npx e deixa o servidor a correr:
  * cada execução deixava para trás um Vite agarrado a uma porta e ao
  * node_modules. No Windows só o `taskkill /T` desce a árvore toda.
+ *
+ * Duas correcções que custaram sete servidores esquecidos a comer a máquina:
+ *
+ * 1. **`spawnSync`, não `spawn`.** Isto corre dentro de `process.on("exit")`,
+ *    onde o Node sai de imediato: um `taskkill` lançado de forma assíncrona
+ *    nunca chega a executar. O handler parecia correr e não matava nada.
+ * 2. **Não desistir quando o invólucro já saiu.** O `npx.cmd` pode sair depois
+ *    de lançar o Vite, e o `if (vite.exitCode !== null) return` saltava a
+ *    limpeza exactamente no caso em que o servidor tinha ficado sozinho. Por
+ *    isso, além da árvore do PID, mata-se também quem estiver agarrado à porta
+ *    — que é só nossa, por ser escolhida livre e fixada com `--strictPort`.
  */
 function pararVite() {
-  if (vite.exitCode !== null || vite.killed) return;
   if (process.platform === "win32") {
     try {
-      spawn("taskkill", ["/pid", String(vite.pid), "/T", "/F"], {
+      spawnSync("taskkill", ["/pid", String(vite.pid), "/T", "/F"], {
         stdio: "ignore",
       });
     } catch {
       /* já saiu */
+    }
+    // Rede de segurança: quem ficou a ouvir na nossa porta.
+    try {
+      const net = spawnSync("netstat", ["-ano"], { encoding: "utf8" });
+      const pids = new Set();
+      for (const linha of (net.stdout || "").split("\n")) {
+        const m = linha.match(
+          new RegExp(`:${PORTA}\\s+\\S+\\s+LISTENING\\s+(\\d+)`, "i"),
+        );
+        if (m) pids.add(m[1]);
+      }
+      for (const pid of pids) {
+        spawnSync("taskkill", ["/pid", pid, "/T", "/F"], { stdio: "ignore" });
+      }
+    } catch {
+      /* netstat indisponível; a árvore do PID já tentou */
     }
   } else {
     try {
@@ -197,7 +223,11 @@ function pararVite() {
       /* já saiu */
     }
   }
-  vite.kill();
+  try {
+    vite.kill();
+  } catch {
+    /* já saiu */
+  }
 }
 // Também em caso de erro ou Ctrl-C, senão a fuga acontece justamente quando a
 // corrida falha a meio — que é quando mais se repete a corrida.
@@ -301,6 +331,23 @@ const PROPRIEDADES = [
 
 /** Lê o estilo calculado de tudo o que está dentro da casca do Orion. */
 async function fotografarEstilos(pagina) {
+  // Acabar com as animacoes a mao, antes de medir. O `prefers-reduced-motion`
+  // poe a duracao a 0.01ms, mas isso nao garante que ja tenham corrido quando
+  // medimos: a `.o-panel.o-fade-in` foi apanhada com `opacity: 0` numa corrida
+  // e `1` na seguinte, sem nada ter mudado no codigo -- uma diferenca inventada
+  // num alvo que serve justamente para provar que nada mudou.
+  await pagina
+    .evaluate(() => {
+      for (const a of document.getAnimations()) {
+        try {
+          a.finish();
+        } catch {
+          /* uma animacao infinita nao termina; nao ha nenhuma nestes ecras */
+        }
+      }
+    })
+    .catch(() => {});
+
   return pagina.evaluate((props) => {
     const raiz = document.querySelector(".orion-shell") || document.body;
     const saida = [];
@@ -499,11 +546,15 @@ for (const tema of ["dark", "light"]) {
           if (!(await irPara(ORIGEM + passo.url)))
             problemas.push(`não consegui abrir ${passo.url}`);
           // Esperar pelo ecrã desenhado, não por um relógio.
+          // Nada de `.o-subnav` aqui: a subnavegação só existe em
+          // `/ai-profile/*`. A Tipos de Agentes e a Debug não a têm, e exigi-la
+          // dava 45s de espera e um aviso falso de "não desenhou" em ecrãs que
+          // tinham desenhado perfeitamente. Quem prova que chegámos ao sítio
+          // certo é o `confirmar` de cada alvo, não esta condição.
           const desenhou = await pagina
             .waitForFunction(
               () =>
                 document.querySelector(".orion-shell") &&
-                document.querySelector(".o-subnav") &&
                 document.body.innerText.trim().length > 200,
               { timeout: 45000, polling: 250 },
             )
@@ -609,8 +660,12 @@ for (const tema of ["dark", "light"]) {
     }
 
     if (!chegou) {
+      // O `url` e o `texto` são o que diz onde fomos parar. Sem eles, um alvo
+      // que caia noutra página (a aplicação redirecciona sozinha) é
+      // indistinguível de um selector mal escrito.
       const visto = await pagina
         .evaluate(() => ({
+          url: location.pathname,
           painel:
             document.querySelector(".o-panel-title")?.innerText ||
             "(sem título)",
@@ -619,12 +674,20 @@ for (const tema of ["dark", "light"]) {
               .querySelector(".o-drawer")
               ?.innerText.replace(/\n+/g, " | ")
               .slice(0, 160) || "(sem gaveta)",
+          texto: document.body.innerText
+            .replace(/\s+/g, " ")
+            .trim()
+            .slice(0, 300),
         }))
         .catch(() => null);
       console.log(
         `  FALHOU   ${etiqueta} — não chegou ao estado esperado: ${JSON.stringify(alvo.confirmar)}`,
       );
       console.log(`      no ecrã: ${JSON.stringify(visto)}`);
+      // Os `problemas` trazem o `pageerror` da página. Estavam a ser guardados
+      // no relatório e nunca impressos: um alvo falhava por a página ter
+      // rebentado e a consola só dizia "não chegou ao estado esperado".
+      for (const p of problemas) console.log(`      ${p}`);
       relatorio.push({ etiqueta, estado: "falhou", problemas });
       continue;
     }
