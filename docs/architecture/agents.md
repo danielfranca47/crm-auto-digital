@@ -549,6 +549,10 @@ traço.
   omissão a cor da categoria do bloco (`BLOCK_META[...].color`), a mesma da
   moldura, do selo e da linha vertical do grupo.
 
+As etiquetas de `SALES_FLOW_BLOCK_CATEGORIES` (`types/agente.ts`, usadas só pela
+Camada 7) não levam emoji: a aba já vem tingida pela cor da categoria, e um emoji
+ao lado dos ícones destes mapas destoava.
+
 Em ambos o ícone é `aria-hidden` — o rótulo ao lado já diz o nome, e um leitor de
 ecrã a anunciar os dois leria tudo a dobrar. Um botão que seja só ícone leva
 `aria-label`, senão fica sem nome acessível. Tamanhos: 15–16px, e 18px só no card
