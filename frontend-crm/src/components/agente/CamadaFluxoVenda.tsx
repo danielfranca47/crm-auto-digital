@@ -18,7 +18,7 @@ import {
   mediaTypeLabel,
 } from '@/types/agente';
 import { buildVariableList } from '@/types/variables';
-import { AlertTriangle, Check, Paperclip, X, Zap } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, ArrowRight, Check, ChevronDown, ChevronUp, Paperclip, X, Zap } from 'lucide-react';
 import { ToggleRow, OptCard, TagField } from './ui';
 import { BLOCK_META, BLOCK_TYPE_LABELS, BlockIcon, MediaIcon } from './blockMeta';
 import { VariableTextarea } from './VariableTextarea';
@@ -981,8 +981,8 @@ function RuleBuilderModal({ phaseId, knowledgeItems, onSave, onClose, customVars
           <BlockForm block={triggerBlock} setBlock={b => setTriggerBlock(b)} knowledgeItems={knowledgeItems} customVars={customVars} phaseBlocks={phaseBlocks} />
         </div>
         <div style={{ padding: '12px 20px 20px', display: 'flex', gap: 8, justifyContent: 'space-between', borderTop: '1px solid var(--o-b1)' }}>
-          <button className="o-btn" onClick={() => setStep('pick-trigger')}>← Voltar</button>
-          <button className="o-btn o-btn-primary" onClick={confirmTriggerConfig}>Próximo →</button>
+          <button className="o-btn" onClick={() => setStep('pick-trigger')}><ArrowLeft size={14} strokeWidth={1.75} aria-hidden="true" /> Voltar</button>
+          <button className="o-btn o-btn-primary" onClick={confirmTriggerConfig}>Próximo <ArrowRight size={14} strokeWidth={1.75} aria-hidden="true" /></button>
         </div>
       </>
     );
@@ -1042,7 +1042,7 @@ function RuleBuilderModal({ phaseId, knowledgeItems, onSave, onClose, customVars
           </div>
         </div>
         <div style={{ padding: '12px 20px 20px', display: 'flex', gap: 8, justifyContent: 'space-between', borderTop: '1px solid var(--o-b1)' }}>
-          <button className="o-btn" onClick={() => setStep(triggerBlock !== null ? 'config-trigger' : 'pick-trigger')}>← Voltar</button>
+          <button className="o-btn" onClick={() => setStep(triggerBlock !== null ? 'config-trigger' : 'pick-trigger')}><ArrowLeft size={14} strokeWidth={1.75} aria-hidden="true" /> Voltar</button>
           <button className="o-btn o-btn-primary" onClick={handleSave} disabled={!canSave} style={{ opacity: canSave ? 1 : 0.45 }}>
             Salvar regra
           </button>
@@ -1302,7 +1302,9 @@ function PhaseSection({ phase, onAddBlock, onEditBlock, onRemoveBlock, onAddToGr
             <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-sub)', marginTop: 2, fontWeight: 300 }}>{PHASE_DESC[id]}</div>
           )}
         </div>
-        <span style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-sub)', fontWeight: 300 }}>{expanded ? '▲' : '▼'}</span>
+        {expanded
+          ? <ChevronUp size={16} strokeWidth={1.75} aria-hidden="true" style={{ flexShrink: 0, color: 'var(--o-sub)' }} />
+          : <ChevronDown size={16} strokeWidth={1.75} aria-hidden="true" style={{ flexShrink: 0, color: 'var(--o-sub)' }} />}
       </div>
 
       {/* Body */}

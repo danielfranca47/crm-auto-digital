@@ -1,6 +1,6 @@
 # fix: ícones dos blocos da Camada 7 (M7)
 
-**Status:** Em andamento
+**Status:** Checks fechados — pronto para graduar
 **Autonomia:** manual
 **Branch:** `fix/m7-icones-blocos-camada-7`
 **Origem:** `docs/plans/ai-profile-pagina-melhorias-futuras.md` → M7 (prioridade BAIXA)
@@ -44,7 +44,9 @@ obrigava a um segundo ciclo de validação visual do mesmo painel.
 
 ## Fase 1 — Mapa de ícones e substituição (única)
 
-**Commit:** `6c2fbd9f`
+**Commits:** `532e9968` (substituição) + `_a registar_` (correções vindas do
+teste de ecrã — a validação da fase encontrou mais glifos e um ícone mal
+escolhido; ver "O que o teste de ecrã encontrou a mais")
 
 ### Ficheiro novo: `frontend-crm/src/components/agente/blockMeta.tsx`
 
@@ -89,6 +91,43 @@ Glifos de interface: `✕ → X`, `✓ → Check`, `📎 → Paperclip`, `⚡ �
 Os botões que eram só um `✕` ganharam `aria-label`: o ícone é `aria-hidden` e sem
 ele o botão ficava sem nome acessível.
 
+### O que o teste de ecrã encontrou a mais
+
+Três coisas que a varredura inicial não tinha apanhado, corrigidas na mesma fase:
+
+1. **`▼`/`▲` a abrir e fechar cada fase** (`CamadaFluxoVenda.tsx`). A primeira
+   varredura não cobria as Formas Geométricas (U+25A0–U+25FF). → `ChevronDown` /
+   `ChevronUp`. Foi o teste a tentar clicar na fase que deu com ele.
+2. **`← Voltar` e `Próximo →`** nos rodapés do construtor de regras — o caso que
+   `agents.md` nomeia à letra ("o 'Voltar' do `PanelFooter` (…) leva `ArrowLeft`").
+   → `ArrowLeft` / `ArrowRight`.
+3. **`⚡ Gatilho`, `🎯 Ação`, `🔀 Lógica`** — as etiquetas das abas do modal de
+   blocos, em `types/agente.ts` e não neste ficheiro, por isso fora da varredura.
+   Só a Camada 7 usa `SALES_FLOW_BLOCK_CATEGORIES`. O emoji saiu e o rótulo ficou
+   texto: a aba já vem tingida pela cor da categoria.
+
+**Uma troca de ícone depois de ver o ecrã:** o `kw_trigger` tinha ficado com
+`WholeWord`, que o `lucide` desenha como as letras "ab" sublinhadas. Ao lado de
+ícones a sério lia-se como texto miúdo — um ícone feito de letras derrota o
+objetivo. Passou a `MessageSquareQuote` (balão com aspas): fica na família da
+conversa, distingue-se do `mensagem` (balão liso) e do `no_reply_trigger` (balão
+tracejado), e diz o que o gatilho é — uma palavra dita pelo lead.
+
+**Observação, sem ação:** no tema claro, o traço dos ícones de `orientacao`
+(`#6ee7b7`) e `espera` (`#94a3b8`) fica suave sobre branco. Não é falha de
+acessibilidade — o ícone é `aria-hidden` e o rótulo ao lado, na mesma cor mas a
+peso 700, carrega a informação. Fica registado caso incomode na utilização real.
+
+### Como foi testado
+
+`puppeteer-core` com a API simulada (`:8000`/`:8001` intercetados), Vite próprio
+da worktree na porta 5180, perfil de Chrome temporário. Semeados 17 blocos — um
+de cada um dos 12 tipos, mais um grupo sem gatilho, uma Lógica de Ramificação com
+dois caminhos, um bloco com dependência partida e 3 regras legadas — para que
+cada ícone e cada aviso aparecesse ao menos uma vez. Medido o
+`getComputedStyle().width` de cada `svg.lucide` e varrido o texto renderizado à
+procura de emoji, em vez de confiar na leitura do código.
+
 ### Relatório em linguagem simples
 
 A página **Fluxo de Venda** (Camada 7) usava emoji como ícones: o balão de fala
@@ -119,9 +158,11 @@ mesmas regras, os mesmos cliques. Só o desenho dos ícones.
 
 - [x] `npx tsc --noEmit` passa no `frontend-crm` — 22/12/2026, sem erros
 - [x] Zero emoji em `CamadaFluxoVenda.tsx` e `blockMeta.tsx` — 22/12/2026
-- [ ] Os 3 pickers de tipo de bloco mostram os 12 tipos com ícone de traço
-- [ ] Uma fase com gatilho + ações + Lógica de Ramificação: alinhamento vertical
-      do ícone contra o rótulo em cada densidade
-- [ ] Bloco de Mídia: ficheiro carregado e lista da base de conhecimento
-      (`MediaPreviewChip` e o `Check`)
-- [ ] Tema claro **e** escuro — o `meta.color` agora tinge traço, não só molduras
+- [x] Os 3 pickers de tipo de bloco mostram os 12 tipos com ícone de traço — 22/12/2026: 62 `svg.lucide` no ecrã, 0 emoji
+- [x] Uma fase com gatilho + ações + Lógica de Ramificação: alinhamento vertical
+      do ícone contra o rótulo em cada densidade — 22/12/2026: 56 ícones, centrados
+      contra as duas linhas (rótulo + resumo) nas três densidades
+- [x] Bloco de Mídia: ficheiro carregado e lista da base de conhecimento
+      (`MediaPreviewChip` e o `Check`) — 22/12/2026: `FileText`/`Film`/`AudioLines`
+      nas caixas de 40px; ao escolher um ficheiro o `Check` aparece (16px: 23→24)
+- [x] Tema claro **e** escuro — 22/12/2026: as duas voltas completas, 0 erros de consola, 0 emoji (ver observação acima sobre o tema claro)

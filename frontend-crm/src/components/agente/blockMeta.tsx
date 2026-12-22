@@ -15,8 +15,8 @@
  * única peça do card que não a conseguia vestir; agora veste.
  *
  * Cada ícone sai do vocabulário do próprio produto, não de uma biblioteca de
- * símbolos genéricos: uma palavra emoldurada porque o `kw_trigger` procura mesmo
- * uma palavra, um caminho que se divide porque a `condicao` divide o fluxo em
+ * símbolos genéricos: um balão com aspas porque o `kw_trigger` procura uma
+ * palavra dita pelo lead, um caminho que se divide porque a `condicao` divide o fluxo em
  * caminhos nomeados, um clipe porque o bloco de mídia envia um ficheiro de
  * qualquer tipo — não só áudio, como a nota musical de antes dava a entender.
  */
@@ -32,10 +32,10 @@ import {
   Link2,
   MessageSquare,
   MessageSquareDashed,
+  MessageSquareQuote,
   Paperclip,
   Split,
   Webhook,
-  WholeWord,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { SalesFlowBlockTypeId } from '@/types/agente';
@@ -50,7 +50,7 @@ interface BlockMeta {
 }
 
 export const BLOCK_META: Record<SalesFlowBlockTypeId, BlockMeta> = {
-  kw_trigger:       { Icon: WholeWord,           color: '#fbbf24', desc: 'Dispara ao detectar palavra-chave do lead' },
+  kw_trigger:       { Icon: MessageSquareQuote,  color: '#fbbf24', desc: 'Dispara ao detectar palavra-chave do lead' },
   phase_trigger:    { Icon: CirclePlay,          color: '#fbbf24', desc: 'Dispara automaticamente ao entrar na fase' },
   no_reply_trigger: { Icon: MessageSquareDashed, color: '#fbbf24', desc: 'Dispara se o lead não responder em X tempo' },
   intent_trigger:   { Icon: Brain,               color: '#fbbf24', desc: 'Dispara quando a IA detecta uma intenção' },
