@@ -1,0 +1,125 @@
+# Teste de regressão de estilo — Área do Agente (Orion)
+
+Prova que uma alteração de estilo na Área do Agente (`/ai-profile/*`, dentro de
+`.orion-shell`) mudou **só** o que era suposto mudar.
+
+Nasceu do **M9** (`docs/plans/ai-profile-pagina-melhorias-futuras.md`), que passa
+os ecrãs do Agente dos estilos em linha para as classes `.o-*` do
+`src/styles/orion.css`, ecrã a ecrã. Cada fatia desse trabalho é ou invisível — e
+então há que prová-lo — ou intencionalmente visível, e então há que mostrar onde.
+Comparar dois ecrãs a olho não é prova nenhuma.
+
+## O que mede, e porque não são imagens
+
+Lê o **estilo calculado** (`getComputedStyle`) de cada elemento dentro da
+`.orion-shell`: a cor, a borda, o espaçamento com que o browser realmente o
+desenhou, depois de somar as classes e os estilos em linha. São ~40
+propriedades por elemento, 130 a 330 elementos por ecrã.
+
+A primeira versão comparava capturas píxel a píxel e foi deitada fora. Nesta
+máquina não se aguentava — o `Page.captureScreenshot` ficava pendurado minutos,
+separadores em segundo plano saíam em branco, e o antialiasing do texto mudava
+sozinho entre execuções. E era menos útil: uma imagem diz «mudaram 4000
+píxeis»; isto diz **qual elemento** e **qual propriedade**:
+
+```
+MUDOU    identidade-variaveis-dark  5 com estilo diferente, 0 novos, 0 desaparecidos
+    .o-btn.o-btn-sm "Adicionar"
+       borderTopWidth: 0px  →  1px
+       paddingTop: 1px  →  5px
+```
+
+Duas corridas seguidas sem mexer em nada dão **6 em 6 iguais** — é isso que
+torna um «MUDOU» digno de confiança.
+
+## Porque não há `npm install`
+
+Este guião **não** acrescenta nada ao `package.json`. O `puppeteer-core` traz um
+Chromium inteiro e só serve para este teste; e nesta máquina um segundo
+`npm ci`/`npm install` no `frontend-crm` já partiu o `node_modules` uma vez.
+Por isso as duas dependências entram por variável de ambiente:
+
+```bash
+# instalação única, fora do repositório
+mkdir -p ~/pptr && cd ~/pptr && npm init -y && npm i puppeteer-core
+
+export PPTR_CORE="$HOME/pptr/node_modules/puppeteer-core/lib/puppeteer/puppeteer-core.js"
+export CHROME_BIN="C:/Program Files/Google/Chrome/Application/chrome.exe"   # o default no Windows
+```
+
+## Como correr
+
+```bash
+cd frontend-crm
+
+# 1. a base, a partir do estado a preservar (normalmente a main)
+git switch main
+node tests/visual/orion-regressao.mjs referencia
+
+# 2. o que a branch fez
+git switch fix/<a-minha-branch>
+node tests/visual/orion-regressao.mjs comparar
+```
+
+Cada alvo corre nos **dois temas**: o `orion.css` define `.light .orion-shell` à
+parte, e metade dos defeitos de token só aparece no tema claro.
+
+Para correr só alguns: `node tests/visual/orion-regressao.mjs comparar
+qualificacao conexao`.
+
+Sai com código 1 se faltar uma base ou se um alvo não chegou ao estado esperado.
+Sai com 0 quando há mudanças: se uma mudança é defeito ou é o objectivo da
+fatia, isso é o `.md` da implementação que diz, não o guião.
+
+### O que sai
+
+- `referencia/<alvo>-<tema>.json` — a base.
+- `resultado/<alvo>-<tema>.diff.json` — o que mudou, elemento a elemento.
+- `relatorio.json` — o resumo por alvo.
+
+Nenhum destes é versionado (`.gitignore` local): são grandes e regeneram-se a
+partir da `main`.
+
+## Acrescentar um alvo
+
+Em `alvos.json`, com um `porque` que diga o que esse ecrã vem testar, e um
+`confirmar` — **obrigatório** — que prove que o alvo chegou onde queria.
+Sem ele o guião mede o que apanhar: já chegou a medir duas vezes o mesmo ecrã
+para dois alvos diferentes e a dar tudo por bom.
+
+| `tipo` | Campos | O que faz |
+|---|---|---|
+| `ir` | `url` | Navega. Os URLs de `/ai-profile/*` funcionam directos, menos `apresentacao` e `oferta`, que saltam para o Resumo quando o `agent_mode` não bate certo |
+| `clicar` | `texto`, `ate` | Clica no elemento mais interior com esse texto (subindo ao `.o-edit-card`, que é quem tem o `onClick`); `ate` é o selector que tem de aparecer para o clique contar |
+| `escrever` | `seletor`, `texto` | Escreve, pelo setter nativo + evento `input` |
+| `esperar` | `ms` | Pausa |
+
+Depois é preciso **gravar a base outra vez na `main`**: um alvo novo não tem
+referência e o modo `comparar` acusa-o como por resolver.
+
+## Em falta
+
+O **`VariablePicker`** (o menu que abre com `/`) não tem alvo. Abri-lo por
+guião não é fiável — a gaveta da `Abertura · Inbound` nem sempre abre ao
+clique — e um alvo que falha de vez em quando é pior do que não existir, porque
+ensina a ignorar o relatório. Quem lhe mexer confirma-o à mão.
+
+## Armadilhas que já custaram tempo
+
+- **Os dados têm de ser sempre os mesmos.** A API simulada está dentro do guião,
+  com datas ancoradas no dia de hoje. Dados que variem aparecem como regressão.
+- **`Access-Control-Allow-Origin` não pode ser `*`** — o cliente envia
+  `credentials: include`. Tem de ser a origem exacta.
+- **`/me/entitlements` precisa de um produto `crm` com `status: 'active'`**, senão
+  a aplicação redirecciona para a assinatura e mede-se o ecrã errado.
+- **As listas têm de vir como listas.** Um `{}` onde o cliente espera `[]` rebenta
+  o `KanbanBoard` ao passar pela raiz.
+- **As animações são congeladas** por `prefers-reduced-motion: reduce`, que o
+  `orion.css` já atende. Sem isso a `.o-fade-in` era apanhada a meio e dava
+  `opacity: 0.95` numa corrida e `0.77` na seguinte.
+- **A aplicação navega sozinha** (`/ai-profile` → `/resumo`; sem token →
+  `/login`). Isso cancela o nosso `goto` com ERR_ABORTED e mata um `evaluate` a
+  meio com "Execution context was destroyed" — ambos tratados, ambos já
+  abortaram corridas inteiras.
+- **Uma página só, reutilizada.** Abrir e fechar uma por alvo fazia o headless
+  acumular separadores até pendurar.

@@ -1,0 +1,74 @@
+{
+  "_comentario": [
+    "Alvos do teste de regressão visual da Área do Agente (Orion).",
+    "Cada alvo é capturado nos dois temas: o `orion.css` tem `.light .orion-shell`",
+    "e metade dos defeitos de token só aparece no tema claro.",
+    "Passos possíveis: ir (URL), clicar (texto), escrever (seletor+texto), esperar (ms).",
+    "`confirmar` e obrigatorio: o alvo so e gravado se o ecra provar que chegou onde queria.",
+    "`ate` num passo `clicar`: o que tem de aparecer para o clique contar; e repetido ate 3 vezes.",
+    "Em falta: o VariablePicker (o menu do `/`). Abri-lo por guiao e pouco fiavel - a gaveta do `Abertura - Inbound` nem sempre abre ao clique - e ficou de fora em vez de entrar um alvo que falha de vez em quando. Quem lhe mexer confirma-o a mao."
+  ],
+  "viewport": {
+    "width": 1500,
+    "height": 1100,
+    "deviceScaleFactor": 1
+  },
+  "alvos": [
+    {
+      "nome": "identidade-variaveis",
+      "porque": "A gaveta onde os cinco botões do CustomVariablesManager aparecem.",
+      "passos": [
+        {
+          "tipo": "ir",
+          "url": "/ai-profile/identidade"
+        },
+        {
+          "tipo": "clicar",
+          "texto": "Variáveis personalizadas",
+          "ate": ".o-drawer"
+        },
+        {
+          "tipo": "esperar",
+          "ms": 900
+        }
+      ],
+      "confirmar": {
+        "seletor": ".o-drawer .o-input"
+      }
+    },
+    {
+      "nome": "qualificacao",
+      "porque": "Efeito colateral de definir .o-btn-sm: 10 botões aqui pedem -sm.",
+      "passos": [
+        {
+          "tipo": "ir",
+          "url": "/ai-profile/qualificacao"
+        },
+        {
+          "tipo": "esperar",
+          "ms": 900
+        }
+      ],
+      "confirmar": {
+        "texto": "Qualificação"
+      }
+    },
+    {
+      "nome": "conexao",
+      "porque": "Efeito colateral de definir .o-btn-ghost: 2 botões aqui pedem -ghost.",
+      "passos": [
+        {
+          "tipo": "ir",
+          "url": "/ai-profile/conexao"
+        },
+        {
+          "tipo": "esperar",
+          "ms": 900
+        }
+      ],
+      "confirmar": {
+        "texto": "Conexão"
+      }
+    }
+  ]
+}
