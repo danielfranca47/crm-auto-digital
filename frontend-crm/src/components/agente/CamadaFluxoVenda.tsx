@@ -18,7 +18,9 @@ import {
   mediaTypeLabel,
 } from '@/types/agente';
 import { buildVariableList } from '@/types/variables';
+import { AlertTriangle, Check, Paperclip, X, Zap } from 'lucide-react';
 import { ToggleRow, OptCard, TagField } from './ui';
+import { BLOCK_META, BLOCK_TYPE_LABELS, BlockIcon, MediaIcon } from './blockMeta';
 import { VariableTextarea } from './VariableTextarea';
 
 interface Props {
@@ -27,36 +29,6 @@ interface Props {
 }
 
 // ─── Constants ────────────────────────────────────────────────
-
-const BLOCK_META: Record<SalesFlowBlockTypeId, { icon: string; color: string; desc: string }> = {
-  kw_trigger:       { icon: '💬', color: '#fbbf24', desc: 'Dispara ao detectar palavra-chave do lead' },
-  phase_trigger:    { icon: '🚀', color: '#fbbf24', desc: 'Dispara automaticamente ao entrar na fase' },
-  no_reply_trigger: { icon: '🔕', color: '#fbbf24', desc: 'Dispara se o lead não responder em X tempo' },
-  intent_trigger:   { icon: '🧠', color: '#fbbf24', desc: 'Dispara quando a IA detecta uma intenção' },
-  block_trigger:    { icon: '🔗', color: '#fbbf24', desc: 'Dispara automaticamente depois que outro bloco já disparou — sem precisar de palavra-chave ou intenção' },
-  orientacao:       { icon: '🧭', color: '#6ee7b7', desc: 'Instrução injetada no contexto do agente' },
-  mensagem:         { icon: '✉️', color: '#38bdf8', desc: 'Mensagem de texto fixo enviada ao lead' },
-  midia:            { icon: '🎵', color: '#a78bfa', desc: 'Envio real de arquivo (áudio/imagem/doc)' },
-  avancar_fase:     { icon: '➡️', color: '#34d399', desc: 'Move o lead para outra fase automaticamente' },
-  webhook:          { icon: '🌐', color: '#f472b6', desc: 'Chamada HTTP a sistema externo' },
-  condicao:         { icon: '🔀', color: '#fb923c', desc: 'Divide o fluxo em caminhos nomeados avaliados pela IA' },
-  espera:           { icon: '⏳', color: '#94a3b8', desc: 'Pausa o fluxo por um tempo definido' },
-};
-
-const BLOCK_TYPE_LABELS: Record<SalesFlowBlockTypeId, string> = {
-  kw_trigger:       'Palavra-chave',
-  phase_trigger:    'Fase iniciada',
-  no_reply_trigger: 'Sem resposta',
-  intent_trigger:   'Intenção IA',
-  block_trigger:    'Após bloco anterior',
-  orientacao:       'Orientação ao Agente',
-  mensagem:         'Mensagem fixa',
-  midia:            'Enviar Mídia',
-  avancar_fase:     'Avançar Fase',
-  webhook:          'Webhook / API',
-  condicao:         'Lógica de Ramificação',
-  espera:           'Espera',
-};
 
 const PHASE_COLORS = SALES_FLOW_PHASE_COLORS;
 
@@ -202,15 +174,13 @@ function dependencyOptions(block: SalesFlowBlock, phaseBlocks: SalesFlowBlock[])
 function MediaPreviewChip({ media }: { media: Pick<KnowledgeMediaItem, 'media_url' | 'media_type'> }) {
   const { media_url, media_type } = media;
   const isImage = media_type === 'image' || /\.(jpg|jpeg|png|webp|gif)$/i.test(media_url);
-  const icon = media_type === 'pdf' ? '📄' : media_type === 'video' ? '🎬'
-    : (media_type === 'audio' || media_type === 'myaudio' || media_type === 'ptt') ? '🎵' : '📎';
   if (isImage) return (
     <img src={media_url} alt="" style={{ width: 40, height: 40, objectFit: 'cover', borderRadius: 4, border: '1px solid var(--o-b1)' }}
       onError={e => { (e.target as HTMLImageElement).style.display = 'none'; }} />
   );
   return (
-    <div style={{ width: 40, height: 40, borderRadius: 4, border: '1px solid var(--o-b1)', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--o-s1)', fontSize: 18 }}>
-      {icon}
+    <div style={{ width: 40, height: 40, borderRadius: 4, border: '1px solid var(--o-b1)', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--o-s1)' }}>
+      <MediaIcon mediaType={media_type} />
     </div>
   );
 }
@@ -499,8 +469,8 @@ function BlockForm({ block, setBlock, knowledgeItems, customVars, phaseBlocks }:
                 </span>
                 <button
                   onClick={() => setBlock({ ...block, media_url: undefined, media_type: undefined })}
-                  style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--o-sub)', fontSize: 14 }}
-                  title="Remover arquivo">✕</button>
+                  style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--o-sub)', display: 'flex', padding: 2 }}
+                  title="Remover arquivo" aria-label="Remover arquivo"><X size={16} strokeWidth={1.75} aria-hidden="true" /></button>
               </div>
             )}
 
@@ -511,7 +481,7 @@ function BlockForm({ block, setBlock, knowledgeItems, customVars, phaseBlocks }:
                 border: '1.5px dashed var(--o-b1)', color: 'var(--o-sub)',
                 transition: 'all .15s',
               }}>
-                📎 Escolher arquivo
+                <Paperclip size={16} strokeWidth={1.75} aria-hidden="true" /> Escolher arquivo
                 <input type="file" hidden
                   accept=".jpg,.jpeg,.png,.webp,.gif,.mp4,.pdf,.mp3,.ogg,.opus"
                   onChange={handleMediaUpload} />
@@ -556,7 +526,7 @@ function BlockForm({ block, setBlock, knowledgeItems, customVars, phaseBlocks }:
                             {mediaTypeLabel(media.media_type)} · {item.category || 'sem categoria'}
                           </span>
                         </div>
-                        {selected && <span style={{ marginLeft: 'auto', fontSize: 16, color: 'var(--o-active)' }}>✓</span>}
+                        {selected && <Check size={16} strokeWidth={2} aria-hidden="true" style={{ marginLeft: 'auto', flexShrink: 0, color: 'var(--o-active)' }} />}
                       </div>
                     );
                   })}
@@ -670,9 +640,9 @@ function BlockForm({ block, setBlock, knowledgeItems, customVars, phaseBlocks }:
                       value={br.label} onChange={e => updateBranch(br.id, { label: e.target.value })} />
                     {branches.length > 2 && (
                       <button type="button" onClick={() => removeBranch(br.id)}
-                        title="Remover caminho"
-                        style={{ background: 'none', border: 'none', color: 'var(--o-sub)', cursor: 'pointer', fontSize: 15, padding: '2px 6px' }}>
-                        ✕
+                        title="Remover caminho" aria-label="Remover caminho"
+                        style={{ background: 'none', border: 'none', color: 'var(--o-sub)', cursor: 'pointer', display: 'flex', padding: '2px 6px' }}>
+                        <X size={16} strokeWidth={1.75} aria-hidden="true" />
                       </button>
                     )}
                   </div>
@@ -785,7 +755,7 @@ function BlockModal({ phaseId, initial, knowledgeItems, onSave, onClose, groupMo
               {phaseName} — {SALES_FLOW_PHASE_ID_LABELS[phaseId]}
             </div>
           </div>
-          <button style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 18, color: 'var(--o-sub)', padding: 4 }} onClick={onClose}>✕</button>
+          <button style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--o-sub)', display: 'flex', padding: 4 }} onClick={onClose} aria-label="Fechar"><X size={18} strokeWidth={1.75} aria-hidden="true" /></button>
         </div>
 
         <div style={{ padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -823,7 +793,7 @@ function BlockModal({ phaseId, initial, knowledgeItems, onSave, onClose, groupMo
                     padding: '12px', cursor: 'pointer', transition: 'all .15s',
                     display: 'flex', gap: 10, alignItems: 'flex-start',
                   }}>
-                  <span style={{ fontSize: 20, lineHeight: 1, flexShrink: 0 }}>{meta.icon}</span>
+                  <BlockIcon typeId={typeId} size={18} />
                   <div>
                     <div style={{ fontSize: 'var(--o-fs-base)', fontWeight: 600, color: 'var(--o-text)', marginBottom: 2 }}>
                       {BLOCK_TYPE_LABELS[typeId]}
@@ -967,7 +937,7 @@ function RuleBuilderModal({ phaseId, knowledgeItems, onSave, onClose, customVars
                   }}
                   onMouseEnter={e => { const el = e.currentTarget as HTMLDivElement; el.style.borderColor = meta.color; el.style.background = `${meta.color}10`; }}
                   onMouseLeave={e => { const el = e.currentTarget as HTMLDivElement; el.style.borderColor = 'var(--o-b1)'; el.style.background = 'var(--o-s1)'; }}>
-                  <span style={{ fontSize: 20, lineHeight: 1, flexShrink: 0 }}>{meta.icon}</span>
+                  <BlockIcon typeId={typeId} size={18} />
                   <div>
                     <div style={{ fontSize: 'var(--o-fs-base)', fontWeight: 600, color: 'var(--o-text)', marginBottom: 2 }}>{BLOCK_TYPE_LABELS[typeId]}</div>
                     <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-sub)', lineHeight: 1.4 }}>{meta.desc}</div>
@@ -985,7 +955,7 @@ function RuleBuilderModal({ phaseId, knowledgeItems, onSave, onClose, customVars
             }}
             onMouseEnter={e => { (e.currentTarget as HTMLDivElement).style.borderColor = 'var(--o-sub)'; }}
             onMouseLeave={e => { (e.currentTarget as HTMLDivElement).style.borderColor = 'var(--o-b1)'; }}>
-            <span style={{ fontSize: 16 }}>⚡</span>
+            <Zap size={16} strokeWidth={1.75} aria-hidden="true" style={{ flexShrink: 0, color: 'var(--o-sub)' }} />
             <div>
               <div style={{ fontSize: 'var(--o-fs-base)', fontWeight: 500, color: 'var(--o-text)' }}>Sem gatilho — sempre ao entrar na fase</div>
               <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-sub)' }}>As ações disparam automaticamente quando o lead chega a esta fase</div>
@@ -1002,7 +972,7 @@ function RuleBuilderModal({ phaseId, knowledgeItems, onSave, onClose, customVars
       <>
         <div style={{ padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: 16 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', borderRadius: 8, border: `1.5px solid ${BLOCK_META[triggerBlock.typeId].color}44`, background: `${BLOCK_META[triggerBlock.typeId].color}10` }}>
-            <span style={{ fontSize: 18 }}>{BLOCK_META[triggerBlock.typeId].icon}</span>
+            <BlockIcon typeId={triggerBlock.typeId} size={18} />
             <div>
               <div style={{ fontSize: 'var(--o-fs-base)', fontWeight: 600, color: 'var(--o-text)' }}>{BLOCK_TYPE_LABELS[triggerBlock.typeId]}</div>
               <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-sub)' }}>{BLOCK_META[triggerBlock.typeId].desc}</div>
@@ -1024,7 +994,7 @@ function RuleBuilderModal({ phaseId, knowledgeItems, onSave, onClose, customVars
             <div style={{ fontSize: 'var(--o-fs-xs)', fontWeight: 700, color: 'var(--o-sub)', marginBottom: 6 }}>Gatilho</div>
             {triggerBlock ? (
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 12px', borderRadius: 8, border: `1.5px solid ${BLOCK_META[triggerBlock.typeId].color}55`, background: `${BLOCK_META[triggerBlock.typeId].color}10` }}>
-                <span style={{ fontSize: 16 }}>{BLOCK_META[triggerBlock.typeId].icon}</span>
+                <BlockIcon typeId={triggerBlock.typeId} size={16} />
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ fontSize: 'var(--o-fs-sm)', fontWeight: 600, color: BLOCK_META[triggerBlock.typeId].color }}>{BLOCK_TYPE_LABELS[triggerBlock.typeId]}</div>
                   <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-sub)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{blockSummary(triggerBlock)}</div>
@@ -1032,7 +1002,7 @@ function RuleBuilderModal({ phaseId, knowledgeItems, onSave, onClose, customVars
               </div>
             ) : (
               <div style={{ padding: '9px 12px', borderRadius: 8, border: '1.5px dashed var(--o-b1)', fontSize: 'var(--o-fs-base)', color: 'var(--o-sub)' }}>
-                ⚡ Sempre ao entrar na fase
+                <Zap size={15} strokeWidth={1.75} aria-hidden="true" style={{ display: 'inline', verticalAlign: '-2px', marginRight: 5 }} /> Sempre ao entrar na fase
               </div>
             )}
           </div>
@@ -1049,12 +1019,12 @@ function RuleBuilderModal({ phaseId, knowledgeItems, onSave, onClose, customVars
                   const meta = BLOCK_META[b.typeId];
                   return (
                     <div key={b.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 12px', borderRadius: 8, border: '1px solid var(--o-b1)', background: 'var(--o-s1)' }}>
-                      <span style={{ fontSize: 15 }}>{meta.icon}</span>
+                      <BlockIcon typeId={b.typeId} size={16} />
                       <div style={{ flex: 1, minWidth: 0 }}>
                         <div style={{ fontSize: 'var(--o-fs-xs)', fontWeight: 700, color: meta.color, letterSpacing: '0.06em' }}>{BLOCK_TYPE_LABELS[b.typeId]}</div>
                         <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-sub)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{blockSummary(b)}</div>
                       </div>
-                      <button style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 14, color: 'var(--o-sub)', padding: '2px 4px' }} onClick={() => removeExtra(b.id)}>✕</button>
+                      <button style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--o-sub)', display: 'flex', padding: '2px 4px' }} onClick={() => removeExtra(b.id)} aria-label="Remover ação"><X size={16} strokeWidth={1.75} aria-hidden="true" /></button>
                     </div>
                   );
                 })}
@@ -1098,7 +1068,7 @@ function RuleBuilderModal({ phaseId, knowledgeItems, onSave, onClose, customVars
                       padding: '12px', cursor: 'pointer', transition: 'all .15s',
                       display: 'flex', gap: 10, alignItems: 'flex-start',
                     }}>
-                    <span style={{ fontSize: 20, lineHeight: 1, flexShrink: 0 }}>{meta.icon}</span>
+                    <BlockIcon typeId={typeId} size={18} />
                     <div>
                       <div style={{ fontSize: 'var(--o-fs-base)', fontWeight: 600, color: 'var(--o-text)', marginBottom: 2 }}>{BLOCK_TYPE_LABELS[typeId]}</div>
                       <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-sub)', lineHeight: 1.4 }}>{meta.desc}</div>
@@ -1139,7 +1109,7 @@ function RuleBuilderModal({ phaseId, knowledgeItems, onSave, onClose, customVars
             <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--o-text)' }}>{stepTitles[step]}</div>
             <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-sub)', marginTop: 2 }}>{phaseName}</div>
           </div>
-          <button style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 18, color: 'var(--o-sub)', padding: 4 }} onClick={onClose}>✕</button>
+          <button style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--o-sub)', display: 'flex', padding: 4 }} onClick={onClose} aria-label="Fechar"><X size={18} strokeWidth={1.75} aria-hidden="true" /></button>
         </div>
         {renderContent()}
       </div>
@@ -1377,7 +1347,7 @@ function PhaseSection({ phase, onAddBlock, onEditBlock, onRemoveBlock, onAddToGr
                   background: 'var(--o-s1)', borderRadius: 8, padding: '9px 12px',
                   border: '1px solid var(--o-b1)',
                 }}>
-                  <span style={{ fontSize: 16, flexShrink: 0 }}>{meta.icon}</span>
+                  <BlockIcon typeId={block.typeId} size={16} />
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 2 }}>
                       <span style={{ fontSize: 'var(--o-fs-xs)', fontWeight: 700, color: meta.color }}>
@@ -1394,7 +1364,7 @@ function PhaseSection({ phase, onAddBlock, onEditBlock, onRemoveBlock, onAddToGr
                     </div>
                     {hasBrokenDependency && (
                       <div style={{ fontSize: 'var(--o-fs-xs)', color: 'var(--o-warn)', marginTop: 2 }}>
-                        ⚠ dependência quebrada — bloco removido
+                        <AlertTriangle size={12} strokeWidth={1.75} aria-hidden="true" style={{ display: 'inline', verticalAlign: '-1px', marginRight: 4 }} /> dependência quebrada — bloco removido
                       </div>
                     )}
                   </div>
@@ -1402,7 +1372,7 @@ function PhaseSection({ phase, onAddBlock, onEditBlock, onRemoveBlock, onAddToGr
                     <button className="o-btn" style={{ fontSize: 'var(--o-fs-xs)', padding: '3px 9px' }}
                       onClick={() => onEditBlock(id, block.id)}>Editar</button>
                     <button className="o-btn" style={{ fontSize: 'var(--o-fs-xs)', padding: '3px 9px', color: 'var(--o-hot)' }}
-                      onClick={() => onRemoveBlock(id, block.id)}>✕</button>
+                      onClick={() => onRemoveBlock(id, block.id)} aria-label="Remover bloco"><X size={14} strokeWidth={1.75} aria-hidden="true" /></button>
                   </div>
                 </div>
               );
@@ -1414,7 +1384,7 @@ function PhaseSection({ phase, onAddBlock, onEditBlock, onRemoveBlock, onAddToGr
               return (
                 <div style={{ border: `1.5px solid ${meta.color}55`, borderRadius: 10, overflow: 'hidden' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10, background: `${meta.color}12`, padding: '9px 12px' }}>
-                    <span style={{ fontSize: 16, flexShrink: 0 }}>{meta.icon}</span>
+                    <BlockIcon typeId="condicao" size={16} />
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ fontSize: 'var(--o-fs-xs)', fontWeight: 700, color: meta.color }}>
                         Lógica de Ramificação
@@ -1427,7 +1397,7 @@ function PhaseSection({ phase, onAddBlock, onEditBlock, onRemoveBlock, onAddToGr
                       <button className="o-btn" style={{ fontSize: 'var(--o-fs-xs)', padding: '3px 9px' }}
                         onClick={() => onEditBlock(id, node.id)}>Editar</button>
                       <button className="o-btn" style={{ fontSize: 'var(--o-fs-xs)', padding: '3px 9px', color: 'var(--o-hot)' }}
-                        onClick={() => onRemoveBlock(id, node.id)}>✕</button>
+                        onClick={() => onRemoveBlock(id, node.id)} aria-label="Remover bloco"><X size={14} strokeWidth={1.75} aria-hidden="true" /></button>
                     </div>
                   </div>
                   <div style={{ padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -1468,7 +1438,7 @@ function PhaseSection({ phase, onAddBlock, onEditBlock, onRemoveBlock, onAddToGr
                     <BlockRow block={group.trigger} />
                   ) : group.actions.length > 0 ? (
                     <div style={{ fontSize: 'var(--o-fs-xs)', color: 'var(--o-sub)', fontWeight: 500, padding: '2px 4px 4px', letterSpacing: '0.04em' }}>
-                      ⚡ Sempre ao entrar na fase
+                      <Zap size={13} strokeWidth={1.75} aria-hidden="true" style={{ display: 'inline', verticalAlign: '-2px', marginRight: 4 }} /> Sempre ao entrar na fase
                     </div>
                   ) : null}
 
@@ -1915,7 +1885,7 @@ export function CamadaFluxoVenda({ config, onUpdate }: Props) {
           padding: '10px 14px', borderRadius: 8, fontSize: 'var(--o-fs-base)', color: 'var(--o-sub)', fontWeight: 300,
           background: 'var(--o-s1)', border: '1px dashed var(--o-b1)', lineHeight: 1.6, marginBottom: 12,
         }}>
-          <strong style={{ color: 'var(--o-warn)', fontWeight: 500 }}>⚠ {legacyCount} regra{legacyCount !== 1 ? 's' : ''} do sistema legado</strong>{' '}
+          <strong style={{ color: 'var(--o-warn)', fontWeight: 500 }}><AlertTriangle size={15} strokeWidth={1.75} aria-hidden="true" style={{ display: 'inline', verticalAlign: '-2px', marginRight: 5 }} />{legacyCount} regra{legacyCount !== 1 ? 's' : ''} do sistema legado</strong>{' '}
           ainda ativas. O agente continuará a avaliá-las. Para gerir, utilize o novo sistema de fases acima.
         </div>
       )}
