@@ -102,7 +102,7 @@ cada um com a sua asserção `confirmar` obrigatória. Referência tirada na `ma
 
 | # | Commit | O que foi implementado |
 |---|---|---|
-| 1 | `50cf10c0` | alvos dos dois ecrãs + 3 defeitos do próprio guião |
+| 1 | `aab11304` | alvos dos dois ecrãs + 3 defeitos do próprio guião |
 
 **Relatório da Fase 1, em linguagem simples**
 

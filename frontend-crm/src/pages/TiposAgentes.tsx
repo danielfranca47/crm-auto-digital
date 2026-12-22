@@ -389,7 +389,6 @@ const FAQ: FaqItem[] = [
 
 function SplitStep({ stage, side }: { stage: Stage; side: 'in' | 'out' }) {
   const [open, setOpen] = useState(false);
-  const mono = "'JetBrains Mono', monospace";
   const c = side === 'in' ? '#60c890' : '#e07060';
   const whoStyle =
     stage.who === 'bot'    ? { bg: 'rgba(96,176,255,0.12)', color: '#60b0ff' }
@@ -405,25 +404,25 @@ function SplitStep({ stage, side }: { stage: Stage; side: 'in' | 'out' }) {
       onMouseEnter={e => { if (hasDetail) e.currentTarget.style.background = 'rgba(255,255,255,0.03)'; }}
       onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; }}
     >
-      <div style={{ width: 30, height: 30, borderRadius: '50%', background: `${c}12`, border: `1.5px solid ${c}35`, color: c, fontFamily: mono, fontSize: 8, fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, marginTop: 2 }}>
+      <div className="font-data-orion" style={{ width: 30, height: 30, borderRadius: '50%', background: `${c}12`, border: `1.5px solid ${c}35`, color: c, fontSize: 'var(--o-fs-xs)', fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, marginTop: 2 }}>
         {stage.icon}
       </div>
       <div style={{ flex: 1 }}>
         <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 6, marginBottom: 3 }}>
-          <span style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--o-text)', lineHeight: 1.3 }}>{stage.title}</span>
+          <span style={{ fontSize: 'var(--o-fs-base)', fontWeight: 600, color: 'var(--o-text)', lineHeight: 1.3 }}>{stage.title}</span>
           <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
-            <span style={{ fontFamily: mono, fontSize: 7.5, letterSpacing: 1, textTransform: 'uppercase', padding: '2px 6px', borderRadius: 2, background: whoStyle.bg, color: whoStyle.color }}>{whoLabel}</span>
-            {hasDetail && <span style={{ color: 'var(--o-dim)', fontSize: 10, display: 'inline-block', transform: open ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }}>▾</span>}
+            <span className="font-data-orion" style={{ fontSize: 'var(--o-fs-xs)', letterSpacing: 1, textTransform: 'uppercase', padding: '2px 6px', borderRadius: 2, background: whoStyle.bg, color: whoStyle.color }}>{whoLabel}</span>
+            {hasDetail && <span style={{ color: 'var(--o-dim)', fontSize: 'var(--o-fs-xs)', display: 'inline-block', transform: open ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }}>▾</span>}
           </div>
         </div>
-        <p style={{ fontSize: 11.5, color: 'var(--o-sub)', lineHeight: 1.55, margin: 0 }}>{stage.desc}</p>
+        <p style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-sub)', lineHeight: 1.55, margin: 0 }}>{stage.desc}</p>
         {open && (
           <div style={{ marginTop: 10, animation: 'o-fade-in 0.2s ease' }}>
             {stage.bullets && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 5, marginBottom: stage.qCards ? 10 : 0 }}>
                 {stage.bullets.map((b, i) => (
-                  <div key={i} style={{ display: 'flex', gap: 7, fontSize: 11.5, lineHeight: 1.55, color: 'var(--o-text)' }}>
-                    <span style={{ color: 'var(--o-dim)', fontFamily: mono, fontSize: 10, flexShrink: 0, paddingTop: 1 }}>→</span>
+                  <div key={i} style={{ display: 'flex', gap: 7, fontSize: 'var(--o-fs-sm)', lineHeight: 1.55, color: 'var(--o-text)' }}>
+                    <span className="font-data-orion" style={{ color: 'var(--o-dim)', fontSize: 'var(--o-fs-xs)', flexShrink: 0, paddingTop: 1 }}>→</span>
                     <span dangerouslySetInnerHTML={{ __html: b.text }} />
                   </div>
                 ))}
@@ -433,8 +432,8 @@ function SplitStep({ stage, side }: { stage: Stage; side: 'in' | 'out' }) {
               <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
                 {stage.qCards.map((q, i) => (
                   <div key={i} style={{ background: 'rgba(255,255,255,0.025)', border: '1px solid var(--o-b1)', borderRadius: 5, padding: '8px 10px' }}>
-                    <div style={{ fontFamily: mono, fontSize: 7.5, letterSpacing: 2, textTransform: 'uppercase', color: 'var(--o-dim)', marginBottom: 4 }}>{q.label}</div>
-                    <div style={{ fontSize: 11.5, color: 'var(--o-sub)', lineHeight: 1.55, fontStyle: 'italic' }}>{q.text}</div>
+                    <div className="font-data-orion" style={{ fontSize: 'var(--o-fs-xs)', letterSpacing: 2, textTransform: 'uppercase', color: 'var(--o-dim)', marginBottom: 4 }}>{q.label}</div>
+                    <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-sub)', lineHeight: 1.55, fontStyle: 'italic' }}>{q.text}</div>
                   </div>
                 ))}
               </div>
@@ -450,7 +449,6 @@ function SplitStep({ stage, side }: { stage: Stage; side: 'in' | 'out' }) {
 
 function SharedCard({ stage }: { stage: Stage }) {
   const [open, setOpen] = useState(false);
-  const mono = "'JetBrains Mono', monospace";
   const whoStyle =
     stage.who === 'bot'    ? { icon: { color: '#60b0ff', borderColor: 'rgba(96,176,255,0.35)', background: 'rgba(96,176,255,0.08)' }, tag: { background: 'rgba(96,176,255,0.1)', color: '#60b0ff' } }
     : stage.who === 'human' ? { icon: { color: '#ff9a60', borderColor: 'rgba(255,154,96,0.4)', background: 'rgba(255,154,96,0.08)' }, tag: { background: 'rgba(255,154,96,0.1)', color: '#ff9a60' } }
@@ -459,31 +457,31 @@ function SharedCard({ stage }: { stage: Stage }) {
 
   return (
     <div style={{ display: 'grid', gridTemplateColumns: '44px 1fr', gap: 14, alignItems: 'start', marginBottom: 6 }}>
-      <div style={{ width: 44, height: 44, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: mono, fontSize: 11, fontWeight: 500, flexShrink: 0, position: 'relative', zIndex: 2, border: '1px solid', background: 'var(--o-bg)', ...whoStyle.icon }}>
+      <div className="font-data-orion" style={{ width: 44, height: 44, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--o-fs-sm)', fontWeight: 500, flexShrink: 0, position: 'relative', zIndex: 2, border: '1px solid', background: 'var(--o-bg)', ...whoStyle.icon }}>
         {stage.icon}
       </div>
       <div onClick={() => setOpen(v => !v)} style={{ background: 'var(--o-s1)', border: '1px solid var(--o-b1)', borderRadius: 8, cursor: 'pointer', overflow: 'hidden' }}>
         <div style={{ padding: '13px 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
-          <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--o-text)', flex: 1 }}>{stage.title}</span>
+          <span style={{ fontSize: 'var(--o-fs-base)', fontWeight: 600, color: 'var(--o-text)', flex: 1 }}>{stage.title}</span>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
-            <span style={{ fontFamily: mono, fontSize: 9, letterSpacing: 1.5, textTransform: 'uppercase', padding: '3px 10px', borderRadius: 2, ...whoStyle.tag }}>{whoLabel}</span>
-            <span style={{ color: 'var(--o-dim)', fontSize: 11, display: 'inline-block', transform: open ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }}>▾</span>
+            <span className="font-data-orion" style={{ fontSize: 'var(--o-fs-xs)', letterSpacing: 1.5, textTransform: 'uppercase', padding: '3px 10px', borderRadius: 2, ...whoStyle.tag }}>{whoLabel}</span>
+            <span style={{ color: 'var(--o-dim)', fontSize: 'var(--o-fs-sm)', display: 'inline-block', transform: open ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }}>▾</span>
           </div>
         </div>
         {open && (
           <div style={{ padding: '0 16px 16px', borderTop: '1px solid var(--o-b1)', animation: 'o-fade-in 0.2s ease' }}>
-            <p style={{ fontSize: 12.5, color: 'var(--o-sub)', fontWeight: 300, lineHeight: 1.75, margin: '14px 0' }}>{stage.desc}</p>
+            <p style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-sub)', fontWeight: 300, lineHeight: 1.75, margin: '14px 0' }}>{stage.desc}</p>
             {stage.diffNote && (
-              <div style={{ background: 'rgba(224,112,96,0.06)', border: '1px solid rgba(224,112,96,0.2)', borderRadius: 5, padding: '7px 10px', marginBottom: 12, fontSize: 12, color: '#e07060', lineHeight: 1.55 }}>
-                <span style={{ fontFamily: mono, fontSize: 8, letterSpacing: 1, textTransform: 'uppercase', marginRight: 6, opacity: 0.7 }}>outbound</span>
+              <div style={{ background: 'rgba(224,112,96,0.06)', border: '1px solid rgba(224,112,96,0.2)', borderRadius: 5, padding: '7px 10px', marginBottom: 12, fontSize: 'var(--o-fs-base)', color: '#e07060', lineHeight: 1.55 }}>
+                <span className="font-data-orion" style={{ fontSize: 'var(--o-fs-xs)', letterSpacing: 1, textTransform: 'uppercase', marginRight: 6, opacity: 0.7 }}>outbound</span>
                 {stage.diffNote}
               </div>
             )}
             {stage.bullets && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: stage.qCards || stage.tempCards ? 14 : 0 }}>
                 {stage.bullets.map((b, i) => (
-                  <div key={i} style={{ display: 'flex', gap: 10, fontSize: 12.5, lineHeight: 1.6, color: 'var(--o-text)' }}>
-                    <span style={{ color: 'var(--o-dim)', fontFamily: mono, fontSize: 11, flexShrink: 0, paddingTop: 2 }}>→</span>
+                  <div key={i} style={{ display: 'flex', gap: 10, fontSize: 'var(--o-fs-base)', lineHeight: 1.6, color: 'var(--o-text)' }}>
+                    <span className="font-data-orion" style={{ color: 'var(--o-dim)', fontSize: 'var(--o-fs-sm)', flexShrink: 0, paddingTop: 2 }}>→</span>
                     <span dangerouslySetInnerHTML={{ __html: b.text }} />
                   </div>
                 ))}
@@ -493,8 +491,8 @@ function SharedCard({ stage }: { stage: Stage }) {
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10, marginTop: 12 }}>
                 {stage.qCards.map((q, i) => (
                   <div key={i} style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid var(--o-b1)', borderRadius: 6, padding: 12 }}>
-                    <div style={{ fontFamily: mono, fontSize: 8, letterSpacing: 2, textTransform: 'uppercase', color: 'var(--o-dim)', marginBottom: 6 }}>{q.label}</div>
-                    <div style={{ fontSize: 12, color: 'var(--o-sub)', lineHeight: 1.6, fontStyle: 'italic' }}>{q.text}</div>
+                    <div className="font-data-orion" style={{ fontSize: 'var(--o-fs-xs)', letterSpacing: 2, textTransform: 'uppercase', color: 'var(--o-dim)', marginBottom: 6 }}>{q.label}</div>
+                    <div style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-sub)', lineHeight: 1.6, fontStyle: 'italic' }}>{q.text}</div>
                   </div>
                 ))}
               </div>
@@ -505,8 +503,8 @@ function SharedCard({ stage }: { stage: Stage }) {
                   const tc = t.cls === 'hot' ? '#ff6060' : t.cls === 'warm' ? '#ffaa40' : t.cls === 'cold' ? '#6090ff' : '#60c890';
                   return (
                     <div key={i} style={{ border: '1px solid var(--o-b1)', borderRadius: 6, padding: 12, background: 'rgba(255,255,255,0.02)' }}>
-                      <div style={{ fontFamily: mono, fontSize: 9, letterSpacing: 2, textTransform: 'uppercase', color: tc, marginBottom: 8 }}>{t.label}</div>
-                      <div style={{ fontSize: 12, color: 'var(--o-sub)', lineHeight: 1.6, fontWeight: 300 }}>{t.desc}</div>
+                      <div className="font-data-orion" style={{ fontSize: 'var(--o-fs-xs)', letterSpacing: 2, textTransform: 'uppercase', color: tc, marginBottom: 8 }}>{t.label}</div>
+                      <div style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-sub)', lineHeight: 1.6, fontWeight: 300 }}>{t.desc}</div>
                     </div>
                   );
                 })}
@@ -522,7 +520,6 @@ function SharedCard({ stage }: { stage: Stage }) {
 // ─── PipelineLayout ───────────────────────────────────────────
 
 function PipelineLayout({ agent }: { agent: AgentData }) {
-  const mono = "'JetBrains Mono', monospace";
 
   return (
     <div style={{ border: '1px solid var(--o-b1)', borderRadius: 10, overflow: 'hidden' }}>
@@ -530,11 +527,11 @@ function PipelineLayout({ agent }: { agent: AgentData }) {
       <div style={{ padding: '16px 22px', borderBottom: '1px solid var(--o-b1)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <div>
           <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--o-text)' }}>Pipeline do {agent.title}</div>
-          <div style={{ fontSize: 12, color: 'var(--o-dim)', marginTop: 3 }}>A jornada diverge conforme a origem do lead; após o ponto de convergência, o caminho é único</div>
+          <div style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-dim)', marginTop: 3 }}>A jornada diverge conforme a origem do lead; após o ponto de convergência, o caminho é único</div>
         </div>
         <div style={{ display: 'flex', gap: 14 }}>
           {([{ color: '#60c890', label: 'Inbound' }, { color: '#e07060', label: 'Outbound' }]).map(item => (
-            <div key={item.label} style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 11, color: 'var(--o-dim)', fontFamily: mono }}>
+            <div key={item.label} className="font-data-orion" style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 'var(--o-fs-sm)', color: 'var(--o-dim)' }}>
               <span style={{ width: 7, height: 7, borderRadius: '50%', background: item.color, display: 'inline-block' }} />
               {item.label}
             </div>
@@ -546,7 +543,7 @@ function PipelineLayout({ agent }: { agent: AgentData }) {
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr' }}>
         {/* Inbound */}
         <div style={{ padding: 20, borderRight: '1px solid var(--o-b1)' }}>
-          <div style={{ fontFamily: mono, fontSize: 9.5, letterSpacing: 2, textTransform: 'uppercase', padding: '6px 12px', borderRadius: 5, marginBottom: 16, display: 'flex', alignItems: 'center', gap: 7, background: 'rgba(96,200,144,0.07)', color: '#60c890', border: '1px solid rgba(96,200,144,0.2)' }}>
+          <div className="font-data-orion" style={{ fontSize: 'var(--o-fs-xs)', letterSpacing: 2, textTransform: 'uppercase', padding: '6px 12px', borderRadius: 5, marginBottom: 16, display: 'flex', alignItems: 'center', gap: 7, background: 'rgba(96,200,144,0.07)', color: '#60c890', border: '1px solid rgba(96,200,144,0.2)' }}>
             <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#60c890', flexShrink: 0 }} />
             Inbound — lead tem dor
           </div>
@@ -564,7 +561,7 @@ function PipelineLayout({ agent }: { agent: AgentData }) {
 
         {/* Outbound */}
         <div style={{ padding: 20 }}>
-          <div style={{ fontFamily: mono, fontSize: 9.5, letterSpacing: 2, textTransform: 'uppercase', padding: '6px 12px', borderRadius: 5, marginBottom: 16, display: 'flex', alignItems: 'center', gap: 7, background: 'rgba(224,112,96,0.07)', color: '#e07060', border: '1px solid rgba(224,112,96,0.2)' }}>
+          <div className="font-data-orion" style={{ fontSize: 'var(--o-fs-xs)', letterSpacing: 2, textTransform: 'uppercase', padding: '6px 12px', borderRadius: 5, marginBottom: 16, display: 'flex', alignItems: 'center', gap: 7, background: 'rgba(224,112,96,0.07)', color: '#e07060', border: '1px solid rgba(224,112,96,0.2)' }}>
             <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#e07060', flexShrink: 0 }} />
             Outbound — fit presumido
           </div>
@@ -583,15 +580,15 @@ function PipelineLayout({ agent }: { agent: AgentData }) {
 
       {/* Merge point */}
       <div style={{ borderTop: '1px solid var(--o-b1)', padding: '12px 22px', background: 'rgba(255,255,255,0.015)', display: 'flex', alignItems: 'center', gap: 14 }}>
-        <span style={{ fontFamily: mono, fontSize: 9, letterSpacing: 1.5, textTransform: 'uppercase', padding: '4px 14px', borderRadius: 20, background: 'var(--o-bg)', border: '1px solid var(--o-b1)', color: 'var(--o-sub)', whiteSpace: 'nowrap' }}>
+        <span className="font-data-orion" style={{ fontSize: 'var(--o-fs-xs)', letterSpacing: 1.5, textTransform: 'uppercase', padding: '4px 14px', borderRadius: 20, background: 'var(--o-bg)', border: '1px solid var(--o-b1)', color: 'var(--o-sub)', whiteSpace: 'nowrap' }}>
           ⋯ {agent.mergeLabel}
         </span>
-        <span style={{ fontSize: 12, color: 'var(--o-dim)' }}>A partir daqui, inbound e outbound seguem o mesmo caminho</span>
+        <span style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-dim)' }}>A partir daqui, inbound e outbound seguem o mesmo caminho</span>
       </div>
 
       {/* Shared steps */}
       <div style={{ padding: 20, borderTop: '1px solid var(--o-b1)' }}>
-        <div style={{ fontFamily: mono, fontSize: 9, letterSpacing: 2, textTransform: 'uppercase', color: 'var(--o-dim)', marginBottom: 16 }}>
+        <div className="font-data-orion" style={{ fontSize: 'var(--o-fs-xs)', letterSpacing: 2, textTransform: 'uppercase', color: 'var(--o-dim)', marginBottom: 16 }}>
           Etapas compartilhadas — inbound e outbound
         </div>
         <div style={{ position: 'relative' }}>
@@ -602,7 +599,7 @@ function PipelineLayout({ agent }: { agent: AgentData }) {
               {i < agent.shared.length - 1 && (
                 <div style={{ display: 'grid', gridTemplateColumns: '44px 1fr', gap: 14, marginBottom: 6 }}>
                   <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: 22 }}>
-                    <span style={{ fontSize: 11, color: 'var(--o-dim)', background: 'var(--o-bg)', padding: '0 2px', zIndex: 2, position: 'relative' }}>↓</span>
+                    <span style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-dim)', background: 'var(--o-bg)', padding: '0 2px', zIndex: 2, position: 'relative' }}>↓</span>
                   </div>
                   <div />
                 </div>
@@ -619,7 +616,7 @@ function PipelineLayout({ agent }: { agent: AgentData }) {
           { color: '#ff9a60', label: 'Executado pelo HUMANO' },
           { color: '#c8ff78', label: 'Colaborativo' },
         ].map(item => (
-          <div key={item.label} style={{ display: 'flex', alignItems: 'center', gap: 7, fontFamily: mono, fontSize: 10, color: 'var(--o-dim)', letterSpacing: 1 }}>
+          <div key={item.label} className="font-data-orion" style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 'var(--o-fs-xs)', color: 'var(--o-dim)', letterSpacing: 1 }}>
             <span style={{ width: 7, height: 7, borderRadius: '50%', background: item.color, display: 'inline-block', flexShrink: 0 }} />
             {item.label}
           </div>
@@ -698,7 +695,7 @@ function PageIndex({ activeId }: { activeId: string }) {
     // `fixed` e não `sticky`: o `.orion-shell` tem `overflow-x: hidden`, que anula o
     // sticky. Sem `left`, o fixed fica na posição horizontal do <aside>.
     <nav aria-label="Nesta página" style={{ position: 'fixed', top: 96, width: 200, maxHeight: 'calc(100vh - 120px)', overflowY: 'auto' }}>
-      <div style={{ fontSize: 12, color: 'var(--o-dim)', marginBottom: 12, paddingLeft: 16 }}>Nesta página</div>
+      <div style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-dim)', marginBottom: 12, paddingLeft: 16 }}>Nesta página</div>
       <div style={{ position: 'relative' }}>
         <span aria-hidden style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: 1, background: 'var(--o-b1)' }} />
         {marker && (
@@ -771,10 +768,8 @@ export default function TiposAgentes() {
     a2: { name: 'Agente 2 — Low Ticket',  desc: 'Produto de compra rápida. O agente vende sozinho, sem precisar de você.' },
     a3: { name: 'Agente 3 — Híbrido',     desc: 'Você precisa aparecer, mas só na hora certa. O agente cuida de tudo antes e depois da sua sessão.' },
   };
-
-  const mono = "'JetBrains Mono', monospace";
   const sec: React.CSSProperties = { padding: '56px 0 48px', borderBottom: '1px solid var(--o-b1)' };
-  const eyebrow: React.CSSProperties = { fontFamily: mono, fontSize: 9, letterSpacing: 3, textTransform: 'uppercase', color: 'var(--o-dim)', marginBottom: 10 };
+  const eyebrow: React.CSSProperties = { fontSize: 'var(--o-fs-xs)', letterSpacing: 3, textTransform: 'uppercase', color: 'var(--o-dim)', marginBottom: 10 };
   const sTitle: React.CSSProperties = { fontFamily: "'Playfair Display', serif", fontSize: 28, fontWeight: 400, lineHeight: 1.2, marginBottom: 14, color: 'var(--o-text)' };
   const sIntro: React.CSSProperties = { fontSize: 15, color: 'var(--o-sub)', lineHeight: 1.8, fontWeight: 300, maxWidth: 640, marginBottom: 28 };
 
@@ -787,17 +782,17 @@ export default function TiposAgentes() {
 
       {/* Topbar */}
       <header className="o-topbar">
-        <div className="font-mono-orion" style={{ fontSize: 13, letterSpacing: 2.5, textTransform: 'uppercase', color: 'var(--o-sub)', paddingRight: 24, borderRight: '1px solid var(--o-b1)', marginRight: 20, whiteSpace: 'nowrap' }}>
+        <div className="font-data-orion" style={{ fontSize: 'var(--o-fs-base)', letterSpacing: 2.5, textTransform: 'uppercase', color: 'var(--o-sub)', paddingRight: 24, borderRight: '1px solid var(--o-b1)', marginRight: 20, whiteSpace: 'nowrap' }}>
           Orion CRM
         </div>
-        <div className="font-mono-orion" style={{ fontSize: 12, letterSpacing: '1.2px', color: 'var(--o-dim)', display: 'flex', alignItems: 'center', gap: 8 }}>
+        <div className="font-data-orion" style={{ fontSize: 'var(--o-fs-base)', letterSpacing: '1.2px', color: 'var(--o-dim)', display: 'flex', alignItems: 'center', gap: 8 }}>
           <span>Identidade do Agente</span><span>›</span>
           <span style={{ color: 'var(--o-text)' }}>Tipos de Agentes</span>
         </div>
         <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 10 }}>
-          <button onClick={() => document.getElementById('s-faq')?.scrollIntoView({ behavior: 'smooth' })}  className="o-btn" style={{ fontSize: 11 }}>Dúvidas frequentes</button>
-          <button onClick={() => document.getElementById('s-quiz')?.scrollIntoView({ behavior: 'smooth' })} className="o-btn" style={{ fontSize: 11, color: 'var(--o-active)', borderColor: 'rgba(80,216,200,0.4)' }}>Qual agente é pra mim?</button>
-          <Link to="/ai-profile" className="o-btn" style={{ fontSize: 11 }}>← Configuração</Link>
+          <button onClick={() => document.getElementById('s-faq')?.scrollIntoView({ behavior: 'smooth' })}  className="o-btn">Dúvidas frequentes</button>
+          <button onClick={() => document.getElementById('s-quiz')?.scrollIntoView({ behavior: 'smooth' })} className="o-btn" style={{ color: 'var(--o-active)', borderColor: 'rgba(80,216,200,0.4)' }}>Qual agente é pra mim?</button>
+          <Link to="/ai-profile" className="o-btn">← Configuração</Link>
         </div>
       </header>
 
@@ -806,7 +801,7 @@ export default function TiposAgentes() {
 
         {/* ══ HERO ══ */}
         <section id="s-topo" style={{ ...sec, paddingTop: 64 }}>
-          <div style={{ ...eyebrow, marginBottom: 14 }}>Central de Ajuda · Orion CRM</div>
+          <div className="font-data-orion" style={{ ...eyebrow, marginBottom: 14 }}>Central de Ajuda · Orion CRM</div>
           <h1 style={{ fontFamily: "'Playfair Display', serif", fontSize: 40, fontWeight: 400, lineHeight: 1.1, marginBottom: 18, color: 'var(--o-text)' }}>
             Entenda os Agentes<br /><em style={{ fontStyle: 'italic', color: 'var(--o-sub)' }}>de Vendas com IA</em>
           </h1>
@@ -822,11 +817,11 @@ export default function TiposAgentes() {
                   onMouseEnter={e => (e.currentTarget.style.transform = 'translateY(-2px)')}
                   onMouseLeave={e => (e.currentTarget.style.transform = 'none')}
                 >
-                  <div style={{ fontFamily: mono, fontSize: 9, letterSpacing: 2, textTransform: 'uppercase', background: c, color: '#0d0e14', padding: '3px 9px', borderRadius: 2, marginBottom: 12, display: 'inline-block', fontWeight: 600 }}>{a.chip}</div>
+                  <div className="font-data-orion" style={{ fontSize: 'var(--o-fs-xs)', letterSpacing: 2, textTransform: 'uppercase', background: c, color: '#0d0e14', padding: '3px 9px', borderRadius: 2, marginBottom: 12, display: 'inline-block', fontWeight: 600 }}>{a.chip}</div>
                   <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--o-text)', marginBottom: 6 }}>{a.title}</div>
-                  <div style={{ fontSize: 12.5, color: 'var(--o-sub)', lineHeight: 1.6, marginBottom: 12 }}>{a.desc.slice(0, 90)}…</div>
-                  <div style={{ fontSize: 11, color: 'var(--o-dim)', fontFamily: mono, letterSpacing: 0.5 }}>{a.useCases.join(' · ')}</div>
-                  <div style={{ fontSize: 12, fontWeight: 600, color: c, marginTop: 14 }}>Ver pipeline completo →</div>
+                  <div style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-sub)', lineHeight: 1.6, marginBottom: 12 }}>{a.desc.slice(0, 90)}…</div>
+                  <div className="font-data-orion" style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-dim)', letterSpacing: 0.5 }}>{a.useCases.join(' · ')}</div>
+                  <div style={{ fontSize: 'var(--o-fs-base)', fontWeight: 600, color: c, marginTop: 14 }}>Ver pipeline completo →</div>
                 </button>
               );
             })}
@@ -835,12 +830,12 @@ export default function TiposAgentes() {
 
         {/* ══ O QUE É UM AGENTE ══ */}
         <section id="s-intro" style={sec}>
-          <div style={eyebrow}>Começando por aqui</div>
+          <div className="font-data-orion" style={eyebrow}>Começando por aqui</div>
           <h2 style={sTitle}>O que é um Agente de Vendas com IA?</h2>
           <p style={sIntro}>Um agente é um assistente virtual que conversa com seus leads automaticamente. Ele segue um roteiro de vendas configurado por você, filtra quem tem potencial real de compra e só chama você quando faz sentido.</p>
           <div style={{ background: 'rgba(80,216,200,0.05)', border: '1px solid rgba(80,216,200,0.15)', borderRadius: 8, padding: '16px 20px', marginBottom: 24, display: 'flex', gap: 14, alignItems: 'flex-start' }}>
             <span style={{ fontSize: 20, flexShrink: 0 }}>💡</span>
-            <p style={{ fontSize: 13.5, color: 'var(--o-sub)', lineHeight: 1.7 }}>
+            <p style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-sub)', lineHeight: 1.7 }}>
               <strong style={{ color: 'var(--o-text)' }}>Pense assim:</strong> é como contratar um vendedor que nunca dorme, responde na hora, faz as perguntas certas e te avisa quando o lead está pronto para fechar. A diferença é que ele é 100% automatizado e você configura como ele deve agir.
             </p>
           </div>
@@ -853,11 +848,11 @@ export default function TiposAgentes() {
               <div key={c.title} style={{ background: 'var(--o-s1)', border: '1px solid var(--o-b1)', borderRadius: 8, padding: '18px 16px' }}>
                 <div style={{ fontSize: 22, marginBottom: 12 }}>{c.icon}</div>
                 <h3 style={{ fontSize: 14, fontWeight: 600, color: 'var(--o-text)', marginBottom: 8 }}>{c.title}</h3>
-                <p style={{ fontSize: 13, color: 'var(--o-sub)', lineHeight: 1.7 }}>{c.desc}</p>
+                <p style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-sub)', lineHeight: 1.7 }}>{c.desc}</p>
               </div>
             ))}
           </div>
-          <div style={{ background: 'rgba(255,154,96,0.06)', border: '1px solid rgba(255,154,96,0.2)', borderRadius: 8, padding: '14px 18px', display: 'flex', gap: 12, alignItems: 'flex-start', fontSize: 13.5, color: 'var(--o-sub)', lineHeight: 1.65 }}>
+          <div style={{ background: 'rgba(255,154,96,0.06)', border: '1px solid rgba(255,154,96,0.2)', borderRadius: 8, padding: '14px 18px', display: 'flex', gap: 12, alignItems: 'flex-start', fontSize: 'var(--o-fs-base)', color: 'var(--o-sub)', lineHeight: 1.65 }}>
             <span style={{ flexShrink: 0, fontSize: 16 }}>⚠️</span>
             <span><strong style={{ color: 'var(--o-text)' }}>Importante:</strong> o agente não substitui o relacionamento humano em vendas complexas. Ele prepara o terreno — você fecha. Nos processos mais simples (low ticket), ele fecha sozinho.</span>
           </div>
@@ -865,7 +860,7 @@ export default function TiposAgentes() {
 
         {/* ══ INBOUND vs OUTBOUND ══ */}
         <section id="s-inout" style={sec}>
-          <div style={eyebrow}>Conceito fundamental</div>
+          <div className="font-data-orion" style={eyebrow}>Conceito fundamental</div>
           <h2 style={sTitle}>Inbound e Outbound: qual a diferença?</h2>
           <p style={sIntro}>Antes de escolher seu agente, você precisa entender de onde vêm seus leads. Isso muda completamente o caminho que o agente vai percorrer com cada pessoa.</p>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginBottom: 24 }}>
@@ -874,12 +869,12 @@ export default function TiposAgentes() {
               { side: 'out' as const, label: 'Outbound', title: 'Você foi até o lead', desc: 'O lead ainda não sabe que tem o problema — ou não te conhece. Você aborda primeiro, baseado no perfil que ele tem.', examples: ['Lista de empresas do LinkedIn','Base de contatos do seu setor','Ex-leads que não fecharam antes','Seguidores frios das redes sociais'], c: '#e07060' },
             ].map(({ side, label, title, desc, examples, c }) => (
               <div key={side} style={{ background: `${c}06`, border: `1px solid ${c}30`, borderRadius: 8, padding: '18px 20px' }}>
-                <div style={{ fontFamily: mono, fontSize: 9, letterSpacing: 2, textTransform: 'uppercase', background: c, color: '#0d0e14', padding: '3px 9px', borderRadius: 2, marginBottom: 12, display: 'inline-block', fontWeight: 600 }}>{label}</div>
+                <div className="font-data-orion" style={{ fontSize: 'var(--o-fs-xs)', letterSpacing: 2, textTransform: 'uppercase', background: c, color: '#0d0e14', padding: '3px 9px', borderRadius: 2, marginBottom: 12, display: 'inline-block', fontWeight: 600 }}>{label}</div>
                 <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--o-text)', marginBottom: 6 }}>{title}</div>
-                <div style={{ fontSize: 13, color: 'var(--o-sub)', lineHeight: 1.7, marginBottom: 12 }}>{desc}</div>
+                <div style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-sub)', lineHeight: 1.7, marginBottom: 12 }}>{desc}</div>
                 {examples.map(ex => (
-                  <div key={ex} style={{ fontSize: 12.5, color: 'var(--o-dim)', padding: '5px 0', borderTop: `1px solid ${c}15`, display: 'flex', gap: 8 }}>
-                    <span style={{ opacity: 0.5, fontSize: 11, flexShrink: 0, marginTop: 2 }}>→</span>{ex}
+                  <div key={ex} style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-dim)', padding: '5px 0', borderTop: `1px solid ${c}15`, display: 'flex', gap: 8 }}>
+                    <span style={{ opacity: 0.5, fontSize: 'var(--o-fs-sm)', flexShrink: 0, marginTop: 2 }}>→</span>{ex}
                   </div>
                 ))}
               </div>
@@ -887,7 +882,7 @@ export default function TiposAgentes() {
           </div>
           <div style={{ background: 'rgba(80,216,200,0.05)', border: '1px solid rgba(80,216,200,0.15)', borderRadius: 8, padding: '16px 20px', display: 'flex', gap: 14, alignItems: 'flex-start' }}>
             <span style={{ fontSize: 20, flexShrink: 0 }}>🪟</span>
-            <p style={{ fontSize: 13.5, color: 'var(--o-sub)', lineHeight: 1.7 }}>
+            <p style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-sub)', lineHeight: 1.7 }}>
               <strong style={{ color: 'var(--o-text)' }}>Analogia simples:</strong> Inbound é quando o cliente entra na loja porque viu a vitrine. Outbound é quando você vai até a rua oferecer o produto para quem passa. No inbound, a dor já existe — você valida o perfil. No outbound, o perfil é presumido — você precisa despertar a dor.
             </p>
           </div>
@@ -895,7 +890,7 @@ export default function TiposAgentes() {
 
         {/* ══ QUIZ ══ */}
         <section id="s-quiz" style={sec}>
-          <div style={eyebrow}>Encontre o seu</div>
+          <div className="font-data-orion" style={eyebrow}>Encontre o seu</div>
           <h2 style={sTitle}>Qual agente é o certo para o meu negócio?</h2>
           <p style={sIntro}>Responda as perguntas abaixo para descobrir qual tipo de agente se encaixa melhor na sua realidade.</p>
           {QUIZ.map((quiz, qi) => {
@@ -904,7 +899,7 @@ export default function TiposAgentes() {
               <div key={qi} style={{ background: 'var(--o-s1)', border: '1px solid var(--o-b1)', borderRadius: 10, overflow: 'hidden', marginBottom: 20 }}>
                 <div style={{ padding: '18px 22px', borderBottom: '1px solid var(--o-b1)' }}>
                   <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--o-text)', marginBottom: 4 }}>{quiz.q}</div>
-                  <div style={{ fontSize: 12, color: 'var(--o-dim)', fontFamily: mono }}>{quiz.hint}</div>
+                  <div className="font-data-orion" style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-dim)' }}>{quiz.hint}</div>
                 </div>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr' }}>
                   {quiz.options.map((opt, oi) => {
@@ -912,7 +907,7 @@ export default function TiposAgentes() {
                     const c = agentColor[opt.agent];
                     return (
                       <button key={oi} onClick={() => setQuizAnswers(prev => ({ ...prev, [qi]: opt.agent }))}
-                        style={{ padding: '14px 18px', border: 'none', cursor: 'pointer', textAlign: 'left', borderRight: oi % 2 === 0 ? '1px solid var(--o-b1)' : undefined, borderBottom: oi < 2 ? '1px solid var(--o-b1)' : undefined, background: selected ? `${c}12` : 'transparent', color: selected ? c : 'var(--o-sub)', fontSize: 13, fontWeight: selected ? 600 : 400, transition: 'all .15s' }}>
+                        style={{ padding: '14px 18px', border: 'none', cursor: 'pointer', textAlign: 'left', borderRight: oi % 2 === 0 ? '1px solid var(--o-b1)' : undefined, borderBottom: oi < 2 ? '1px solid var(--o-b1)' : undefined, background: selected ? `${c}12` : 'transparent', color: selected ? c : 'var(--o-sub)', fontSize: 'var(--o-fs-base)', fontWeight: selected ? 600 : 400, transition: 'all .15s' }}>
                         {opt.label}
                       </button>
                     );
@@ -920,9 +915,9 @@ export default function TiposAgentes() {
                 </div>
                 {answer && (
                   <div style={{ padding: '16px 22px', borderTop: '1px solid var(--o-b1)', background: 'rgba(255,255,255,0.02)', animation: 'o-fade-in 0.3s ease' }}>
-                    <div style={{ fontFamily: mono, fontSize: 9, letterSpacing: 2, textTransform: 'uppercase', color: 'var(--o-dim)', marginBottom: 6 }}>Sugestão</div>
+                    <div className="font-data-orion" style={{ fontSize: 'var(--o-fs-xs)', letterSpacing: 2, textTransform: 'uppercase', color: 'var(--o-dim)', marginBottom: 6 }}>Sugestão</div>
                     <div style={{ fontSize: 14, fontWeight: 600, color: agentColor[answer], marginBottom: 4 }}>✓ {quizResults[answer].name}</div>
-                    <div style={{ fontSize: 12.5, color: 'var(--o-sub)', lineHeight: 1.65 }}>{quizResults[answer].desc}</div>
+                    <div style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-sub)', lineHeight: 1.65 }}>{quizResults[answer].desc}</div>
                   </div>
                 )}
               </div>
@@ -932,7 +927,7 @@ export default function TiposAgentes() {
 
         {/* ══ PIPELINES ══ */}
         <section id="s-pipelines" style={{ ...sec, borderBottom: 'none' }}>
-          <div style={eyebrow}>Os 3 agentes em detalhe</div>
+          <div className="font-data-orion" style={eyebrow}>Os 3 agentes em detalhe</div>
           <h2 style={sTitle}>Pipeline completo por tipo de agente</h2>
           <p style={sIntro}>As etapas exclusivas de cada jornada aparecem lado a lado. Após o ponto de convergência, o pipeline é único — sem duplicação. Clique em qualquer etapa para expandir.</p>
           {AGENTS.map((agent, ai) => {
@@ -942,19 +937,19 @@ export default function TiposAgentes() {
                 {/* Agent header */}
                 <div style={{ marginBottom: 24, paddingBottom: 24, borderBottom: `1px solid ${color}33`, display: 'grid', gridTemplateColumns: '1fr auto', gap: 24, alignItems: 'start' }}>
                   <div>
-                    <div style={{ fontFamily: mono, fontSize: 9, letterSpacing: 3, textTransform: 'uppercase', padding: '4px 12px', borderRadius: 3, marginBottom: 14, display: 'inline-block', color, background: `${color}18`, border: `1px solid ${color}55` }}>{agent.chip}</div>
+                    <div className="font-data-orion" style={{ fontSize: 'var(--o-fs-xs)', letterSpacing: 3, textTransform: 'uppercase', padding: '4px 12px', borderRadius: 3, marginBottom: 14, display: 'inline-block', color, background: `${color}18`, border: `1px solid ${color}55` }}>{agent.chip}</div>
                     <h3 style={{ fontFamily: "'Playfair Display', serif", fontSize: 30, fontWeight: 400, lineHeight: 1.15, marginBottom: 10, color: 'var(--o-text)' }}>
                       {agent.title}<br /><em style={{ fontStyle: 'italic', color: 'var(--o-sub)', fontSize: 26 }}>{agent.subtitle}</em>
                     </h3>
-                    <p style={{ fontSize: 13.5, color: 'var(--o-sub)', lineHeight: 1.75, fontWeight: 300, maxWidth: 500, marginBottom: 16 }}>{agent.desc}</p>
+                    <p style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-sub)', lineHeight: 1.75, fontWeight: 300, maxWidth: 500, marginBottom: 16 }}>{agent.desc}</p>
                     <div style={{ background: `${color}06`, border: `1px solid ${color}20`, borderRadius: 8, padding: '14px 18px', display: 'flex', gap: 12, alignItems: 'flex-start' }}>
                       <span style={{ fontSize: 16, flexShrink: 0 }}>🎯</span>
-                      <p style={{ fontSize: 13, color: 'var(--o-sub)', lineHeight: 1.7 }}><strong style={{ color: 'var(--o-text)' }}>Como funciona na prática:</strong> {agent.analogy}</p>
+                      <p style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-sub)', lineHeight: 1.7 }}><strong style={{ color: 'var(--o-text)' }}>Como funciona na prática:</strong> {agent.analogy}</p>
                     </div>
                   </div>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 6, alignItems: 'flex-end' }}>
                     {agent.useCases.map(uc => (
-                      <span key={uc} style={{ fontFamily: mono, fontSize: 10, color: 'var(--o-dim)', padding: '4px 12px', border: '1px solid var(--o-b1)', borderRadius: 3, whiteSpace: 'nowrap' }}>{uc}</span>
+                      <span key={uc} className="font-data-orion" style={{ fontSize: 'var(--o-fs-xs)', color: 'var(--o-dim)', padding: '4px 12px', border: '1px solid var(--o-b1)', borderRadius: 3, whiteSpace: 'nowrap' }}>{uc}</span>
                     ))}
                   </div>
                 </div>
@@ -967,14 +962,14 @@ export default function TiposAgentes() {
 
         {/* ══ GLOSSÁRIO ══ */}
         <section id="s-gloss" style={{ ...sec, marginTop: 56 }}>
-          <div style={eyebrow}>Referência</div>
+          <div className="font-data-orion" style={eyebrow}>Referência</div>
           <h2 style={sTitle}>Glossário — termos que você vai encontrar</h2>
           <p style={sIntro}>Definições simples para os termos técnicos usados nas configurações e pipelines.</p>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
             {GLOSSARY.map(({ term, def }) => (
               <div key={term} style={{ background: 'var(--o-s1)', border: '1px solid var(--o-b1)', borderRadius: 8, padding: '14px 16px' }}>
-                <div style={{ fontFamily: mono, fontSize: 11.5, fontWeight: 500, color: 'var(--o-active)', marginBottom: 5 }}>{term}</div>
-                <div style={{ fontSize: 12.5, color: 'var(--o-sub)', lineHeight: 1.6 }}>{def}</div>
+                <div className="font-data-orion" style={{ fontSize: 'var(--o-fs-sm)', fontWeight: 500, color: 'var(--o-active)', marginBottom: 5 }}>{term}</div>
+                <div style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-sub)', lineHeight: 1.6 }}>{def}</div>
               </div>
             ))}
           </div>
@@ -982,17 +977,17 @@ export default function TiposAgentes() {
 
         {/* ══ FAQ ══ */}
         <section id="s-faq" style={sec}>
-          <div style={eyebrow}>Dúvidas frequentes</div>
+          <div className="font-data-orion" style={eyebrow}>Dúvidas frequentes</div>
           <h2 style={sTitle}>Perguntas frequentes</h2>
           {FAQ.map((item, i) => (
             <div key={i} style={{ borderBottom: '1px solid var(--o-b1)' }}>
               <button onClick={() => setOpenFaqs(prev => { const s = new Set(prev); s.has(i) ? s.delete(i) : s.add(i); return s; })}
                 style={{ width: '100%', padding: '16px 0', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, background: 'transparent', border: 'none', color: 'var(--o-text)', fontSize: 14, fontWeight: 500, cursor: 'pointer', textAlign: 'left' }}>
                 {item.q}
-                <span style={{ color: 'var(--o-dim)', fontSize: 12, flexShrink: 0, display: 'inline-block', transition: 'transform 0.2s', transform: openFaqs.has(i) ? 'rotate(180deg)' : 'none' }}>▾</span>
+                <span style={{ color: 'var(--o-dim)', fontSize: 'var(--o-fs-base)', flexShrink: 0, display: 'inline-block', transition: 'transform 0.2s', transform: openFaqs.has(i) ? 'rotate(180deg)' : 'none' }}>▾</span>
               </button>
               {openFaqs.has(i) && (
-                <div style={{ padding: '0 0 18px', fontSize: 13.5, color: 'var(--o-sub)', lineHeight: 1.75, animation: 'o-fade-in 0.2s ease' }}>{item.a}</div>
+                <div style={{ padding: '0 0 18px', fontSize: 'var(--o-fs-base)', color: 'var(--o-sub)', lineHeight: 1.75, animation: 'o-fade-in 0.2s ease' }}>{item.a}</div>
               )}
             </div>
           ))}
