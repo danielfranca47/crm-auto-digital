@@ -166,7 +166,41 @@ e os 25 `fontFamily: mono` passam à voz de dados do sistema, levando com eles o
 
 | # | Commit | O que foi implementado |
 |---|---|---|
-| 1 | `(a registar)` | — |
+| 1 | `c5f082c7` | 62 tamanhos na escala, a fonte fantasma fora |
+
+**Relatório da Fase 2, em linguagem simples**
+
+A página tinha dois defeitos e os dois estão corrigidos.
+
+**O texto minúsculo.** Havia 62 tamanhos escritos à mão abaixo do mínimo que o
+sistema fixa (12px), alguns a 7,5px — menos de dois terços do mínimo. Passaram
+todos para a escala. Medido na página desenhada, e não no código: **218
+elementos estavam abaixo do mínimo, agora são zero.**
+
+**Uma fonte que não existe.** A página pedia «JetBrains Mono» em 25 sítios — e
+essa fonte **não está carregada em lado nenhum** do projecto. O que aparecia era
+a letra monoespaçada que cada sistema operativo escolhe: uma no Windows, outra
+no Mac, outra no telemóvel. É precisamente o problema que levou a tirar os emoji
+dos ícones. Esses 25 sítios passaram a usar a letra de controlo do sistema.
+
+**O que deliberadamente não fiz.** O item M4 também mandava tirar as maiúsculas
+forçadas e o espaçamento largo entre letras. Não são defeito — são escolha
+visual —, e o combinado para esta fatia foi corrigir só o que está partido. Fica
+à sua decisão. De passagem: a premissa do M4 nesse ponto está errada, porque diz
+que «os textos de origem já estão em caixa normal», mas os rótulos BOT, HUMANO e
+BOT+HUM estão em maiúsculas no próprio código — tirar o estilo não lhes tocaria.
+
+**A medição.** Escrevi antes de correr a lista do que devia mudar, e bateu certo:
+só esta página mudou (330 dos 730 elementos), **nada apareceu nem desapareceu**,
+e os outros quatro ecrãs ficaram iguais. Apareceu uma diferença fora da lista —
+o espaçador da barra de topo encolheu de 599 para 481 píxeis —, mas é
+consequência directa de o texto à esquerda dele ter crescido, não uma mudança
+independente.
+
+**O que a medição não cobre:** ela não regista larguras nem alturas de
+propósito, por isso não vê texto a passar para a linha de baixo. Como o texto
+cresceu, confirmo isso à vista no fim da Fase 3, quando a página estiver final —
+é o Cenário C.
 
 ---
 

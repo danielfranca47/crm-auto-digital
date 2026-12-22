@@ -57,7 +57,10 @@ const puppeteer = (await import(pathToFileURL(path.resolve(PPTR_CORE)).href))
 const CFG = JSON.parse(fs.readFileSync(path.join(AQUI, "alvos.json"), "utf8"));
 const DIR_REF = path.join(AQUI, "referencia");
 const DIR_OUT = path.join(AQUI, "resultado");
+const destinoCapturas = path.join(AQUI, "capturas");
 fs.mkdirSync(MODO === "referencia" ? DIR_REF : DIR_OUT, { recursive: true });
+if (process.env.CAPTURAR === "1")
+  fs.mkdirSync(destinoCapturas, { recursive: true });
 
 // ── API simulada ───────────────────────────────────────────────────────────
 // Sem backend: o ecrã tem de desenhar na mesma, e sempre com os mesmos dados,
@@ -690,6 +693,18 @@ for (const tema of ["dark", "light"]) {
       for (const p of problemas) console.log(`      ${p}`);
       relatorio.push({ etiqueta, estado: "falhou", problemas });
       continue;
+    }
+
+    // Captura opcional, so com CAPTURAR=1. Nao e para comparar pixeis -- isso
+    // foi tentado e deitado fora. E para a pessoa poder OLHAR: a fotografia de
+    // estilos nao regista larguras nem alturas de proposito, por isso nao ve
+    // texto a passar para a linha de baixo. Quando uma fatia faz o texto
+    // crescer, isso so se confirma a vista.
+    if (process.env.CAPTURAR === "1") {
+      const png = path.join(destinoCapturas, `${etiqueta}.png`);
+      await pagina
+        .screenshot({ path: png, fullPage: process.env.CAPTURAR_TUDO === "1" })
+        .catch((e) => console.log(`      (captura falhou: ${e.message})`));
     }
 
     const foto = await fotografarEstilos(pagina);

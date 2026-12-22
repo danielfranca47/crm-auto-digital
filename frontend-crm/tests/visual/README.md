@@ -164,6 +164,26 @@ ensina a ignorar o relatório. Quem lhe mexer confirma-o à mão.
 
 ---
 
+## Capturas, para olhar (não para comparar)
+
+`CAPTURAR=1` guarda um PNG por alvo em `capturas/`. **Não é para comparar
+píxeis** — isso foi tentado e deitado fora. É porque a fotografia de estilos não
+regista larguras nem alturas de propósito, e por isso **não vê texto a passar
+para a linha de baixo**. Quando uma fatia faz o texto crescer, isso só se
+confirma à vista.
+
+```bash
+CAPTURAR=1 node tests/visual/orion-regressao.mjs comparar tipos-agentes
+```
+
+`CAPTURAR_TUDO=1` tenta a página inteira em vez da janela. **Nesta máquina falha
+em páginas longas** com `Page.captureScreenshot timed out` — o mesmo motivo que
+matou a comparação por píxeis. Numa página de ~10000px de altura saiu uma vez e
+falhou na seguinte. Contar com a captura da janela; a da página inteira é um
+extra que às vezes dá.
+
+---
+
 ## O guião irmão: classes que não existem
 
 `classes-em-falta.mjs`, na mesma pasta, não abre browser nenhum: confirma que toda
