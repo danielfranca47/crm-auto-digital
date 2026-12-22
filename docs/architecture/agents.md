@@ -533,6 +533,30 @@ glifos de interface não entra texto a fazer de ícone: a seta do `EditCard` é
 `ArrowLeft`/`ArrowUpDown`/`HelpCircle`. Um caractere tipográfico num botão vem de
 uma fonte diferente da do rótulo ao lado, com outro peso e outra linha de base —
 e, quando a fonte não o tem (foi o caso dos `①`–`⑧`), de uma fonte do sistema.
+Nem emoji: quem os desenha é o sistema operativo, o mesmo glifo não se parece no
+Windows, no Mac e no telemóvel, e nenhum token do Orion lhe toca — nem cor, nem
+traço.
+
+**Dois mapas de ícones, um por vocabulário**, ambos em
+`frontend-crm/src/components/agente/`:
+
+- `layerMeta.tsx` — `LAYER_META` + `LayerIcon`: um ícone por secção/camada, para a
+  barra de navegação e o cabeçalho da camada no Resumo.
+- `blockMeta.tsx` — `BLOCK_META` + `BlockIcon` e `MediaIcon`: um ícone por tipo de
+  bloco da Camada 7 (`SalesFlowBlockTypeId`), para as grelhas de escolha de tipo,
+  o cabeçalho do gatilho e as linhas de bloco de cada fase; o `MediaIcon` serve o
+  `MediaPreviewChip` quando o ficheiro não é imagem. O `BlockIcon` veste por
+  omissão a cor da categoria do bloco (`BLOCK_META[...].color`), a mesma da
+  moldura, do selo e da linha vertical do grupo.
+
+As etiquetas de `SALES_FLOW_BLOCK_CATEGORIES` (`types/agente.ts`, usadas só pela
+Camada 7) não levam emoji: a aba já vem tingida pela cor da categoria, e um emoji
+ao lado dos ícones destes mapas destoava.
+
+Em ambos o ícone é `aria-hidden` — o rótulo ao lado já diz o nome, e um leitor de
+ecrã a anunciar os dois leria tudo a dobrar. Um botão que seja só ícone leva
+`aria-label`, senão fica sem nome acessível. Tamanhos: 15–16px, e 18px só no card
+de escolha de tipo de bloco e no cabeçalho do gatilho.
 
 `.font-mono-orion` é o nome antigo de `.font-data-orion` e aponta para a mesma
 sans. Só `TiposAgentes.tsx` e `DebugAiProfile.tsx` ainda o chamam — ao passar

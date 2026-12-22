@@ -158,6 +158,9 @@ export const SALES_FLOW_BLOCK_TYPE_LABELS: Record<SalesFlowBlockTypeId, string> 
   espera:          'Espera (Smart Delay)',
 };
 
+// Os rótulos não levam emoji: as abas já vêm tingidas pela cor da categoria, e um
+// emoji é desenhado pelo sistema operativo — ao lado dos ícones de `blockMeta.tsx`,
+// desenhados pela aplicação, destoava.
 export const SALES_FLOW_BLOCK_CATEGORIES: {
   id: 'trigger' | 'action' | 'logic';
   label: string;
@@ -165,17 +168,17 @@ export const SALES_FLOW_BLOCK_CATEGORIES: {
 }[] = [
   {
     id: 'trigger',
-    label: '⚡ Gatilho',
+    label: 'Gatilho',
     types: ['phase_trigger', 'kw_trigger', 'no_reply_trigger', 'intent_trigger'],
   },
   {
     id: 'action',
-    label: '🎯 Ação',
+    label: 'Ação',
     types: ['orientacao', 'mensagem', 'midia', 'avancar_fase', 'webhook'],
   },
   {
     id: 'logic',
-    label: '🔀 Lógica',
+    label: 'Lógica',
     types: ['condicao', 'espera'],
   },
 ];

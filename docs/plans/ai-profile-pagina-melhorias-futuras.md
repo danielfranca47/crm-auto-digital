@@ -104,33 +104,6 @@ a seguir é o mesmo: `SLUG_BY_PANEL`/`PANEL_BY_SLUG` e um nível a mais na rota,
 documentado em [`docs/architecture/agents.md`](../architecture/agents.md),
 secção "UI de `/ai-profile`".
 
-## M7 — A Camada 7 usa emoji como ícones dos blocos
-
-**Prioridade: BAIXA**
-
-> Contexto: item deixado de fora da graduação de
-> `feat-tipografia-icones-agente.md`, que deu um ícone `lucide-react` a cada
-> camada e tirou os glifos `①`–`⑧` escritos no texto.
-
-`frontend-crm/src/components/agente/CamadaFluxoVenda.tsx` tem 21 sítios a
-desenhar `BLOCK_META[...].icon` — emoji — como texto, entre 14 e 20px. São dois
-problemas:
-
-- **É um segundo vocabulário de ícones** a viver ao lado do `LAYER_META`, com
-  outro desenho, outro peso e outro alinhamento vertical.
-- **Um emoji não é desenhado pela aplicação.** Quem o desenha é o sistema
-  operativo: o mesmo bloco não se parece no Windows do cliente, no Mac e no
-  telemóvel. Nenhum token do Orion lhe toca — nem cor, nem traço.
-
-O trabalho é o mesmo padrão do `layerMeta.tsx`: um ícone `lucide-react` por tipo
-de bloco, num mapa só, a 15–16px e `aria-hidden`, com o rótulo ao lado a dizer o
-nome. As regras de ícone estão em
-[`docs/architecture/agents.md`](../architecture/agents.md), secção
-"Tipografia e cor".
-
-O gatilho natural é mexer na Camada 7 por outro motivo — fazer as duas coisas na
-mesma passagem evita um segundo ciclo de validação visual no mesmo ecrã.
-
 ## M8 — Dois modelos de gravação no mesmo painel (Informações gerais do negócio)
 
 **Prioridade: BAIXA**
@@ -173,3 +146,27 @@ aparência não regride.
 
 > Este item surgiu como "Ajuste possível" na graduação de
 > `fix-tokens-orion-inexistentes.md`.
+
+## M10 — A lista de blocos da Camada 7 mostra o nome técnico do tipo
+
+**Prioridade: BAIXA**
+
+Em `frontend-crm/src/components/agente/CamadaFluxoVenda.tsx`, o `BlockRow`
+desenha o tipo do bloco com `block.typeId.replace(/_/g, ' ')` — o valor cru da
+base de dados com os sublinhados trocados por espaços. Quem abre uma fase lê
+**"kw trigger"**, **"avancar fase"**, **"midia"**, **"no reply trigger"**.
+
+O rótulo legível já existe e já está a ser usado a dois centímetros de distância:
+`BLOCK_TYPE_LABELS` (`blockMeta.tsx`) diz "Palavra-chave", "Avançar Fase",
+"Enviar Mídia", "Sem resposta", e é o que aparece nos cards de escolha de tipo e
+no cabeçalho do gatilho. Só a linha do bloco é que não o usa.
+
+A troca é de uma linha. O que a torna maior do que parece é a decisão de estilo:
+o rótulo da linha está em maiúsculas de 12px com `letter-spacing`, pensado para o
+texto curto em minúsculas; "Lógica de Ramificação" é bem mais longo do que
+"condicao" e pode partir a linha nas larguras estreitas. Ver como o
+`BranchGroupRow`, logo abaixo, já resolve o mesmo problema — escreve
+"Lógica de Ramificação" por extenso e sem maiúsculas forçadas.
+
+> Este item surgiu como "Ajuste possível" na graduação de
+> `fix-m7-icones-blocos-camada-7.md`.
