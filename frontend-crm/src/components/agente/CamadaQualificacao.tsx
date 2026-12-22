@@ -1469,7 +1469,7 @@ function DrawerGerarCampos({
 
     if (isEditing) {
       return (
-        <div key={f.key} style={{ padding: '10px 12px', background: 'var(--o-b1)', borderRadius: 6, marginBottom: 8, border: '1px solid color-mix(in srgb, var(--o-purple, #7c3aed) 50%, transparent)' }}>
+        <div key={f.key} style={{ padding: '10px 12px', background: 'var(--o-b1)', borderRadius: 6, marginBottom: 8, border: '1px solid color-mix(in srgb, var(--o-purple) 50%, transparent)' }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             <div>
               <div style={{ fontSize: 'var(--o-fs-xs)', color: 'var(--o-dim)', marginBottom: 3 }}>Label</div>
@@ -1598,7 +1598,7 @@ function DrawerGerarCampos({
 
         <div className="o-modal-body" style={{ maxHeight: '60vh', overflowY: 'auto' }}>
           {preview.explanation && (
-            <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-sub)', marginBottom: 16, padding: '8px 12px', background: 'var(--o-b1)', borderRadius: 6, borderLeft: '2px solid var(--o-purple, #7c3aed)' }}>
+            <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-sub)', marginBottom: 16, padding: '8px 12px', background: 'var(--o-b1)', borderRadius: 6, borderLeft: '2px solid var(--o-purple)' }}>
               {preview.explanation}
             </div>
           )}

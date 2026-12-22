@@ -477,6 +477,10 @@ Escala, em variáveis de `.orion-shell` — **piso rígido de 12px, nada abaixo
 disso em lado nenhum**, e o piso é só para selos, tags e contagens: um rótulo
 que diz o que um campo é, ou um botão que diz o que faz, vive em `--o-fs-sm`.
 
+Isto vale também para o botão **pequeno**: a `.o-btn-sm` aperta só o espaçamento e
+não desce o tamanho de letra. Um botão pequeno continua a dizer o que faz, por
+isso fica no `--o-fs-sm` — o piso não é para ele.
+
 ```
 --o-fs-display  28px   título do painel      --o-fs-base  15px   corpo, valores
 --o-fs-xl       18px   valor grande          --o-fs-sm    13px   linha secundária,
@@ -530,7 +534,8 @@ e não perdeu nada por isso.
 **Ícones são do `lucide-react`**, que já é dependência do `frontend-crm`. Nos
 glifos de interface não entra texto a fazer de ícone: a seta do `EditCard` é
 `ChevronRight`, o "Voltar" do `PanelFooter` e os botões da topbar levam
-`ArrowLeft`/`ArrowUpDown`/`HelpCircle`. Um caractere tipográfico num botão vem de
+`ArrowLeft`/`ArrowUpDown`/`HelpCircle`, e o cancelar do
+`CustomVariablesManager` é `X`. Um caractere tipográfico num botão vem de
 uma fonte diferente da do rótulo ao lado, com outro peso e outra linha de base —
 e, quando a fonte não o tem (foi o caso dos `①`–`⑧`), de uma fonte do sistema.
 Nem emoji: quem os desenha é o sistema operativo, o mesmo glifo não se parece no

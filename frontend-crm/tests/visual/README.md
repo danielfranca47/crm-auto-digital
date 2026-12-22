@@ -123,3 +123,30 @@ ensina a ignorar o relatório. Quem lhe mexer confirma-o à mão.
   abortaram corridas inteiras.
 - **Uma página só, reutilizada.** Abrir e fechar uma por alvo fazia o headless
   acumular separadores até pendurar.
+- **O Vite que o guião levanta nem sempre morre com ele.** Mata-se por
+  `taskkill /T /F`, mas já escapou um — e um Vite esquecido por corrida come a
+  máquina em silêncio. Depois de uma corrida, confirmar:
+
+  ```bash
+  powershell -NoProfile -Command "Get-CimInstance Win32_Process -Filter \"Name='node.exe'\" | Where-Object { $_.CommandLine -like '*worktrees*' } | ForEach-Object { $_.ProcessId }"
+  ```
+
+  Matar só esses — o `vite` da pasta principal é o servidor de quem está a
+  trabalhar.
+
+---
+
+## O guião irmão: classes que não existem
+
+`classes-em-falta.mjs`, na mesma pasta, não abre browser nenhum: confirma que toda
+a classe `o-*` escrita num `className` existe mesmo no `orion.css`. Foi assim que
+se descobriu que `o-btn-sm`, `o-btn-ghost` e `o-input-error` estavam escritas em 18
+sítios sem existir — e, dessas, a `o-input-error` deixava um campo com valor
+inválido igual a um válido.
+
+```bash
+node frontend-crm/tests/visual/classes-em-falta.mjs   # sai com 1 se faltar alguma
+```
+
+Corre em instantes e não precisa de referência, por isso vale a pena antes do teste
+de estilo, não depois.

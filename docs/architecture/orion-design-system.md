@@ -70,6 +70,57 @@ Num objecto de estilo, a ordem das chaves é a ordem em que a propriedade é apl
 propriedade de atalho (`border`) apaga as longas que vieram antes. O TypeScript assinala a
 chave repetida (`TS1117`), mas não a ordem — essa só se vê a medir.
 
+### Outro parente: a classe `.o-*` que não existe
+
+O mesmo silêncio da variável inexistente, mas uma camada acima. `o-btn-sm`, `o-btn-ghost` e
+`o-input-error` chegaram a estar escritas em 18 sítios **sem estarem definidas em lado
+nenhum**. Nada avisa: não há erro de build, não há aviso na consola, e o TypeScript não olha
+para dentro de uma string de `className`.
+
+O grau do estrago depende de haver ou não uma base:
+
+| Escrito | O que acontece |
+|---|---|
+| `"o-btn o-btn-sm"` com `.o-btn-sm` inexistente | a base aplica-se; perde-se só o modificador |
+| `"o-btn-sm"` sozinho, inexistente | **nenhuma regra se aplica** |
+
+O segundo caso não deixa o elemento com o aspecto nativo do browser: o *preflight* do Tailwind
+põe `border: 0` e `padding: 0` em `button`, por isso um `<button>` sem classe nenhuma fica com
+a **Literata** herdada — a serifa do corpo de texto —, sem borda, sem espaçamento e em
+`display: block`. Parece texto, não um botão.
+
+O `.o-input-error` era o caso com a base presente e o efeito na mesma invisível: o campo da
+cadência do follow-up, com um valor inválido, ficava **igual** a um campo válido.
+
+A varredura — toda a classe `o-*` escrita num `className` tem de existir no `orion.css`:
+
+```bash
+node frontend-crm/tests/visual/classes-em-falta.mjs   # sai com 1 se faltar alguma
+```
+
+Não serve um `grep` simples dos dois lados: apanha `o-` dentro de palavras
+(`fluxo-de-venda`), apanha nomes de variáveis (`--o-b1`), e conta como definida uma classe que
+só aparece **num comentário** do `orion.css` a explicá-la. O guião trata dos três casos e lê só
+o que está dentro de um `className`, incluindo as strings dentro de um `${...}`.
+
+### E o contrário: o valor de recurso que esconde o erro
+
+`var(--o-sub, #888)` parece prudente e é o oposto. Se o token existe, o recurso é código morto;
+se alguém o renomear, o recurso entra **em silêncio** — e como foi escrito a pensar no tema
+escuro, é no **tema claro** que vai parar um valor escuro. Um token que falha com a declaração
+apagada dá nas vistas; um que falha com um recurso plausível pode durar meses.
+
+Os recursos que existiam no trio das variáveis nem sequer eram os valores certos do tema
+escuro: `#0f1117` contra `#080810`, `#888` contra `#9090b8`, `#e2e8f0` contra `#ddddf0`,
+`#a78bfa` contra `#9878d8`.
+
+**Regra: `var(--o-x)`, sem valor de recurso.** Vale mais a declaração desaparecer — que se vê —
+do que um tema receber a cor do outro.
+
+```bash
+grep -rnE "var\(--o-[a-z0-9-]+," frontend-crm/src --include=*.tsx   # tem de dar vazio
+```
+
 ---
 
 ## Os tokens que existem
@@ -156,7 +207,8 @@ em **estilo em linha**, não pela classe.
 ## Classes a compor, em vez de estilos em linha
 
 Campos `.o-input` `.o-textarea` `.o-select` `.o-field` `.o-field-label` `.o-field-hint` ·
-controlos `.o-toggle` `.o-toggle-row` `.o-btn` (`.o-btn-primary`, `.o-btn-danger`)
+controlos `.o-toggle` `.o-toggle-row` `.o-btn` (`.o-btn-primary`, `.o-btn-danger`,
+`.o-btn-sm`, `.o-btn-ghost`) `.o-input-error`
 `.o-focusable` · estado `.o-status-pill` `.o-badge-*` `.o-alert-*` `.o-chip` ·
 estrutura `.o-panel` `.o-card` `.o-section-hdr` `.o-eyebrow` `.o-modal-*` `.o-drawer-*`.
 
@@ -165,3 +217,27 @@ Reconstruir o mesmo com estilos em linha é como se perdem o anel de foco e o te
 
 Os estilos em linha ficam para o que é **disposição** — grelha, larguras, espaçamentos — e
 para a excepção de especificidade descrita acima.
+
+Os dois modificadores do botão: **`.o-btn-sm`** aperta só o espaçamento (`5px 10px`) e **não**
+mexe no tamanho de letra, porque a escala reserva o `--o-fs-xs` para selos e contagens e manda
+um botão ficar no `--o-fs-sm`; **`.o-btn-ghost`** tira a borda à vista e devolve-a no `:hover`.
+Nenhum dos dois funciona sozinho — precisam da base `.o-btn`.
+
+O **`.o-input-error`** põe a borda a `--o-hot` e repete-se no `:focus` de propósito: o
+`.o-input:focus` tem mais especificidade, e sem a repetição o aviso de erro desaparecia
+exactamente enquanto a pessoa está no campo a tentar corrigi-lo.
+
+### O que ainda não tem classe
+
+Não há `.o-menu`/`.o-popover`. O `VariablePicker` (o menu que abre com `/` nos campos de
+mensagem) desenha-se todo com estilos em linha por falta dela.
+
+---
+
+## Provar que uma mudança de estilo não regrediu
+
+`frontend-crm/tests/visual/` lê o **estilo calculado** de cada elemento dentro da
+`.orion-shell`, nos dois temas, e compara com uma referência tirada da `main` — diz qual é o
+elemento e qual é a propriedade que mudou, em vez de "mudaram N píxeis". Correr antes e depois
+de qualquer troca de estilos em linha por classes. Instruções e armadilhas:
+[`frontend-crm/tests/visual/README.md`](../../frontend-crm/tests/visual/README.md).

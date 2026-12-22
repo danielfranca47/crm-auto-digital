@@ -583,6 +583,13 @@ button.o-focusable { font: inherit; color: inherit; text-align: left; appearance
 }
 .o-input:focus, .o-select:focus, .o-textarea:focus { border-color: var(--o-active); }
 .o-input::placeholder, .o-textarea::placeholder { color: var(--o-dim); }
+
+/* Usada em CamadaFollowup.tsx (a cadencia de minutos) e, tal como a `o-btn-sm`,
+   nunca tinha sido definida: o campo com valor invalido ficava igual ao valor
+   valido, sem sinal nenhum. O `:focus` vem repetido de proposito -- `.o-input:focus`
+   tem mais especificidade do que `.o-input-error`, e sem isto o erro desaparecia
+   justamente enquanto a pessoa esta no campo a tentar corrigi-lo. */
+.o-input-error, .o-input-error:focus { border-color: var(--o-hot); }
 .o-textarea { resize: vertical; min-height: 100px; line-height: var(--o-lh-long); }
 .o-select {
   appearance: none;

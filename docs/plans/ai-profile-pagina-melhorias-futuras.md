@@ -127,7 +127,7 @@ secção "Painel Informações gerais do negócio".
 
 ## M9 — Ecrãs do Agente escritos com estilos em linha, não com as classes do sistema
 
-**Prioridade: BAIXA**
+**Prioridade: BAIXA** · fatia 1 de N **feita** (22/12/2026)
 
 Os painéis de `/ai-profile` e a página Tipos de Agentes são construídos com objectos de
 estilo em linha, em vez das classes `.o-*` do Orion — que já trazem borda, raio, transição,
@@ -139,10 +139,79 @@ espalhados por dez ficheiros, a apagar declarações em silêncio durante meses,
 consola nem aviso do TypeScript. Numa classe do sistema o engano não acontece, porque não há
 nome a escrever.
 
-Hoje não há defeito a correr — os tokens estão todos certos e as varreduras estão a zero. É
-arrumação: passar cada ecrã para as classes do sistema, deixando os estilos em linha só para
-disposição (grelha, larguras). Trabalho por ecrã, com âmbito próprio, e com prova de que a
-aparência não regride.
+### O que a fatia 1 corrigiu, e a correcção ao diagnóstico deste item
+
+Este item dizia *«hoje não há defeito a correr»*. **Era falso** — as varreduras de então só
+olhavam para os nomes de **tokens**, e o que estava partido era uma camada acima. Três classes
+estavam escritas em 18 sítios **sem existirem em lado nenhum**:
+
+| Classe | Onde | O que se via |
+|---|---|---|
+| `o-btn-sm` | Qualificação (10×), Variáveis (5×), Conexão (2×) | com a base `o-btn` presente, o botão existia mas não encolhia; **sem** a base, nos 5 das Variáveis, não se aplicava regra nenhuma |
+| `o-btn-ghost` | Variáveis (3×), Conexão (2×) | borda sempre visível onde devia ser discreta |
+| `o-input-error` | Follow-up (1×) | **a cadência com valor inválido ficava igual a uma válida** |
+
+Os cinco botões sem base — Salvar, Cancelar, Editar, Remover, Adicionar, na gaveta «Variáveis
+personalizadas» — não ficavam com o aspecto nativo do browser: o *preflight* do Tailwind põe
+`border: 0` e `padding: 0` no `button`, por isso ficavam a **Literata** (a serifa do corpo de
+texto), sem borda, sem espaçamento e em `display: block`. Pareciam texto.
+
+Feito na fatia 1: as três classes passaram a existir; os cinco botões receberam a base; os 25
+valores de recurso mortos (`var(--o-sub, #888)`) saíram do trio das variáveis e da Qualificação;
+e o `✕` do cancelar passou a ícone `lucide-react`.
+
+**Duas varreduras passaram a dar zero e valem para toda a área**, não só para a fatia:
+
+```bash
+node frontend-crm/tests/visual/classes-em-falta.mjs          # classe o-* usada e não definida
+grep -rnE "var\(--o-[a-z0-9-]+," frontend-crm/src --include=*.tsx   # recurso que esconde o erro
+```
+
+### A rede que as fatias seguintes usam
+
+[`frontend-crm/tests/visual/`](../../frontend-crm/tests/visual/README.md) lê o **estilo
+calculado** de cada elemento dentro da `.orion-shell`, nos dois temas, e compara com uma
+referência tirada da `main` — diz qual é o elemento e qual é a propriedade que mudou. Começar
+cada fatia por acrescentar o seu ecrã a `alvos.json` e tirar a referência **na `main`**.
+
+Comparação píxel a píxel foi tentada primeiro e abandonada: nesta máquina o
+`Page.captureScreenshot` esgotava o tempo e dava capturas em branco, e dois alvos diferentes
+chegaram a produzir o mesmo PNG sem o guião dar por isso.
+
+### O que falta, por ordem de ganho
+
+Medido por objectos de estilo que **pintam** (cor, fundo, borda, sombra, raio) contra classes
+`o-*` distintas já usadas:
+
+| Ecrã | Pinta | Classes | Linhas |
+|---|---|---|---|
+| `CamadaFluxoVenda.tsx` | 209 | 20 | 1920 |
+| `TiposAgentes.tsx` | 206 | **10** | 1021 |
+| `CamadaQualificacao.tsx` | 169 | 35 | 1665 |
+| `CamadaConhecimento.tsx` | 137 | 27 | 1590 |
+| `AgentExportImportPanel.tsx` | 54 | 22 | 518 |
+| `CamadaConhecimentoWizard.tsx` | 49 | 17 | 525 |
+| `ConexaoNumero.tsx` | 40 | 26 | 414 |
+
+São ~1080 em 41 ficheiros. **`TiposAgentes.tsx` é o próximo maior ganho**: quase tanto estilo
+em linha como o maior de todos, e só 10 classes do sistema em 1021 linhas — é o ecrã que mais
+reconstrói à mão aquilo que o Orion já tem.
+
+### Pendências concretas desta fatia
+
+- **`.o-menu` não existe, e por isso o `VariablePicker` não tem classe que usar.** Era para
+  entrar na fatia 1 e **ficou de fora**: não consegui abrir o menu por guião de forma fiável, e
+  sem isso não havia como provar que a conversão não o partia. Quem pegar nisto confirma à mão.
+  (Pista: parte da instabilidade vinha do `·` do rótulo a ser estropiado na passagem pela
+  consola, não do menu em si.)
+- **Dois `style={{ fontSize, padding }}` manuais** em `CamadaQualificacao.tsx` compensavam à
+  mão a `o-btn-sm` que não existia. Agora são redundantes — saem na fatia desse ecrã.
+- **Os 10 botões `-sm` da Qualificação e 2 da Conexão encolheram** ao definir a classe, que é o
+  que quem escreveu `-sm` queria. Os da Conexão estão medidos; os da Qualificação vivem em
+  gavetas que o alvo não abre, por isso **o encolhimento deles não está provado**.
+- **Glifos de texto ainda por trocar por ícones**, vistos de passagem fora do âmbito: `✦` em
+  `SpyAgentCTA` e `↕ ? ←` em `AiProfile.tsx`.
 
 > Este item surgiu como "Ajuste possível" na graduação de
-> `fix-tokens-orion-inexistentes.md`.
+> `fix-tokens-orion-inexistentes.md`. A fatia 1 foi
+> `fix-m9-botoes-sem-classe.md` (graduada a 22/12/2026).
