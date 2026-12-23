@@ -34,49 +34,6 @@ Exige decidir primeiro, com o backend, se a serialização do construtor é
 convertida para a mesma frase em texto, ou se o prompt passa a receber uma
 estrutura — e medir o efeito nas respostas antes de trocar a UI.
 
-## M4 — Tipos de Agentes e Debug ficaram a meio da escala tipográfica
-
-**Prioridade: MÉDIA**
-
-`frontend-crm/src/pages/TiposAgentes.tsx` e `DebugAiProfile.tsx` são as outras
-duas páginas montadas sobre o `OrionShell`, logo partilham
-`frontend-crm/src/styles/orion.css`. Quando `/ai-profile` passou para a escala
-com piso de 12px, estas herdaram a parte que vem das classes — `.o-btn` nas duas
-e `.o-field-label` no Debug — mas os tamanhos escritos inline continuam como
-estavam: 10–11px no Tipos de Agentes e 8–9px no Debug, com `letterSpacing` de
-1.5–3px e `textTransform: 'uppercase'`.
-
-É o mesmo trabalho já feito em `/ai-profile`, e no mesmo mapa:
-
-```
-7  8  9  9.5  10  10.5   ->  --o-fs-xs    (12px)  PISO: selos, tags, contagens
-11  11.5                 ->  --o-fs-sm    (13px)  linha secundária, rótulo, botão
-12  12.5  13  13.5       ->  --o-fs-base  (15px)  corpo, valores
-14 e acima               ->  inalterado
-```
-
-A escala mudou depois de isto ter sido escrito (graduação de
-`feat-tipografia-icones-agente.md`): `--o-fs-base` passou de 14px para 15px,
-`--o-fs-display` de 26 para 28, o `--o-fs-xl` deixou de estar sem uso (18px) e
-há `--o-fs-nav` (14px) para navegação. O piso de 12px ficou só com selos, tags e
-contagens — um rótulo ou um botão sobe para `--o-fs-sm`. Há também tokens de
-entrelinha (`--o-lh-tight/snug/body/long`); um controlo de caixa de altura fixa
-declara o seu, senão a entrelinha global cresce-lhe a caixa.
-
-Mais: trocar `.font-mono-orion` por `.font-data-orion` nos 8 sítios (2 no Tipos
-de Agentes, 6 no Debug) e tirar as maiúsculas forçadas — os textos de origem já
-estão em caixa normal, é só a CSS que os converte.
-
-**Quando isto fechar, apagar o bloco `.font-mono-orion` de `orion.css`:** existe
-só porque estas duas páginas ainda o chamam. As regras de tipografia e cor estão
-em [`docs/architecture/agents.md`](../architecture/agents.md), secção "UI de
-`/ai-profile` — primitivas partilhadas e regras de campo".
-
-> Atenção ao mexer no Tipos de Agentes: o CLAUDE.md obriga a rever
-> `docs/architecture/agentes/` e as skills `agente-0X-*` sempre que essa página
-> muda. Uma alteração só de tipografia não muda o comportamento de nenhum
-> agente, mas convém confirmar que nenhum doc descreve o aspeto da página.
-
 ## M5 — Aviso ao fechar o separador com rascunho por publicar
 
 **Prioridade: MÉDIA**
@@ -127,7 +84,7 @@ secção "Painel Informações gerais do negócio".
 
 ## M9 — Ecrãs do Agente escritos com estilos em linha, não com as classes do sistema
 
-**Prioridade: BAIXA** · fatia 1 de N **feita** (22/12/2026)
+**Prioridade: BAIXA** · fatias 1 e 2 de N **feitas** (22 e 23/12/2026)
 
 Os painéis de `/ai-profile` e a página Tipos de Agentes são construídos com objectos de
 estilo em linha, em vez das classes `.o-*` do Orion — que já trazem borda, raio, transição,
@@ -178,26 +135,51 @@ Comparação píxel a píxel foi tentada primeiro e abandonada: nesta máquina o
 `Page.captureScreenshot` esgotava o tempo e dava capturas em branco, e dois alvos diferentes
 chegaram a produzir o mesmo PNG sem o guião dar por isso.
 
+### O que a fatia 2 corrigiu
+
+`TiposAgentes.tsx` e `DebugAiProfile.tsx`, as duas páginas que o antigo M4 cobria. **Não foi
+uma conversão para classes** — os objectos de estilo em linha continuam lá, porque um diagrama
+de pipeline tem geometria própria. O que mudou foram os **valores**: 123 tamanhos para a
+escala (nenhum abaixo do piso de 12px, contra 79 antes), as 27 referências a uma fonte que
+nunca foi carregada, e as 105 cores escritas à mão para tokens. A `.font-mono-orion`, duplicado
+exacto da `.font-data-orion`, foi apagada do `orion.css`.
+
+Isso fechou o M4. A decisão sobre as maiúsculas forçadas foi **deixá-las** — está registada em
+[`docs/architecture/agents.md`](../architecture/agents.md) como escolha, não como pendência.
+
+**O que a fatia 2 provou, e vale para todo o produto:** uma cor escrita à mão não sabe em que
+tema está. As quatro cores do Tailwind da Debug estavam **todas abaixo do mínimo legível no
+tema claro** (2,03 · 3,01 · 2,15 · 3,55, contra 4,5), e o ecrã parecia correcto a quem
+trabalhava no tema escuro. Nenhuma varredura de nomes apanha isto — ver M12.
+
 ### O que falta, por ordem de ganho
 
-Medido por objectos de estilo que **pintam** (cor, fundo, borda, sombra, raio) contra classes
-`o-*` distintas já usadas:
+Medido por objectos de estilo que **pintam** (cor, fundo, borda, sombra, raio, contorno)
+contra o número de classes `o-*` **distintas** escritas num `className` literal:
 
 | Ecrã | Pinta | Classes | Linhas |
 |---|---|---|---|
-| `CamadaFluxoVenda.tsx` | 209 | 20 | 1920 |
-| `TiposAgentes.tsx` | 206 | **10** | 1021 |
-| `CamadaQualificacao.tsx` | 169 | 35 | 1665 |
-| `CamadaConhecimento.tsx` | 137 | 27 | 1590 |
-| `AgentExportImportPanel.tsx` | 54 | 22 | 518 |
-| `CamadaConhecimentoWizard.tsx` | 49 | 17 | 525 |
-| `ConexaoNumero.tsx` | 40 | 26 | 414 |
+| `CamadaFluxoVenda.tsx` | 120 | 9 | 1920 |
+| `TiposAgentes.tsx` | 114 | **2** | 1016 |
+| `CamadaQualificacao.tsx` | 105 | 21 | 1665 |
+| `DebugAiProfile.tsx` | 91 | 14 | 809 |
+| `CamadaConhecimento.tsx` | 80 | 13 | 1590 |
+| `CamadaConhecimentoWizard.tsx` | 30 | 6 | 525 |
+| `AgentExportImportPanel.tsx` | 29 | 9 | 518 |
+| `KnowledgeIngestPanel.tsx` | 27 | 4 | 540 |
+| `ConexaoNumero.tsx` | 26 | 10 | 414 |
 
-São ~1080 em 41 ficheiros. **`TiposAgentes.tsx` é o próximo maior ganho**: quase tanto estilo
-em linha como o maior de todos, e só 10 classes do sistema em 1021 linhas — é o ecrã que mais
-reconstrói à mão aquilo que o Orion já tem.
+São 743 em 36 ficheiros. **`CamadaFluxoVenda.tsx` é o próximo maior ganho.**
 
-### Pendências concretas desta fatia
+> **Correcção a este item.** A tabela anterior dizia que `TiposAgentes.tsx` usava **10**
+> classes do sistema. Era falso: o número vinha de uma expressão que contava `o-b1` dentro de
+> `var(--o-b1)` — **tokens contados como classes**. O ficheiro usa **duas** (`o-btn` ×3,
+> `o-topbar` ×1) em 1016 linhas, e continua a ser o ecrã que mais reconstrói à mão o que o
+> Orion já tem. Os totais de "pinta" também mudaram, por serem medidos com um método diferente
+> do que produziu a tabela antiga; o método está escrito acima para que a próxima medição seja
+> comparável.
+
+### Pendências que as fatias deixaram em aberto
 
 - **`.o-menu` não existe, e por isso o `VariablePicker` não tem classe que usar.** Era para
   entrar na fatia 1 e **ficou de fora**: não consegui abrir o menu por guião de forma fiável, e
@@ -211,7 +193,58 @@ reconstrói à mão aquilo que o Orion já tem.
   gavetas que o alvo não abre, por isso **o encolhimento deles não está provado**.
 - **Glifos de texto ainda por trocar por ícones**, vistos de passagem fora do âmbito: `✦` em
   `SpyAgentCTA` e `↕ ? ←` em `AiProfile.tsx`.
+- **A medição não vê larguras nem alturas**, de propósito, por isso não apanha texto a mudar
+  de linha quando uma fatia faz os tamanhos crescer — isso confirma-se à vista. A captura de
+  página inteira também não é fiável nesta máquina (`Page.captureScreenshot timed out` em
+  páginas longas); na janela funciona.
+- **A `DebugAiProfile.tsx` só é medida em 91 dos ~250 elementos**: a gaveta de edição e o
+  painel do JSON estão atrás de cliques. O alvo no `alvos.json` não os abre.
 
 > Este item surgiu como "Ajuste possível" na graduação de
-> `fix-tokens-orion-inexistentes.md`. A fatia 1 foi
-> `fix-m9-botoes-sem-classe.md` (graduada a 22/12/2026).
+> `fix-tokens-orion-inexistentes.md`. A fatia 1 foi `fix-m9-botoes-sem-classe.md`
+> (graduada a 22/12/2026) e a fatia 2 foi `fix-m4-escala-tipos-agentes-debug.md`
+> (graduada a 23/12/2026), que também fechou o antigo M4.
+
+---
+
+## M11 — Cartão do meio da Tipos de Agentes assenta mais abaixo que os outros dois
+
+**Prioridade: BAIXA**
+
+Os três cartões de agente no topo de `/agentes-info` são `<button>` dentro de uma grelha que
+os estica à mesma altura. Um `<button>` centra verticalmente o seu conteúdo, e o cartão do
+meio tem uma linha a menos de exemplos de uso — por isso o texto dele assenta ~11px mais
+abaixo que o dos vizinhos.
+
+Pré-existente; ficou mais visível depois de os tamanhos subirem para a escala do Orion.
+Resolve-se com `display: flex; flex-direction: column` nos três, em
+`frontend-crm/src/pages/TiposAgentes.tsx`.
+
+> Este item surgiu como "Ajuste possível" na graduação de
+> `fix-m4-escala-tipos-agentes-debug.md`.
+
+---
+
+## M12 — Nenhum ecrã fora da Área do Agente foi medido para contraste no tema claro
+
+**Prioridade: MÉDIA**
+
+Na graduação de `fix-m4-escala-tipos-agentes-debug.md` descobriu-se que as quatro cores
+escritas à mão na `DebugAiProfile.tsx` estavam **todas abaixo do mínimo legível no tema
+claro** — 2,03 · 3,01 · 2,15 · 3,55, contra 4,5 — e que o botão de um interruptor estava a
+2,15 nos dois temas. Ninguém tinha reparado porque o desenvolvimento é feito no tema escuro,
+onde as mesmas cores passavam.
+
+O defeito não é de token inventado nem de classe em falta: a cor é válida e a declaração
+aplica-se. **Nenhuma das varreduras existentes o apanha.** Só medir o contraste calculado,
+nos dois temas, o mostra.
+
+O Kanban, o Dashboard, a Prospecção e os restantes ecrãs do `frontend-crm` nunca foram medidos
+assim, e usam a paleta do Tailwind onde o problema nasceu. Proposta: um guião que percorra os
+ecrãs principais nos dois temas, leia a cor calculada de cada texto e o fundo em que assenta,
+e liste tudo abaixo de 4,5. A base para o fazer já existe em
+[`frontend-crm/tests/visual/`](../../frontend-crm/tests/visual/README.md), que já abre cada
+ecrã nos dois temas e lê estilo calculado.
+
+> Este item surgiu como "Ajuste possível" na graduação de
+> `fix-m4-escala-tipos-agentes-debug.md`.

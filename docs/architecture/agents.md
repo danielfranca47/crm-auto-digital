@@ -477,6 +477,13 @@ Escala, em variáveis de `.orion-shell` — **piso rígido de 12px, nada abaixo
 disso em lado nenhum**, e o piso é só para selos, tags e contagens: um rótulo
 que diz o que um campo é, ou um botão que diz o que faz, vive em `--o-fs-sm`.
 
+O piso vale nas três páginas da área, sem excepção: `/ai-profile/*`,
+`/agentes-info` (Tipos de Agentes) e `/debug-ai-profile`. As duas últimas
+chegaram a ter 79 tamanhos escritos à mão abaixo dele, até 7,5px. Também não há
+nenhuma fonte monoespaçada: a `JetBrains Mono` esteve declarada em 25 sítios sem
+nunca ter sido carregada, pelo que a mono era a que o sistema operativo
+escolhesse. Só existem as duas vozes da tabela acima.
+
 Isto vale também para o botão **pequeno**: a `.o-btn-sm` aperta só o espaçamento e
 não desce o tamanho de letra. Um botão pequeno continua a dizer o que faz, por
 isso fica no `--o-fs-sm` — o piso não é para ele.
@@ -531,6 +538,11 @@ esticado para se conseguir transcrever caractere a caractere. O logotipo "Orion
 CRM" da topbar era a outra e deixou de ser: em caixa de frase lê-se mais depressa
 e não perdeu nada por isso.
 
+A regra ainda não está aplicada em `TiposAgentes.tsx` nem em `DebugAiProfile.tsx`,
+que mantêm rótulos em maiúsculas com entreletra larga. Os tamanhos subiram ao
+piso, por isso já não são 7,5px com 3px de entreletra, mas a caixa continua
+forçada — é uma mudança de carácter visual por decidir, não um defeito pendente.
+
 **Ícones são do `lucide-react`**, que já é dependência do `frontend-crm`. Nos
 glifos de interface não entra texto a fazer de ícone: a seta do `EditCard` é
 `ChevronRight`, o "Voltar" do `PanelFooter` e os botões da topbar levam
@@ -562,10 +574,6 @@ Em ambos o ícone é `aria-hidden` — o rótulo ao lado já diz o nome, e um le
 ecrã a anunciar os dois leria tudo a dobrar. Um botão que seja só ícone leva
 `aria-label`, senão fica sem nome acessível. Tamanhos: 15–16px, e 18px só no card
 de escolha de tipo de bloco e no cabeçalho do gatilho.
-
-`.font-mono-orion` é o nome antigo de `.font-data-orion` e aponta para a mesma
-sans. Só `TiposAgentes.tsx` e `DebugAiProfile.tsx` ainda o chamam — ao passar
-essas duas páginas para a escala, apagar o bloco.
 
 As grelhas de cards usam `repeat(auto-fit, minmax(300px, 1fr))`: dá 3 colunas no
 painel de 1128px, 2 a 700px e 1 em ecrã estreito. Abaixo de 300px de mínimo o

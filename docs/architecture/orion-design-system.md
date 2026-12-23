@@ -3,8 +3,9 @@
 Ficheiro único: `frontend-crm/src/styles/orion.css`. Tudo está **dentro de `.orion-shell`** —
 fora desse contentor nenhum token e nenhuma classe `.o-*` existe.
 
-Quem o monta: `frontend-crm/src/components/agente/OrionShell.tsx` (a área `/ai-profile/*`) e
-`frontend-crm/src/pages/TiposAgentes.tsx`.
+Quem o monta: `frontend-crm/src/components/agente/OrionShell.tsx`, usado por `AiProfile.tsx`
+(a área `/ai-profile/*`), `TiposAgentes.tsx` (`/agentes-info`) e `DebugAiProfile.tsx`
+(`/debug-ai-profile`).
 
 É um sistema próprio, **separado dos tokens do shadcn/Tailwind** descritos no `CLAUDE.md`
 (`src/index.css`, `tailwind.config.ts`). Nesta área, `bg-primary` e companhia não valem: o que
@@ -120,6 +121,60 @@ do que um tema receber a cor do outro.
 ```bash
 grep -rnE "var\(--o-[a-z0-9-]+," frontend-crm/src --include=*.tsx   # tem de dar vazio
 ```
+
+### Alfa colado em hexadecimal: `` `${cor}12` `` deixa de funcionar com um token
+
+Um fundo ténue a partir de uma cor variável era construído colando dois dígitos de
+transparência ao fim do código hexadecimal:
+
+```js
+background: `${c}12`,                  // #f0c060 + "12" = #f0c06012, válido
+border: `1.5px solid ${c}35`,
+```
+
+Funciona enquanto `c` for um hexadecimal. **Assim que `c` passa a `var(--o-warn)`, o
+resultado é `var(--o-warn)12`** — que não é cor nenhuma, e a declaração é descartada em
+silêncio, como qualquer outra inválida. Não é erro de token: é o token certo, estragado pela
+concatenação.
+
+A forma certa, já em uso em `CamadaFluxoVenda.tsx` e em `TiposAgentes.tsx`:
+
+```js
+background: `color-mix(in srgb, ${c} 7%, transparent)`,
+border: `1.5px solid color-mix(in srgb, ${c} 21%, transparent)`,
+```
+
+A conversão do alfa é mecânica: `0x12`/255 ≈ 7 %, `0x35`/255 ≈ 21 %, `0x55`/255 ≈ 33 %.
+
+```bash
+grep -rnE '\$\{[A-Za-z_.]+\}[0-9a-fA-F]{2}' frontend-crm/src --include=*.tsx   # vazio
+```
+
+### A cor escrita à mão não sabe em que tema está
+
+A falha mais cara desta família não apaga nada — pinta. Uma cor literal fica igual nos dois
+temas, e como é escolhida a olhar para o tema em que se está a trabalhar, é o **outro** que
+recebe uma cor que não lhe serve. Os destaques do tema claro são **escuros** de propósito
+(`--o-warn` é `#855c08`, `--o-active` é `#0c6e52`): são feitos para se lerem *como texto*
+sobre fundo claro. Uma cor clara escrita à mão não tem esse par.
+
+Medido na `DebugAiProfile.tsx`, que usava a paleta do Tailwind — contraste do texto contra o
+fundo, **mínimo legível 4,5**:
+
+| Escrito à mão | Tema claro | Tema escuro | Token |
+|---|---|---|---|
+| `#f59e0b` | **2,03** → 5,61 | 8,92 → 10,39 | `--o-warn` |
+| `#d97706` | **3,01** → 5,61 | 6,01 → 10,39 | `--o-warn` |
+| `#22c55e` | **2,15** → 5,89 | 8,41 → 10,49 | `--o-active` |
+| `#ef4444` | **3,55** → 5,60 | 5,09 → 6,65 | `--o-hot` |
+
+As quatro estavam abaixo do mínimo no tema claro, e o ecrã parecia correcto a quem trabalhava
+no escuro. **Nenhuma varredura apanha isto** — a cor é válida, a declaração aplica-se. Só
+medir o contraste nos dois temas o mostra.
+
+**Texto ou glifo sobre um preenchimento vivo**: a cor do texto é `var(--o-bg)`, que inverte com
+o tema, e não um preto ou branco literal. Foi um branco literal sobre âmbar que deixou o botão
+de um interruptor a **2,15** de contraste nos dois temas.
 
 ---
 
