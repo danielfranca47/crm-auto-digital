@@ -9,6 +9,7 @@
     "Cuidado com `confirmar.texto`: o innerText devolve o texto JA TRANSFORMADO pela CSS.",
     "Num sitio com text-transform: uppercase o codigo diz 'Debug UI' e o innerText diz 'DEBUG UI'.",
     "Escolher texto que nao seja transformado - senao a assercao parte-se quando se mexer no estilo, que e exactamente o que estes alvos existem para medir.",
+    "`perfil` num alvo: funde-se no perfil servido pela API simulada, para o alvo poder testar um ESTADO DE CONTA e nao so um ecra (ex.: template_key vazio = conta que ainda nao escolheu o tipo de agente).",
     "Em falta: o VariablePicker (o menu do `/`). Abri-lo por guiao e pouco fiavel - a gaveta do `Abertura - Inbound` nem sempre abre ao clique - e ficou de fora em vez de entrar um alvo que falha de vez em quando. Quem lhe mexer confirma-o a mao."
   ],
   "viewport": {
@@ -105,6 +106,46 @@
       ],
       "confirmar": {
         "texto": "Nova experiência de qualificação"
+      }
+    },
+    {
+      "nome": "resumo-com-tipo",
+      "porque": "M2: o Resumo de uma conta que JA escolheu tipo de agente. Existe para provar que a correcção do estado 'sem tipo' não lhe mexe.",
+      "perfil": {
+        "template_key": "sdr_padrao"
+      },
+      "passos": [
+        {
+          "tipo": "ir",
+          "url": "/ai-profile"
+        },
+        {
+          "tipo": "esperar",
+          "ms": 1200
+        }
+      ],
+      "confirmar": {
+        "texto": "Resumo do agente"
+      }
+    },
+    {
+      "nome": "resumo-sem-tipo",
+      "porque": "M2: o estado de qualquer conta nova. O GET /ai-profiles/me do backend-core cria o perfil com template_key vazio, e nada o define antes disso. Aqui o card das seções críticas dizia '0 de 0 preenchidas' com selo verde.",
+      "perfil": {
+        "template_key": ""
+      },
+      "passos": [
+        {
+          "tipo": "ir",
+          "url": "/ai-profile"
+        },
+        {
+          "tipo": "esperar",
+          "ms": 1200
+        }
+      ],
+      "confirmar": {
+        "texto": "Resumo do agente"
       }
     }
   ]
