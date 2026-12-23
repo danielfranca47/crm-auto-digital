@@ -97,6 +97,39 @@ para dois alvos diferentes e a dar tudo por bom.
 Depois é preciso **gravar a base outra vez na `main`**: um alvo novo não tem
 referência e o modo `comparar` acusa-o como por resolver.
 
+### `perfil` — semear o estado da conta, não só abrir o ecrã
+
+Um alvo pode trazer um campo `perfil`, que é fundido no `PERFIL` servido pela
+API simulada ao `GET /ai-profiles/me` só enquanto esse alvo corre:
+
+```json
+{
+  "nome": "resumo-sem-tipo",
+  "perfil": { "template_key": "" },
+  "passos": [{ "tipo": "ir", "url": "/ai-profile" }],
+  "confirmar": { "texto": "Resumo do agente" }
+}
+```
+
+Serve para medir **estados de conta**, não apenas ecrãs: o mesmo endereço com
+perfis diferentes é um alvo diferente. Dois alvos no Resumo mostram a ideia —
+`resumo-com-tipo` prova que quem já escolheu tipo de agente não vê alterações, e
+`resumo-sem-tipo` cobre o caminho de uma conta nova, que sem semente nunca era
+exercitado (o `PERFIL` não traz `template_key` nenhum, e o `??` do `api.ts`
+devolve `sdr_padrao`).
+
+A fusão é com `Object.assign`, não com `??` nem `||`: `null` e `""` são sementes
+legítimas e têm de chegar ao ecrã como estão.
+
+### O que este guião não prova
+
+Mede estilo calculado por elemento. **Não** prova o texto que lá está, a ausência
+de um elemento (um selo a mais aparece como «1 novos», que é sinal mas não é
+asserção), nem o corpo de um pedido que a página manda. Para isso é preciso um
+guião à parte, que intercepte os pedidos e leia o DOM — e esse tem de recriar a
+API simulada daqui, porque sem respostas suficientes a página não desenha. O
+guião ainda não a exporta.
+
 ## Em falta
 
 A **Debug** (`/debug-ai-profile`) mede 91 elementos contra os 730 da Tipos de

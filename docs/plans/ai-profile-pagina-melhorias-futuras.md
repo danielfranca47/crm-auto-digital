@@ -5,20 +5,6 @@
 > `/ai-profile` do `frontend-crm`: primitivas partilhadas, selos honestos e o
 > controlo certo em cada campo).
 
-## M2 — Selo verde quando o modelo de agente é desconhecido
-
-**Prioridade: MÉDIA**
-
-O card "Seções críticas" do painel Resumo conta quantas seções críticas da Base
-de Conhecimento estão preenchidas. Quando a conta tem um `template_key` que a
-página não conhece, não há seções críticas nenhumas e o card mostra
-"0 de 0 preenchidas" com o selo de completo — diz que está tudo bem sobre uma
-conta que o ecrã não sabe ler.
-
-Decidir o que mostrar nesse caso: ou um aviso ("modelo de agente não
-reconhecido"), ou nenhum selo. O contrário — um selo verde — é exatamente o
-tipo de indicador falso que a revisão veio tirar da página.
-
 ## M3 — Horários de atendimento do profissional com construtor estruturado
 
 **Prioridade: MÉDIA**
@@ -248,3 +234,50 @@ ecrã nos dois temas e lê estilo calculado.
 
 > Este item surgiu como "Ajuste possível" na graduação de
 > `fix-m4-escala-tipos-agentes-debug.md`.
+
+---
+
+## M13 — Nenhum caminho leva ao assistente de primeiros passos
+
+**Prioridade: ALTA**
+
+`frontend-crm/src/components/agente/OnboardingWizard.tsx` existe, mas **nenhuma rota leva a
+`/onboarding`** e o componente não escreve `template_key`. Consequência: toda a conta nova
+nasce com o tipo de agente por escolher e só sai desse estado se a pessoa for à Camada 1 por
+iniciativa própria — não há nada no produto que a leve lá.
+
+A graduação de `fix-m2-sem-tipo-de-agente.md` tornou esse estado **honesto** nos três sítios
+onde ele aparecia a mentir (o cartão do Resumo, a Camada 4 em branco e a gravação que dava
+erro), mas não criou o primeiro passo. É a causa de raiz, não o sintoma: enquanto não
+existir, o estado "sem tipo escolhido" continua a ser o ecrã de boas-vindas de todos os
+clientes novos.
+
+Decidir primeiro se o caminho é ligar o `OnboardingWizard` que já existe (e o que lhe falta
+para gravar o tipo) ou um passo mais simples dentro da própria Camada 1. Como há decisão de
+produto em aberto, passa por `docs/discovery/` antes do Plan Mode.
+
+> Este item surgiu como "Ajuste possível" na graduação de
+> `fix-m2-sem-tipo-de-agente.md`.
+
+---
+
+## M14 — Os testes de comportamento da Área do Agente vivem fora do repositório
+
+**Prioridade: MÉDIA**
+
+O guião de regressão (`frontend-crm/tests/visual/orion-regressao.mjs`) mede estilo calculado
+por elemento. Não prova o **texto** que está no ecrã, a **ausência** de um elemento, nem o
+**corpo de um pedido** que a página manda — e foi exactamente isso que a correcção do M2
+precisou de verificar (o cartão dizer "Escolha o tipo de agente", não ter selo nenhum, e o
+`PUT /ai-profiles/me` não levar `template_key`).
+
+Esses testes foram feitos num guião à parte, que **teve de copiar a API simulada** do guião
+oficial para a página sequer desenhar, e ficou no rascunho da sessão em vez de entrar no
+repositório. Sem isso, a próxima pessoa que mexa nestes ecrãs repete o trabalho do zero.
+
+Proposta: o `orion-regressao.mjs` exportar a sua API simulada (o `corpo()` e a semente
+`perfil` por alvo, já documentada no `README.md` da pasta) para um módulo próprio, e um
+segundo guião ao lado dele fazer as asserções de comportamento usando-a.
+
+> Este item surgiu como "Ajuste possível" na graduação de
+> `fix-m2-sem-tipo-de-agente.md`.
