@@ -267,10 +267,32 @@ aberta.
 **`template_key`**
 | Valor | Tipo de agente |
 |---|---|
+| `""` | **Nenhum escolhido** — estado de toda a conta nova |
 | `"sdr_padrao"` | SDR Padrão (agent_1) |
 | `"consultor_especialista"` | Consultor Especialista (agent_1) |
 | `"closer_agressivo"` | Closer Agressivo (agent_2) |
 | `"hybrid_scheduler"` | Híbrido Agendador (agent_3) |
+
+A string vazia **não é um valor legado nem um erro**: é o que o próprio
+`GET /ai-profiles/me` grava ao criar o perfil de quem ainda não tem um
+(`_upsert_ai_profile` com `{"template_key": "", "name": "", ...}`,
+`backend-core/app/api/ai_profiles.py`). Nada a define antes disso — o
+`OnboardingWizard` não lhe toca e nenhuma rota leva a `/onboarding` — por isso é
+o estado de qualquer conta no primeiro acesso a `/ai-profile`, até alguém
+escolher o tipo na Camada 1.
+
+`_validate_template_key` aceita só as quatro chaves de `AI_TEMPLATES` e recusa
+tudo o resto, incluindo a vazia, nos três endpoints de escrita (`PUT` e os dois
+`PATCH`). Logo o vazio **só pode existir, nunca ser enviado**: o corpo do
+`PUT /ai-profiles/me` que o `frontend-crm` monta (`api.ts`, `api.agente.saveConfig`)
+leva `template_key` apenas quando tem valor. Mandá-lo vazio de volta dava 400 e
+impedia a conta nova de gravar qualquer campo do agente.
+
+Do lado do `frontend-crm`, `template_key: ""` atravessa o `??` que lê o perfil
+(`??` apanha `null`/`undefined`, não a string vazia), por isso cada ecrã tem de o
+tratar como «sem tipo escolhido» — ver a regra na secção de UI abaixo. No
+`backend-crm`, `routes/admin_agents.py` usa `or "sdr_padrao"`, que **apanha** a
+vazia: o painel admin mostra o tipo por omissão, não o estado real.
 
 **`agent_mode`**
 | Valor | Sugestão inicial de obrigatórios ao criar o perfil | Normalizado para |
@@ -584,6 +606,17 @@ desktop ganha uma quarta coluna.
 - **Selo só quando diz algo.** O `status` do `EditCard` deriva do valor real do
   campo; `status` indefinido não desenha selo. Nunca passar `status="ok"` fixo —
   um selo que está sempre verde não informa e esconde o que falta preencher.
+- **Contagem derivada do tipo de agente distingue «zero» de «não aferível».**
+  Tudo o que a página conta a partir de `KNOWLEDGE_CATEGORIES_BY_TEMPLATE` fica
+  sem base quando `template_key` é `""` (ver o enum acima). O `KnowledgeSummary`
+  de `AiProfile.tsx` guarda isso em `criticalTotal: number | null`, com `null`
+  quando a consulta dá `undefined` — nunca `0`, porque `0 === 0` punha o selo
+  `Configurado` sobre uma conta que não tinha configurado nada. Com `null`, o
+  card das seções críticas diz «Escolha o tipo de agente», não leva selo e navega
+  para a Camada 1, e o contador da navegação não aparece. A Camada 4
+  (`CamadaConhecimento.tsx`) mostra, no mesmo caso, um `.o-alert-info` com ligação
+  a `/ai-profile/identidade` — condicionado a `rawBaseCategories` e não a
+  `guidedCategories`, para não aparecer quando é só um filtro sem resultados.
 - **Uma explicação por campo.** O subtítulo do drawer diz o que o campo faz; o
   `o-field-hint` diz como preencher (formato/exemplo); o tooltip `FieldHelp` só
   fica quando acrescenta algo que não cabe nos outros dois.

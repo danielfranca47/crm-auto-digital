@@ -90,6 +90,14 @@ const PERFIL = {
   sales_flow: { enabled: true, nodes: [], phases: [{ id: "p1", blocks: [] }] },
 };
 
+// Semente do alvo em curso: o que estiver em `alvo.perfil` (em alvos.json)
+// funde-se no PERFIL antes de ser servido. Sem isto, todos os alvos viam a
+// mesma conta, e um estado de conta -- por exemplo um perfil ainda sem tipo de
+// agente escolhido, que e o estado de qualquer conta nova -- nao tinha como ser
+// testado. Nota: `null` e um valor legitimo de semente, por isso a fusao e com
+// `Object.assign` e nao com `??` nem `||`.
+let perfilDoAlvo = null;
+
 function corpo(rota) {
   const p = rota.split("?")[0];
   if (p.endsWith("/users/me"))
@@ -112,7 +120,8 @@ function corpo(rota) {
       ],
       limits: { leads: 5000, messages: 20000 },
     };
-  if (p.includes("/ai-profiles/me")) return PERFIL;
+  if (p.includes("/ai-profiles/me"))
+    return perfilDoAlvo ? { ...PERFIL, ...perfilDoAlvo } : PERFIL;
   if (p.includes("/api/knowledge")) return [];
   if (p.includes("/api/usage"))
     return {
@@ -562,6 +571,7 @@ for (const tema of ["dark", "light"]) {
     // tentar recuperar a meio. Três tentativas chegam para o que é transitório.
     for (let tentativa = 1; tentativa <= 3 && !chegou; tentativa++) {
       problemas = [];
+      perfilDoAlvo = alvo.perfil ?? null;
 
       await irPara(ORIGEM);
       if (!(await semear(tema)))
