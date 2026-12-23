@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useState, useCallback } from 'react';
 import type { ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, ArrowUpDown, HelpCircle, Moon, Sun } from 'lucide-react';
+import { ArrowLeft, ArrowUpDown, HelpCircle, Moon, Sparkles, Sun } from 'lucide-react';
 import { useTheme } from '@/contexts/ThemeContext';
 import { OrionShell } from '@/components/agente/OrionShell';
 import { CamadaIdentidade } from '@/components/agente/CamadaIdentidade';
@@ -15,6 +15,7 @@ import { ConexaoNumero } from '@/components/agente/ConexaoNumero';
 import { CamadaFluxoVenda } from '@/components/agente/CamadaFluxoVenda';
 import { AgentExportImportPanel } from '@/components/agente/AgentExportImportPanel';
 import { LAYER_META, LayerIcon, layerEyebrow } from '@/components/agente/layerMeta';
+import { SeletorTipoAgente } from '@/components/agente/SeletorTipoAgente';
 import type { PanelId } from '@/components/agente/layerMeta';
 import { DraftBanner, EditCard, PanelFooter, PanelHeader, SectionHeader, SectionTag, useScrollEdges } from '@/components/agente/ui';
 import { TooltipProvider } from '@/components/ui/tooltip';
@@ -90,12 +91,59 @@ function SpyAgentCTA() {
   );
 }
 
+/**
+ * O primeiro passo de uma conta nova. So aparece quando nao ha tipo de agente
+ * escolhido (`template_key` vazio, que e o que o `GET /ai-profiles/me` grava ao
+ * criar o perfil -- ver o enum em docs/architecture/agents.md).
+ *
+ * Existe porque sem ele o Resumo de uma conta nova e uma parede de ~20 cartoes a
+ * `--`, com a escolha que comanda todas as camadas escondida como mais um deles.
+ * O resto do Resumo continua visivel por baixo: esconde-lo trocaria um indicador
+ * falso por um ecra que tapa o que la esta.
+ *
+ * Nao grava: poe a escolha no rascunho e o DraftBanner la em cima trata do resto.
+ */
+function PrimeiroPassoTipoAgente({
+  config, onUpdate,
+}: {
+  config: AgentConfig;
+  onUpdate: (partial: Partial<AgentConfig>) => void;
+}) {
+  return (
+    <div style={{
+      padding: '16px 18px 4px', marginBottom: 24, borderRadius: 8,
+      border: '1px solid var(--o-active)',
+      background: 'color-mix(in srgb, var(--o-active) 8%, transparent)',
+    }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 4 }}>
+        <Sparkles size={18} strokeWidth={1.75} style={{ color: 'var(--o-active)', flexShrink: 0 }} aria-hidden="true" />
+        <div className="font-display" style={{ fontSize: 'var(--o-fs-xl)', fontWeight: 400, color: 'var(--o-text)' }}>
+          Comece por aqui
+        </div>
+      </div>
+      <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-sub)', lineHeight: 1.5, marginBottom: 14 }}>
+        Todas as outras camadas dependem desta escolha: as seções da base de
+        conhecimento, as fases do fluxo de venda e a forma como o agente conduz a
+        conversa saem todas do tipo escolhido aqui.
+      </div>
+      <SeletorTipoAgente
+        templateKey={config.template_key}
+        agentMode={config.agent_mode}
+        onSelect={onUpdate}
+        label="Escolha o tipo de agente"
+        marginBottom={12}
+      />
+    </div>
+  );
+}
+
 // ─── Painel: Resumo ──────────────────────────────────────────
 function PainelResumo({
-  config, onNavigate, onSave, onDiscard, saving, dirty, knowledgeSummary,
+  config, onNavigate, onUpdate, onSave, onDiscard, saving, dirty, knowledgeSummary,
 }: {
   config: AgentConfig;
   onNavigate: (p: PanelId) => void;
+  onUpdate: (partial: Partial<AgentConfig>) => void;
   onSave: () => void; onDiscard: () => void; saving: boolean; dirty: boolean;
   knowledgeSummary: KnowledgeSummary | null;
 }) {
@@ -143,6 +191,12 @@ function PainelResumo({
 
       {/* CTA Agente Espião */}
       <SpyAgentCTA />
+
+      {/* Sem tipo de agente escolhido, a escolha e o primeiro passo -- nao mais um
+          cartao entre vinte. `''` e o estado de qualquer conta nova. */}
+      {config.template_key === '' && (
+        <PrimeiroPassoTipoAgente config={config} onUpdate={onUpdate} />
+      )}
 
       {/* Camada 1 */}
       <SectionHeader
@@ -572,6 +626,7 @@ export default function AiProfile() {
           <PainelResumo
             config={config}
             onNavigate={navigate}
+            onUpdate={updateConfig}
             onSave={handleSave}
             onDiscard={handleDiscard}
             saving={saving}

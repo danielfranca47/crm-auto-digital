@@ -125,7 +125,7 @@ literal não sabe em que tema está* — já registada em
 
 | # | Commit | O que foi implementado |
 |---|---|---|
-| 1 | `(a registar)` | — |
+| 1 | `a840887e` | O `SeletorTipoAgente` extraído, e o ponto do rádio em token |
 
 ---
 
@@ -160,36 +160,90 @@ retorno antecipado na linha 467.
 ## Checks de Validação
 
 ### Cenário A — As varreduras mecânicas
-- [ ] `npx tsc --noEmit` limpo nas três fases
-- [ ] `classes-em-falta.mjs` continua a zero
-- [ ] `var(--o-x, fallback)` continua a zero em todo o `src`
+- [x] `tsc --noEmit` limpo nas três fases — 2026-12-23. **Correr o binário local**
+      (`node node_modules/typescript/bin/tsc`): o `npx tsc` apanha um TypeScript
+      mais recente, de fora do projeto, que já removeu o `baseUrl` e dá um
+      `TS5102` falso
+- [x] `classes-em-falta.mjs` continua a zero — 2026-12-23 (82 definidas). Todos os
+      tokens dos dois ficheiros novos conferidos um a um contra o `orion.css`
+- [x] `var(--o-x, fallback)` continua a zero em todo o `src` — 2026-12-23
 
 ### Cenário B — A extracção da Fase 2 é neutra
-- [ ] `identidade-variaveis` **IGUAL** nos dois temas depois da Fase 2 — o ponto
-      do rádio só aparece com um tipo seleccionado, e a semente desse alvo não
-      tem nenhum. Se mudar outra coisa, a extracção não foi neutra
-- [ ] Contraste do ponto do rádio medido nos dois temas, antes e depois: é uma cor
-      literal a passar a token, o caso que nenhuma varredura apanha
+- [x] `identidade-variaveis` **IGUAL** nos dois temas depois da Fase 2 —
+      2026-12-23 (330 e 322 elementos, iguais à referência). As únicas duas
+      fotografias que mudaram continuaram a ser as da Fase 1
+- [x] Contraste do ponto do rádio medido nos dois temas, antes e depois —
+      2026-12-23, com o perfil semeado a `sdr_padrao`/`sdr_scheduler` (dos 3
+      anéis, 1 marcado):
+
+      | Tema | Antes (`#fff`) | Depois (`var(--o-bg)`) |
+      |---|---|---|
+      | Escuro | **1,83** | **10,93** |
+      | Claro | 6,24 | **5,89** |
+
+      No escuro era branco sobre menta clara: invisível na prática. No claro
+      desce, e fica registado como troca, não como melhoria — continua acima do
+      mínimo de 4,5
 
 ### Cenário C — Quem já escolheu não vê diferença
-- [ ] `resumo-com-tipo` **IGUAL** nos dois temas, nas três fases
-- [ ] Os restantes alvos continuam IGUAL
+- [x] `resumo-com-tipo` **IGUAL** nos dois temas, nas três fases — 2026-12-23
+      (251 e 243 elementos, iguais à referência no fim da Fase 3)
+- [x] Os restantes alvos continuam IGUAL — 2026-12-23 (12 de 14 fotografias
+      IGUAL; as 2 que mudam são as do `resumo-sem-tipo`)
 
 ### Cenário D — A conta sem tipo escolhido
-- [ ] `resumo-sem-tipo` muda na Fase 3 (é suposto: aparece o painel)
-- [ ] Resumo com `template_key: ""`: o painel «Comece por aqui» existe e tem os
-      três tipos; com `sdr_padrao`, **não existe**
-- [ ] Clicar um tipo no Resumo acende o `DraftBanner`, e o `PUT /ai-profiles/me`
-      de «Publicar alterações» leva `template_key` e `agent_mode` certos
-- [ ] «Camada 1 · Incompleta» com o tipo vazio, mesmo com nome e empresa
-      preenchidos
+- [x] `resumo-sem-tipo` muda na Fase 3 — 2026-12-23. 249 → 296 elementos, e o
+      diff inteiro é a inserção: `div[4]`…`div[15]` renumerados um lugar abaixo,
+      47 elementos novos que são o painel (`div[4]/div[0]/svg` é o ícone)
+- [x] Resumo com `template_key: ""`: o painel «Comece por aqui» existe e tem os
+      três tipos; com `sdr_padrao`, **não existe** — 2026-12-23
+      (`existe: true, tiposVisiveis: 3` contra `existe: false`)
+- [x] Clicar um tipo no Resumo acende o `DraftBanner`, e o `PUT /ai-profiles/me`
+      de «Publicar alterações» leva `template_key` e `agent_mode` certos —
+      2026-12-23, duas corridas seguidas: clicar «Agente 03 · Híbrido» →
+      «Modo de edição» + «Publicar alterações» → PUT com
+      `template_key: "hybrid_scheduler"`, `agent_mode: "agenda"`, que é
+      exactamente o par do preset `a3`
+- [x] «Camada 1 · Incompleta» com o tipo vazio, mesmo com nome e empresa
+      preenchidos — 2026-12-23 (`o-badge-warn=Incompleta` contra
+      `o-badge-ok=Completa` com `sdr_padrao`). Na `main` dava `Completa` nos dois
+- [x] Contraste dos textos do painel novo, nos dois temas — 2026-12-23:
+      título 13,37 / 14,09 · explicação 5,86 / 5,43 · rótulo 5,86 / 5,43
+      (escuro / claro), todos acima de 4,5. O fundo é um `color-mix` translúcido,
+      composto sobre o primeiro ancestral opaco antes de medir
 
 ### Cenário E — O Dashboard
-- [ ] Dashboard com `template_key: ""`: a lista diz `Falta: Tipo de agente` e o
-      botão «Completar» está lá; com `sdr_padrao`, «Identidade · Completa»
+- [x] Dashboard com `template_key: ""`: a lista diz `Falta: Tipo de agente` e o
+      botão «Completar» está lá — 2026-12-23. `Identidade · 3 de 6 · Falta: Tipo
+      de agente, Modo de identidade, Tom de voz`; com `sdr_padrao`, `4 de 6 ·
+      Falta: Modo de identidade, Tom de voz`. Na `main`: `3 de 5 · Falta: Modo de
+      identidade, Tom de voz` — o tipo não era sequer mencionado
 
 ---
 
 ## Ajustes Possíveis Pós-Implementação
 
-_(a preencher no fecho da última fase)_
+- **O `/onboarding` continua órfão.** A rota e o assistente funcionam, nada lhes
+  aponta, e ele não grava `template_key`. Por decisão do utilizador fica assim
+  nesta implementação; o registo passa a estar no doc de arquitectura, para não
+  ser descoberto uma terceira vez.
+- **O agente real continua a tratar «sem tipo» como Agente 01.**
+  `map_template_key_to_agent_type("")` devolve `agent_1` e nada impede um perfil
+  por configurar de falar com leads reais. Decisão do utilizador: só avisar, não
+  travar. Travar muda o comportamento do agente e podia calar contas que hoje
+  funcionam assim sem ninguém dar por isso.
+- **`fontSize: 14` em vez de token**, no título de cada cartão do
+  `SeletorTipoAgente` — veio tal e qual da `CamadaIdentidade`. `--o-fs-nav` é 14px,
+  logo a troca não mudaria nada à vista. Fica para o M9, que é o item dos estilos
+  em linha.
+- **O `npx tsc` deste repositório apanha um TypeScript de fora.** Dá um `TS5102`
+  («`baseUrl` foi removido») que não tem nada a ver com o código. Vale fixar o
+  caminho do binário local no sítio onde o comando está documentado.
+- **O `node_modules` do `frontend-crm` tinha 83 pacotes em falta** no início desta
+  implementação — apagados por engano na limpeza da worktree do M2 (uma remoção
+  recursiva que atravessou a junção do `node_modules`, porque o comando que devia
+  tirar a junção falhou em silêncio). Reposto com `npm install` a 2026-12-23: 83
+  acrescentados, 461 auditados, os 75 atalhos do `.bin` de volta. Os 76 que
+  continuam ausentes são binários de outras plataformas, marcados `optional` no
+  lock. O `package-lock.json` ganhou anotações `"peer": true`, sem mudar versão
+  nenhuma.
