@@ -245,6 +245,13 @@ export function agentSetup(profile: AiProfile, config: AgentConfig): SetupGroup[
     group("Identidade", [
       ["Nome do agente", profile.name],
       ["Empresa", profile.brand_name],
+      // Primeiro de todos porque tudo o resto depende dele: as secoes da Camada 4,
+      // as fases do fluxo e o playbook do agente saem todos do tipo escolhido.
+      // Conta a string vazia como em falta -- e o que o `GET /ai-profiles/me` grava
+      // a uma conta nova, e sem esta linha o Dashboard dizia "Identidade: Completa"
+      // a quem nao tinha escolhido nada (a forma de vender nunca esta vazia, porque
+      // o backend-core grava `sdr_scheduler` por omissao).
+      ["Tipo de agente", profile.template_key],
       ["Forma de vender", profile.agent_mode],
       ["Modo de identidade", profile.identity_mode],
       ["Tom de voz", profile.tone_of_voice],

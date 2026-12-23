@@ -99,7 +99,10 @@ function PainelResumo({
   onSave: () => void; onDiscard: () => void; saving: boolean; dirty: boolean;
   knowledgeSummary: KnowledgeSummary | null;
 }) {
-  const layer1Complete = !!(config.name && config.brand_name && config.agent_mode && config.identity_mode);
+  // `template_key` entra aqui porque sem tipo escolhido a camada nao esta completa,
+  // por muito que o nome e a empresa estejam preenchidos. Ver o enum em
+  // docs/architecture/agents.md: a string vazia e o estado de uma conta nova.
+  const layer1Complete = !!(config.template_key && config.name && config.brand_name && config.agent_mode && config.identity_mode);
   const isSdrMode = config.agent_mode === 'sdr_scheduler';
   // Para SDR: conta via f1/f2/f3 (derivados de qualification_fields ao salvar)
   // Para outros: conta qualification_fields diretamente (sem group)
