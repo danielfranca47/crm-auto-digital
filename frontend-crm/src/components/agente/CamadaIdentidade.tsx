@@ -9,12 +9,11 @@ import {
   LLM_PROVIDER_LABELS,
   LLM_PROVIDER_MODEL_LABELS,
   HANDOFF_LABELS,
-  AGENT_PRESETS,
-  getActivePreset,
 } from '@/types/agente';
 import { buildVariableList } from '@/types/variables';
 import { VariableTextarea } from './VariableTextarea';
 import { CustomVariablesManager } from './CustomVariablesManager';
+import { SeletorTipoAgente } from './SeletorTipoAgente';
 
 interface CamadaIdentidadeProps {
   config: AgentConfig;
@@ -438,61 +437,14 @@ export function CamadaIdentidade({ config, onUpdate, resumo }: CamadaIdentidadeP
   const profilePreview = preview(config.custom_instructions, 'Ainda não configurado', 60);
 
   const showHandoff = config.identity_mode !== 'virtual_assistant';
-  const activePreset = getActivePreset(config.template_key, config.agent_mode);
 
   return (
     <>
-      {/* Seletor de tipo de agente */}
-      <div style={{ marginBottom: 24 }}>
-        <div className="font-data-orion" style={{ fontSize: 'var(--o-fs-xs)', color: 'var(--o-sub)', marginBottom: 12 }}>
-          Tipo de agente
-        </div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          {AGENT_PRESETS.map(preset => {
-            const selected = activePreset?.key === preset.key;
-            return (
-              <button
-                key={preset.key}
-                onClick={() => onUpdate({ template_key: preset.template_key, agent_mode: preset.agent_mode })}
-                style={{
-                  width: '100%',
-                  textAlign: 'left',
-                  background: selected ? 'var(--o-act-dim)' : 'var(--o-s1)',
-                  border: `1.5px solid ${selected ? 'var(--o-active)' : 'var(--o-b1)'}`,
-                  borderRadius: 12,
-                  padding: '14px 16px',
-                  cursor: 'pointer',
-                  transition: 'border-color 0.15s, background 0.15s',
-                  display: 'flex',
-                  alignItems: 'flex-start',
-                  justifyContent: 'space-between',
-                  gap: 12,
-                }}
-              >
-                <div>
-                  <div style={{ fontSize: 'var(--o-fs-xs)', color: 'var(--o-sub)', marginBottom: 2, letterSpacing: 0.5 }}>{preset.chip}</div>
-                  <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--o-text)', marginBottom: 1 }}>{preset.title}</div>
-                  <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-sub)', marginBottom: 6, fontWeight: 300 }}>{preset.subtitle}</div>
-                  <div style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-text)', lineHeight: 1.5, marginBottom: 8 }}>{preset.desc}</div>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
-                    {preset.useCases.map(uc => (
-                      <span key={uc} style={{ fontSize: 'var(--o-fs-xs)', background: 'var(--o-s3)', borderRadius: 6, padding: '2px 8px', color: 'var(--o-sub)' }}>{uc}</span>
-                    ))}
-                  </div>
-                </div>
-                <div style={{
-                  width: 18, height: 18, borderRadius: '50%', flexShrink: 0, marginTop: 2,
-                  border: `2px solid ${selected ? 'var(--o-active)' : 'var(--o-b1)'}`,
-                  background: selected ? 'var(--o-active)' : 'transparent',
-                  display: 'flex', alignItems: 'center', justifyContent: 'center',
-                }}>
-                  {selected && <div style={{ width: 6, height: 6, borderRadius: '50%', background: '#fff' }} />}
-                </div>
-              </button>
-            );
-          })}
-        </div>
-      </div>
+      <SeletorTipoAgente
+        templateKey={config.template_key}
+        agentMode={config.agent_mode}
+        onSelect={onUpdate}
+      />
 
       {/* Seção: Identidade */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 14, marginBottom: 24 }}>

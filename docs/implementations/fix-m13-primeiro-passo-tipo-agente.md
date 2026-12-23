@@ -101,7 +101,7 @@ exigir `config.template_key`.
 
 | # | Commit | O que foi implementado |
 |---|---|---|
-| 1 | `(a registar)` | — |
+| 1 | `37a0610b` | O tipo de agente entra no Dashboard e no selo da Camada 1 |
 
 ---
 
