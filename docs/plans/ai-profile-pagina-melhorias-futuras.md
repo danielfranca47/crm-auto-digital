@@ -237,27 +237,38 @@ ecrã nos dois temas e lê estilo calculado.
 
 ---
 
-## M13 — Nenhum caminho leva ao assistente de primeiros passos
+## M13 — O assistente de primeiros passos está feito mas desligado
 
-**Prioridade: ALTA**
+**Prioridade: MÉDIA**
 
-`frontend-crm/src/components/agente/OnboardingWizard.tsx` existe, mas **nenhuma rota leva a
-`/onboarding`** e o componente não escreve `template_key`. Consequência: toda a conta nova
-nasce com o tipo de agente por escolher e só sai desse estado se a pessoa for à Camada 1 por
-iniciativa própria — não há nada no produto que a leve lá.
+A rota `/onboarding` está montada em `frontend-crm/src/App.tsx` (dentro de
+`<Protected>`) e o `OnboardingWizard` funciona: 7 passos a recolher empresa, serviço
+ou produto, nicho, ticket médio, preços, oferta e público. Faltam-lhe duas coisas:
 
-A graduação de `fix-m2-sem-tipo-de-agente.md` tornou esse estado **honesto** nos três sítios
-onde ele aparecia a mentir (o cartão do Resumo, a Camada 4 em branco e a gravação que dava
-erro), mas não criou o primeiro passo. É a causa de raiz, não o sintoma: enquanto não
-existir, o estado "sem tipo escolhido" continua a ser o ecrã de boas-vindas de todos os
-clientes novos.
+1. **Nada no produto lhe aponta.** Procurar `/onboarding` em todo o repositório
+   devolve só a definição da rota.
+2. **Não grava o tipo de agente.** O `handleFinish` manda `brand_name`, `niche`,
+   `offer_description`, `target_audience` e `offer_pack` por
+   `PATCH /ai-profiles/me`, e mais nada — quem o acabasse continuava sem tipo
+   escolhido.
 
-Decidir primeiro se o caminho é ligar o `OnboardingWizard` que já existe (e o que lhe falta
-para gravar o tipo) ou um passo mais simples dentro da própria Camada 1. Como há decisão de
-produto em aberto, passa por `docs/discovery/` antes do Plan Mode.
+A graduação de `fix-m13-primeiro-passo-tipo-agente.md` resolveu o **sintoma**: o
+Resumo de uma conta nova abre com a escolha do tipo como primeiro passo, e o
+Dashboard e o selo da Camada 1 passaram a contá-lo. Já não há indicador falso, e
+já há por onde começar. O que fica por fazer é o fluxo guiado de verdade — um só
+sítio que recolha o tipo **e** os dados de negócio, em vez de a pessoa ter de
+percorrer as camadas.
+
+Prioridade desceu de ALTA para MÉDIA por causa disso: enquanto o estado era
+mentiroso era urgente; agora é uma melhoria de experiência.
+
+Quem lhe pegar decide primeiro se liga o assistente que existe (acrescentando-lhe
+o passo do tipo e um desenho que acompanhe o resto da Área do Agente — hoje está
+no estilo antigo, fora do Orion) ou se faz outra coisa. Como há decisão de produto
+em aberto, passa por `docs/discovery/` antes do Plan Mode.
 
 > Este item surgiu como "Ajuste possível" na graduação de
-> `fix-m2-sem-tipo-de-agente.md`.
+> `fix-m13-primeiro-passo-tipo-agente.md`.
 
 ---
 
@@ -275,9 +286,19 @@ Esses testes foram feitos num guião à parte, que **teve de copiar a API simula
 oficial para a página sequer desenhar, e ficou no rascunho da sessão em vez de entrar no
 repositório. Sem isso, a próxima pessoa que mexa nestes ecrãs repete o trabalho do zero.
 
+Repetiu-se logo a seguir, na correcção do M13: mais três guiões de rascunho — um para as
+asserções de comportamento (o Dashboard dizer `Falta: Tipo de agente`, o painel «Comece por
+aqui» existir só sem tipo escolhido, e o corpo do `PUT` ao publicar), e dois para medir
+contraste, que a fotografia também não cobre quando o elemento só existe num estado que
+nenhum alvo semeia.
+
 Proposta: o `orion-regressao.mjs` exportar a sua API simulada (o `corpo()` e a semente
 `perfil` por alvo, já documentada no `README.md` da pasta) para um módulo próprio, e um
-segundo guião ao lado dele fazer as asserções de comportamento usando-a.
+segundo guião ao lado dele fazer as asserções de comportamento usando-a. O medidor de
+contraste pode ser um terceiro, sobre a mesma peça — tem de compor fundos translúcidos
+(`color-mix`) sobre o primeiro ancestral opaco e saber ler `color(srgb …)`, cujos canais vêm
+em 0–1 e não em 0–255.
 
 > Este item surgiu como "Ajuste possível" na graduação de
-> `fix-m2-sem-tipo-de-agente.md`.
+> `fix-m2-sem-tipo-de-agente.md`, e voltou a aparecer na de
+> `fix-m13-primeiro-passo-tipo-agente.md`.

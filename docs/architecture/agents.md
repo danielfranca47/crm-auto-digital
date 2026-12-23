@@ -276,10 +276,18 @@ aberta.
 A string vazia **não é um valor legado nem um erro**: é o que o próprio
 `GET /ai-profiles/me` grava ao criar o perfil de quem ainda não tem um
 (`_upsert_ai_profile` com `{"template_key": "", "name": "", ...}`,
-`backend-core/app/api/ai_profiles.py`). Nada a define antes disso — o
-`OnboardingWizard` não lhe toca e nenhuma rota leva a `/onboarding` — por isso é
-o estado de qualquer conta no primeiro acesso a `/ai-profile`, até alguém
-escolher o tipo na Camada 1.
+`backend-core/app/api/ai_profiles.py`). Nada a define antes disso, por isso é o
+estado de qualquer conta no primeiro acesso a `/ai-profile`, até alguém escolher
+o tipo.
+
+**O assistente de primeiros passos existe e não serve para isto.** A rota
+`/onboarding` está montada (`App.tsx`, dentro de `<Protected>`) e a página
+funciona — 7 passos: empresa, serviço ou produto, nicho, ticket médio, preços,
+oferta e público. Mas **nada no produto lhe aponta**: procurar `/onboarding` em
+todo o repositório devolve só a definição da rota. E o `handleFinish` grava
+`brand_name`, `niche`, `offer_description`, `target_audience` e `offer_pack` por
+`PATCH /ai-profiles/me` — **não grava `template_key`**. Quem o acabasse continuava
+sem tipo de agente. Quem for ligá-lo tem de lhe acrescentar esse passo.
 
 `_validate_template_key` aceita só as quatro chaves de `AI_TEMPLATES` e recusa
 tudo o resto, incluindo a vazia, nos três endpoints de escrita (`PUT` e os dois
@@ -606,6 +614,23 @@ desktop ganha uma quarta coluna.
 - **Selo só quando diz algo.** O `status` do `EditCard` deriva do valor real do
   campo; `status` indefinido não desenha selo. Nunca passar `status="ok"` fixo —
   um selo que está sempre verde não informa e esconde o que falta preencher.
+- **Escolher o tipo de agente é o primeiro passo do Resumo.** Com `template_key`
+  vazio, o painel Resumo abre com `PrimeiroPassoTipoAgente` (`AiProfile.tsx`) por
+  cima da secção da Camada 1 — a mesma caixa tingida do `SpyAgentCTA`, com o
+  `SeletorTipoAgente` lá dentro. Escolher põe `template_key` + `agent_mode` no
+  rascunho; quem publica é o `DraftBanner` da página, como em qualquer campo. O
+  resto do Resumo fica visível por baixo: escondê-lo trocaria um indicador falso
+  por um ecrã que tapa o que lá está.
+- **O escolhedor dos três tipos é um componente só**, `SeletorTipoAgente`
+  (`components/agente/SeletorTipoAgente.tsx`), usado pela Camada 1 e pelo primeiro
+  passo do Resumo. Mostra os `AGENT_PRESETS` e devolve o par ao painel; não grava.
+  Com `template_key` vazio, `getActivePreset` devolve `null` e **nenhum cartão fica
+  marcado** — marcar um seria inventar uma escolha que ninguém fez.
+- **O tipo de agente conta para «o que falta».** O grupo «Identidade» de
+  `agentSetup()` (`lib/dashboardMetrics.ts`, que alimenta o cartão «Configuração do
+  agente» do Dashboard) e o `layer1Complete` do Resumo exigem os dois o
+  `template_key`. Sem isso diziam «Completa» a uma conta que não escolheu nada: o
+  `agent_mode`, que ambos já verificavam, nunca está vazio.
 - **Contagem derivada do tipo de agente distingue «zero» de «não aferível».**
   Tudo o que a página conta a partir de `KNOWLEDGE_CATEGORIES_BY_TEMPLATE` fica
   sem base quando `template_key` é `""` (ver o enum acima). O `KnowledgeSummary`
