@@ -24,7 +24,11 @@ import { DEFAULT_AGENT_CONFIG, KNOWLEDGE_CATEGORIES_BY_TEMPLATE } from '@/types/
 import type { AgentConfig } from '@/types/agente';
 import { AGENT_MODE_LABELS, IDENTITY_MODE_LABELS, MEDIA_FALLBACK_LABELS, TEMPLATE_KEY_LABELS, getActivePreset } from '@/types/agente';
 
-interface KnowledgeSummary { criticalFilled: number; criticalTotal: number; }
+// `criticalTotal: null` = a conta ainda nao escolheu tipo de agente, logo nao
+// ha seccoes criticas definidas e o estado NAO e aferivel. Antes isto vinha
+// como 0, e `0 === 0` punha o selo de completo sobre uma conta que nao tinha
+// configurado nada -- o indicador falso que o M2 veio tirar da pagina.
+interface KnowledgeSummary { criticalFilled: number; criticalTotal: number | null; }
 
 // O tipo `PanelId`, o nome curto e o ícone de cada secção vivem em
 // `components/agente/layerMeta.tsx` — é de lá que a barra de navegação e os
@@ -203,13 +207,28 @@ function PainelResumo({
         <>
           <SectionHeader icon={<LayerIcon panel="c4" size={16} muted />} title="Camada 4 — Base de conhecimento" style={{ marginTop: 24 }} />
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 14, marginTop: 8 }}>
-            <EditCard
-              label="Seções críticas"
-              value={`${knowledgeSummary.criticalFilled} de ${knowledgeSummary.criticalTotal} preenchidas`}
-              status={knowledgeSummary.criticalFilled === knowledgeSummary.criticalTotal ? 'ok' : 'miss'}
-              critical={knowledgeSummary.criticalFilled !== knowledgeSummary.criticalTotal}
-              onClick={() => onNavigate('c4')}
-            />
+            {/* Sem tipo de agente escolhido: sem selo nenhum. E o contrato do
+                proprio EditCard -- "indefinido = o card nao mostra selo (use
+                isto quando o estado nao e aferivel)" -- e e o que o card "Tipo
+                de agente" desta mesma grelha ja faz. O clique leva a Camada 1,
+                que e onde isto se resolve, e nao a uma Camada 4 que ainda nao
+                tem nada para mostrar. */}
+            {knowledgeSummary.criticalTotal === null ? (
+              <EditCard
+                label="Seções críticas"
+                value="Escolha o tipo de agente"
+                sub="As seções críticas dependem do tipo escolhido"
+                onClick={() => onNavigate('c1')}
+              />
+            ) : (
+              <EditCard
+                label="Seções críticas"
+                value={`${knowledgeSummary.criticalFilled} de ${knowledgeSummary.criticalTotal} preenchidas`}
+                status={knowledgeSummary.criticalFilled === knowledgeSummary.criticalTotal ? 'ok' : 'miss'}
+                critical={knowledgeSummary.criticalFilled !== knowledgeSummary.criticalTotal}
+                onClick={() => onNavigate('c4')}
+              />
+            )}
           </div>
         </>
       )}
@@ -348,7 +367,8 @@ export default function AiProfile() {
     { id: 'c3' },
     {
       id: 'c4',
-      badge: knowledgeSummary && knowledgeSummary.criticalFilled < knowledgeSummary.criticalTotal
+      badge: knowledgeSummary && knowledgeSummary.criticalTotal !== null
+        && knowledgeSummary.criticalFilled < knowledgeSummary.criticalTotal
         ? knowledgeSummary.criticalTotal - knowledgeSummary.criticalFilled
         : undefined,
     },
@@ -370,11 +390,15 @@ export default function AiProfile() {
         if (alive) {
           setConfig(loaded);
           setSavedConfig(loaded);
-          const categories = KNOWLEDGE_CATEGORIES_BY_TEMPLATE[loaded.template_key] ?? [];
-          const criticalCats = categories.filter(c => c.importance === 'critical');
+          // Sem tipo de agente escolhido nao ha mapa de seccoes: o backend-core
+          // cria o perfil com `template_key: ""` na primeira leitura
+          // (GET /ai-profiles/me), e nada o define antes disso. `??` nao apanha
+          // a string vazia, por isso a distincao e feita aqui.
+          const categories = KNOWLEDGE_CATEGORIES_BY_TEMPLATE[loaded.template_key];
+          const criticalCats = (categories ?? []).filter(c => c.importance === 'critical');
           const filledKeys = new Set(knowledgeItems.map(i => i.category).filter(Boolean));
           setKnowledgeSummary({
-            criticalTotal: criticalCats.length,
+            criticalTotal: categories ? criticalCats.length : null,
             criticalFilled: criticalCats.filter(c => filledKeys.has(c.key)).length,
           });
         }

@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { Link } from 'react-router-dom';
 import { SuggestInput, SuggestTextarea } from './SuggestField';
 import { api, type KnowledgeItem, type KnowledgeMediaItem, type MediaLanguage } from '@/services/api';
 import {
@@ -1227,6 +1228,25 @@ export function CamadaConhecimento({
 
   return (
     <>
+      {/* Sem tipo de agente escolhido nao ha seccoes guiadas nenhumas, e a
+          pagina aparecia em branco sem dizer porque. E o estado de qualquer
+          conta nova: o backend-core cria o perfil com `template_key: ""`.
+          Condicionado a `rawBaseCategories` e nao a `guidedCategories`, para
+          nao aparecer quando e so um filtro sem resultados -- esse caso ja tem
+          mensagem propria mais abaixo. */}
+      {rawBaseCategories.length === 0 && (
+        <div className="o-alert o-alert-info" style={{ marginBottom: 16 }}>
+          <span aria-hidden="true">i</span>
+          <span>
+            As seções desta camada dependem do tipo de agente.{' '}
+            <Link to="/ai-profile/identidade" style={{ color: 'inherit', textDecoration: 'underline' }}>
+              Escolha o tipo de agente na Camada 1
+            </Link>{' '}
+            para ver o que preencher aqui.
+          </span>
+        </div>
+      )}
+
       {/* ── Seções guiadas ───────────────────────────────────── */}
       {guidedCategories.length > 0 && (
         <>

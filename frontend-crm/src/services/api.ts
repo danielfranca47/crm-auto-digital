@@ -1671,7 +1671,12 @@ export const api = {
         identity_mode:       config.identity_mode,
         llm_provider:        config.llm_provider,
         llm_provider_model:  config.llm_provider === 'openrouter' ? config.llm_provider_model : null,
-        template_key:        config.template_key,
+        // So vai quando tem valor. Uma conta nova tem `template_key: ""`,
+        // escrito pelo proprio backend-core no GET /ai-profiles/me, e o
+        // `_validate_template_key` do PUT recusa tudo o que nao esteja em
+        // AI_TEMPLATES -- ou seja, enviar o vazio de volta dava 400 e a conta
+        // nova nao conseguia gravar nada ate escolher um tipo.
+        ...(config.template_key ? { template_key: config.template_key } : {}),
         handoff_policy:      config.handoff_policy,
         requires_handoff:    config.requires_handoff,
         human_in_loop:       config.human_in_loop,

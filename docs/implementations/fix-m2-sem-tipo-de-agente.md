@@ -91,7 +91,25 @@ partido nunca é exercitado.
 
 | # | Commit | O que foi implementado |
 |---|---|---|
-| 1 | `(a registar)` | — |
+| 1 | `26ae4419` | `alvo.perfil` no guião, dois alvos no Resumo, referência tirada |
+
+### Relatório da Fase 1, em linguagem simples
+
+O guião de testes servia **a mesma conta de mentira a todos os ecrãs**, e essa
+conta nem sequer tinha tipo de agente definido — o que caía no caminho «não
+veio nada, usa o padrão» e dava `sdr_padrao`. Resultado: o estado que o M2
+descreve nunca era testado por ninguém.
+
+Agora um alvo pode semear a sua própria conta. Com isso, a prova do defeito,
+com a base de conhecimento **igualmente vazia** nas duas:
+
+| Conta | O card diz | Selo |
+|---|---|---|
+| **sem** tipo escolhido | «0 de 0 preenchidas» | **verde, «Configurado»** |
+| com tipo escolhido | «0 de 3 preenchidas» | vermelho, «Crítico» |
+
+O mesmo ecrã, com o mesmo nada preenchido, diz a uma conta que está tudo bem e
+à outra que está crítico. É isto que a Fase 2 corrige.
 
 ### Fase 2 — Os três sítios
 
@@ -121,31 +139,92 @@ está: continua a recusar chaves inválidas, que é o que deve fazer.
 
 | # | Commit | O que foi implementado |
 |---|---|---|
-| 1 | `(a registar)` | — |
+| 1 | `(a registar)` | Os tres sitios: o card do Resumo, o aviso da Camada 4, o corpo do PUT |
+
+### Relatório da Fase 2, em linguagem simples
+
+Uma conta nova, antes de escolher o tipo de agente, via três coisas erradas.
+Esta fase arruma as três.
+
+**1. O card «Seções críticas» dizia que estava tudo configurado.** Mostrava «0 de
+0 preenchidas» com o selo verde *Configurado*. Zero de zero dá certo na conta,
+mas a frase era falsa: não havia seções nenhumas porque ainda não havia tipo de
+agente escolhido. Agora o card diz **«Escolha o tipo de agente»**, explica por
+baixo que as seções dependem dessa escolha, **não mostra selo nenhum** (porque
+não há nada que se possa aferir) e, ao ser clicado, leva à Camada 1, que é onde
+a escolha se faz. O contador ao lado de «Conhecimento», na navegação lateral,
+também deixa de aparecer: não há nada por contar.
+
+**2. A Base de Conhecimento (Camada 4) abria em branco, sem dizer porquê.** As
+seções dessa camada vêm todas do tipo de agente, e sem tipo escolhido a lista
+vinha vazia — a página desenhava-se sem nada e sem explicação. Agora mostra um
+aviso a dizer que as seções dependem do tipo de agente, com uma ligação directa
+à Camada 1.
+
+**3. A conta nova não conseguia gravar nada.** Este era o mais grave, e não
+estava no pedido original — apareceu ao investigar. Ao gravar qualquer alteração
+no agente, o CRM mandava ao servidor o tipo de agente «vazio». O servidor só
+aceita os quatro tipos que conhece, recusava o vazio e devolvia erro — ou seja,
+uma conta nova não conseguia guardar o nome do agente, a empresa, nem nada, até
+escolher um tipo primeiro. Agora o CRM só manda esse campo quando ele tem valor.
+O servidor fica como está: continua a recusar tipos inválidos, que é o correcto.
+
+**O que não foi feito, de propósito:** não se pôs «SDR Padrão» como tipo por
+omissão. Era a correcção de uma linha que resolvia os três sintomas de uma vez,
+e é exactamente a mentira que este trabalho veio tirar da página — passaria a
+mostrar um tipo de agente escolhido a quem não escolheu nenhum.
+
+### A prova de que na `main` isto estava partido
+
+O mesmo guião, contra o servidor que serve o código de `main` e contra o da
+branch, com o perfil semeado com o tipo de agente vazio:
+
+| O que se mede | `main` | Esta branch |
+|---|---|---|
+| Texto do card | `0 de 0 preenchidas` | `Escolha o tipo de agente` |
+| Selo do card | `o-badge-ok = Configurado` | **nenhum** |
+| Contador na navegação | sem contador | sem contador |
+| Aviso na Camada 4 | **nenhum** | aviso + ligação a `/ai-profile/identidade` |
+| `template_key` no corpo do PUT | presente, com `""` | **ausente** |
+
+Com o tipo `sdr_padrao` semeado, a branch mostra `0 de 3 preenchidas` com selo
+`Crítico`, contador `3` na navegação, nenhum aviso na Camada 4, e manda
+`template_key: "sdr_padrao"` no PUT — ou seja, quem já escolheu tipo continua
+exactamente como estava.
 
 ---
 
 ## Checks de Validação
 
 ### Cenário A — As varreduras mecânicas
-- [ ] `npx tsc --noEmit` limpo nas duas fases
-- [ ] `classes-em-falta.mjs` continua a zero
-- [ ] `var(--o-x, fallback)` continua a zero em todo o `src`
+- [x] `npx tsc --noEmit` limpo nas duas fases — 2026-12-23 (saída 0, sem erros)
+- [x] `classes-em-falta.mjs` continua a zero — 2026-12-23
+      (`todas as classes o-* usadas existem (82 definidas)`)
+- [x] `var(--o-x, fallback)` continua a zero em todo o `src` — 2026-12-23
 
 ### Cenário B — Quem já tem tipo escolhido não vê diferença
-- [ ] `resumo-com-tipo` **IGUAL** nos dois temas
-- [ ] Os 5 alvos que já existiam continuam IGUAL nos dois temas
+- [x] `resumo-com-tipo` **IGUAL** nos dois temas — 2026-12-23
+- [x] Os 5 alvos que já existiam continuam IGUAL nos dois temas — 2026-12-23
+      (12 de 14 fotografias IGUAL; as 2 que mudaram são as do `resumo-sem-tipo`,
+      com `0 com estilo diferente, 1 novos, 1 desaparecidos` — o `<span>` do selo
+      substituído pelo `<div>` da linha explicativa, que é a troca pretendida)
 
 ### Cenário C — A conta sem tipo escolhido
-- [ ] `resumo-sem-tipo`, nos dois temas: o texto «Escolha o tipo de agente»
-      presente e **nenhum `.o-badge-ok`** no card das seções críticas
-- [ ] A navegação lateral não mostra contador na Camada 4
-- [ ] `/ai-profile/conhecimento` com o perfil semeado: o aviso aparece e tem
-      ligação à Camada 1
+- [x] `resumo-sem-tipo`, nos dois temas: o texto «Escolha o tipo de agente»
+      presente e **nenhum `.o-badge-ok`** no card das seções críticas —
+      2026-12-23 (`selos: []` nos dois temas; na `main`, `o-badge-ok=Configurado`)
+- [x] A navegação lateral não mostra contador na Camada 4 — 2026-12-23
+      (`Conhecimento` sem número; com `sdr_padrao` semeado dá `Conhecimento 3`)
+- [x] `/ai-profile/conhecimento` com o perfil semeado: o aviso aparece e tem
+      ligação à Camada 1 — 2026-12-23 (`href="/ai-profile/identidade"`; na
+      `main`, nenhum aviso)
 
 ### Cenário D — A gravação (efeito c)
-- [ ] Guião avulso que intercepta o `PUT /ai-profiles/me`: com
-      `template_key: ""` o campo **não** vai no corpo; com `sdr_padrao` vai.
+- [x] Guião avulso que intercepta o `PUT /ai-profiles/me`: com
+      `template_key: ""` o campo **não** vai no corpo; com `sdr_padrao` vai —
+      2026-12-23. A volta é a real: `api.agente.getConfig()` lê o perfil semeado
+      e `api.agente.saveConfig()` monta o corpo. Na `main` o mesmo guião mostra
+      `template_key: ""` no corpo, que é o que o backend recusa com 400.
       Tem de ser avulso — a API simulada devolve 200 a tudo e nunca reproduz
       o 400 que o backend real dá
 
@@ -153,4 +232,18 @@ está: continua a recusar chaves inválidas, que é o que deve fazer.
 
 ## Ajustes Possíveis Pós-Implementação
 
-_(a preencher no fecho da última fase)_
+- **Os checks de comportamento ficaram num guião de rascunho, fora do
+  repositório.** A fotografia de estilos (`orion-regressao.mjs`) prova o aspecto,
+  mas não prova texto, ausência de selo, nem o corpo de um pedido. Esses três
+  ficaram num guião à parte, que teve de copiar a API simulada do guião oficial
+  para a página sequer desenhar. Torná-los permanentes implica o guião oficial
+  exportar a sua API simulada — mudança ao próprio guião, fora do âmbito aprovado
+  aqui.
+- **O `OnboardingWizard` existe mas não tem rota.** Nenhum caminho leva a
+  `/onboarding`, e é por isso que o tipo de agente fica vazio até alguém ir à
+  Camada 1 por iniciativa própria. Esta implementação torna esse estado honesto;
+  não resolve a ausência de um primeiro passo guiado.
+- **A gaveta de edição da Camada 1 não abre por clique programático.** Clicar o
+  card por código não abre a gaveta, o que travou a primeira tentativa de provar
+  a gravação pela interface. Pode ser só o modo headless, mas vale confirmar que
+  um clique real a abre sempre.
