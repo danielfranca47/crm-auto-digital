@@ -117,7 +117,7 @@ const FILTER_LABELS: Record<FilterGroup, { title: string; sub: string; passiveSu
 
 const MODE_COLORS: Record<FieldMode, { bg: string; border: string; text: string; label: string }> = {
   required: { bg: 'color-mix(in srgb, var(--o-purple) 15%, transparent)', border: 'var(--o-purple)', text: 'var(--o-purple)', label: 'Obrigatório' },
-  optional:  { bg: 'color-mix(in srgb, #22c55e 10%, transparent)',        border: '#22c55e',          text: '#22c55e',          label: 'Opcional'    },
+  optional:  { bg: 'color-mix(in srgb, var(--o-active) 10%, transparent)',        border: 'var(--o-active)',          text: 'var(--o-active)',          label: 'Opcional'    },
   off:       { bg: 'var(--o-b1)',                                          border: 'transparent',      text: 'var(--o-dim)',     label: 'Desligado'   },
 };
 
@@ -153,7 +153,7 @@ function FieldEditorDrawer({ field, agentMode, responseStyle, onSave, onRemove, 
             <div className="font-display" style={{ fontSize: 20, fontWeight: 400, color: 'var(--o-text)' }}>
               {local.is_custom ? 'Campo personalizado' : 'Editar campo'}
             </div>
-            <div style={{ fontSize: 11.5, color: 'var(--o-sub)', marginTop: 4, fontWeight: 300 }}>
+            <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-sub)', marginTop: 4, fontWeight: 300 }}>
               {local.label || 'Novo campo'}
             </div>
           </div>
@@ -178,7 +178,7 @@ function FieldEditorDrawer({ field, agentMode, responseStyle, onSave, onRemove, 
               />
               {local.key && (
                 <div className="o-field-hint">
-                  Chave: <span style={{ fontFamily: 'monospace', color: 'var(--o-purple)' }}>{local.key}</span>
+                  Chave: <span className="font-data-orion" style={{ color: 'var(--o-purple)' }}>{local.key}</span>
                 </div>
               )}
             </div>
@@ -203,7 +203,7 @@ function FieldEditorDrawer({ field, agentMode, responseStyle, onSave, onRemove, 
                       background: active ? c.bg : 'var(--o-b1)',
                       border: `1px solid ${active ? c.border : 'transparent'}`,
                       color: active ? c.text : 'var(--o-dim)',
-                      fontSize: 11, fontWeight: active ? 600 : 400,
+                      fontSize: 'var(--o-fs-sm)', fontWeight: active ? 600 : 400,
                     }}>
                     {c.label}
                   </button>
@@ -228,7 +228,7 @@ function FieldEditorDrawer({ field, agentMode, responseStyle, onSave, onRemove, 
                         background: active ? 'color-mix(in srgb, var(--o-purple) 12%, transparent)' : 'var(--o-b1)',
                         border: `1px solid ${active ? 'var(--o-purple)' : 'transparent'}`,
                         color: active ? 'var(--o-purple)' : 'var(--o-dim)',
-                        fontSize: 11, fontWeight: active ? 600 : 400,
+                        fontSize: 'var(--o-fs-sm)', fontWeight: active ? 600 : 400,
                       }}>
                       {labels[g]}
                     </button>
@@ -236,7 +236,7 @@ function FieldEditorDrawer({ field, agentMode, responseStyle, onSave, onRemove, 
                 })}
               </div>
               {isF3 && (
-                <div style={{ marginTop: 8, fontSize: 11, color: 'var(--o-sub)', padding: '6px 10px', background: 'color-mix(in srgb, #f59e0b 8%, transparent)', borderRadius: 4, border: '1px solid color-mix(in srgb, #f59e0b 30%, transparent)' }}>
+                <div style={{ marginTop: 8, fontSize: 'var(--o-fs-sm)', color: 'var(--o-sub)', padding: '6px 10px', background: 'color-mix(in srgb, var(--o-warn) 8%, transparent)', borderRadius: 4, border: '1px solid color-mix(in srgb, var(--o-warn) 30%, transparent)' }}>
                   ⚡ Campos F3 podem ter uma pergunta estratégica de fechamento — a única pergunta permitida no modo passivo.
                 </div>
               )}
@@ -254,19 +254,19 @@ function FieldEditorDrawer({ field, agentMode, responseStyle, onSave, onRemove, 
                 }}>
                 <div style={{
                   width: 36, height: 20, borderRadius: 10, flexShrink: 0, transition: 'background .2s',
-                  background: local.allow_closing_question ? '#f59e0b' : 'var(--o-dim)', position: 'relative',
+                  background: local.allow_closing_question ? 'var(--o-warn)' : 'var(--o-dim)', position: 'relative',
                 }}>
                   <div style={{
                     position: 'absolute', top: 3,
                     left: local.allow_closing_question ? 18 : 3,
-                    width: 14, height: 14, borderRadius: '50%', background: '#fff', transition: 'left .2s',
+                    width: 14, height: 14, borderRadius: '50%', background: 'var(--o-bg)', transition: 'left .2s',
                   }} />
                 </div>
                 <div>
-                  <div style={{ fontSize: 12.5, color: 'var(--o-text)', fontWeight: 500 }}>
+                  <div style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-text)', fontWeight: 500 }}>
                     Pergunta estratégica de fechamento
                   </div>
-                  <div style={{ fontSize: 11, color: 'var(--o-sub)', marginTop: 2 }}>
+                  <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-sub)', marginTop: 2 }}>
                     Permite uma pergunta de confirmação no modo passivo (ex: "às 15h ou 16h?")
                   </div>
                 </div>
@@ -281,7 +281,7 @@ function FieldEditorDrawer({ field, agentMode, responseStyle, onSave, onRemove, 
           <div className="o-field">
             <label className="o-field-label" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
               Pergunta direta
-              <span style={{ fontSize: 9, letterSpacing: 1.5, padding: '1px 6px', borderRadius: 3, background: responseStyle === 'active' ? 'color-mix(in srgb, var(--o-purple) 15%, transparent)' : 'var(--o-b1)', color: responseStyle === 'active' ? 'var(--o-purple)' : 'var(--o-dim)', textTransform: 'uppercase', border: `1px solid ${responseStyle === 'active' ? 'var(--o-purple)' : 'transparent'}` }}>
+              <span style={{ fontSize: 'var(--o-fs-xs)', letterSpacing: 1.5, padding: '1px 6px', borderRadius: 3, background: responseStyle === 'active' ? 'color-mix(in srgb, var(--o-purple) 15%, transparent)' : 'var(--o-b1)', color: responseStyle === 'active' ? 'var(--o-purple)' : 'var(--o-dim)', textTransform: 'uppercase', border: `1px solid ${responseStyle === 'active' ? 'var(--o-purple)' : 'transparent'}` }}>
                 modo ativo
               </span>
             </label>
@@ -296,7 +296,7 @@ function FieldEditorDrawer({ field, agentMode, responseStyle, onSave, onRemove, 
           <div className="o-field">
             <label className="o-field-label" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
               Como capturar passivamente
-              <span style={{ fontSize: 9, letterSpacing: 1.5, padding: '1px 6px', borderRadius: 3, background: responseStyle === 'passive' ? 'color-mix(in srgb, #22c55e 10%, transparent)' : 'var(--o-b1)', color: responseStyle === 'passive' ? '#22c55e' : 'var(--o-dim)', textTransform: 'uppercase', border: `1px solid ${responseStyle === 'passive' ? '#22c55e' : 'transparent'}` }}>
+              <span style={{ fontSize: 'var(--o-fs-xs)', letterSpacing: 1.5, padding: '1px 6px', borderRadius: 3, background: responseStyle === 'passive' ? 'color-mix(in srgb, var(--o-active) 10%, transparent)' : 'var(--o-b1)', color: responseStyle === 'passive' ? 'var(--o-active)' : 'var(--o-dim)', textTransform: 'uppercase', border: `1px solid ${responseStyle === 'passive' ? 'var(--o-active)' : 'transparent'}` }}>
                 modo passivo
               </span>
             </label>
@@ -309,10 +309,10 @@ function FieldEditorDrawer({ field, agentMode, responseStyle, onSave, onRemove, 
 
           {/* Pergunta estratégica de fechamento (F3 / allow_closing_question) */}
           {canHaveClosingQ && local.mode !== 'off' && (
-            <div className="o-field" style={{ padding: '14px', background: 'color-mix(in srgb, #f59e0b 8%, transparent)', borderRadius: 8, border: '1px solid color-mix(in srgb, #f59e0b 30%, transparent)' }}>
-              <label className="o-field-label" style={{ color: '#d97706', display: 'flex', alignItems: 'center', gap: 6 }}>
+            <div className="o-field" style={{ padding: '14px', background: 'color-mix(in srgb, var(--o-warn) 8%, transparent)', borderRadius: 8, border: '1px solid color-mix(in srgb, var(--o-warn) 30%, transparent)' }}>
+              <label className="o-field-label" style={{ color: 'var(--o-warn)', display: 'flex', alignItems: 'center', gap: 6 }}>
                 ⚡ Pergunta estratégica de fechamento
-                <span style={{ fontSize: 9, letterSpacing: 1.5, padding: '1px 6px', borderRadius: 3, background: 'color-mix(in srgb, #f59e0b 20%, transparent)', color: '#d97706', textTransform: 'uppercase', border: '1px solid color-mix(in srgb, #f59e0b 50%, transparent)' }}>
+                <span style={{ fontSize: 'var(--o-fs-xs)', letterSpacing: 1.5, padding: '1px 6px', borderRadius: 3, background: 'color-mix(in srgb, var(--o-warn) 20%, transparent)', color: 'var(--o-warn)', textTransform: 'uppercase', border: '1px solid color-mix(in srgb, var(--o-warn) 50%, transparent)' }}>
                   passivo · F3
                 </span>
               </label>
@@ -322,7 +322,7 @@ function FieldEditorDrawer({ field, agentMode, responseStyle, onSave, onRemove, 
               <textarea className="o-textarea" rows={2} value={local.closing_question}
                 placeholder='Ex: "Tenho disponibilidade na quinta às 14h ou na sexta às 10h — qual funciona melhor?"'
                 onChange={e => setLocal(v => ({ ...v, closing_question: e.target.value }))} />
-              <div className="o-field-hint" style={{ marginTop: 6, color: '#d97706', fontSize: 10.5 }}>
+              <div className="o-field-hint" style={{ marginTop: 6, color: 'var(--o-warn)', fontSize: 'var(--o-fs-xs)' }}>
                 Bons exemplos: horário A ou B · confirmar valor · confirmar próximo passo
               </div>
             </div>
@@ -331,8 +331,8 @@ function FieldEditorDrawer({ field, agentMode, responseStyle, onSave, onRemove, 
           {/* Remover campo personalizado */}
           {local.is_custom && (
             <button onClick={onRemove} style={{
-              background: 'transparent', border: '1px solid #ef4444', color: '#ef4444',
-              borderRadius: 6, padding: '8px 0', cursor: 'pointer', fontSize: 12,
+              background: 'transparent', border: '1px solid var(--o-hot)', color: 'var(--o-hot)',
+              borderRadius: 6, padding: '8px 0', cursor: 'pointer', fontSize: 'var(--o-fs-base)',
             }}>
               Remover campo
             </button>
@@ -383,22 +383,22 @@ function FieldRow({ field, responseStyle, onClick }: {
       <div style={{ flexShrink: 0, width: 7, height: 7, borderRadius: '50%', background: field.mode === 'off' ? 'var(--o-dim)' : c.border }} />
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <span style={{ fontSize: 13, color: 'var(--o-text)', fontWeight: 500 }}>{field.label}</span>
+          <span style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-text)', fontWeight: 500 }}>{field.label}</span>
           {field.is_custom && (
-            <span style={{ fontSize: 8, letterSpacing: 1.5, padding: '1px 5px', borderRadius: 2, background: 'var(--o-b1)', color: 'var(--o-dim)', textTransform: 'uppercase' }}>custom</span>
+            <span style={{ fontSize: 'var(--o-fs-xs)', letterSpacing: 1.5, padding: '1px 5px', borderRadius: 2, background: 'var(--o-b1)', color: 'var(--o-dim)', textTransform: 'uppercase' }}>custom</span>
           )}
           {responseStyle === 'passive' && hasClosingQ && field.mode !== 'off' && (
-            <span style={{ fontSize: 8, letterSpacing: 1.5, padding: '1px 5px', borderRadius: 2, background: 'color-mix(in srgb, #f59e0b 15%, transparent)', color: '#d97706', border: '1px solid color-mix(in srgb, #f59e0b 40%, transparent)', textTransform: 'uppercase' }}>⚡ fechamento</span>
+            <span style={{ fontSize: 'var(--o-fs-xs)', letterSpacing: 1.5, padding: '1px 5px', borderRadius: 2, background: 'color-mix(in srgb, var(--o-warn) 15%, transparent)', color: 'var(--o-warn)', border: '1px solid color-mix(in srgb, var(--o-warn) 40%, transparent)', textTransform: 'uppercase' }}>⚡ fechamento</span>
           )}
         </div>
         {hintText && field.mode !== 'off' && (
-          <div style={{ fontSize: 11, color: 'var(--o-sub)', marginTop: 2, display: 'flex', gap: 4 }}>
+          <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-sub)', marginTop: 2, display: 'flex', gap: 4 }}>
             <span style={{ color: 'var(--o-dim)', flexShrink: 0 }}>{hintLabel}</span>
             <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{hintText}</span>
           </div>
         )}
       </div>
-      <span style={{ fontSize: 9, letterSpacing: 1.5, padding: '2px 7px', borderRadius: 3, flexShrink: 0, textTransform: 'uppercase', fontWeight: 600, color: c.text, background: c.bg, border: `1px solid ${c.border}` }}>
+      <span style={{ fontSize: 'var(--o-fs-xs)', letterSpacing: 1.5, padding: '2px 7px', borderRadius: 3, flexShrink: 0, textTransform: 'uppercase', fontWeight: 600, color: c.text, background: c.bg, border: `1px solid ${c.border}` }}>
         {c.label}
       </span>
       <span style={{ color: 'var(--o-dim)', fontSize: 14 }}>›</span>
@@ -424,25 +424,25 @@ function SdrFilterCard({ group, fields, responseStyle, onFieldClick }: {
   const displaySub = responseStyle === 'passive' ? passiveSub : sub;
 
   return (
-    <div style={{ border: `1px solid ${isF3 && responseStyle === 'passive' ? 'color-mix(in srgb, #f59e0b 35%, transparent)' : 'var(--o-b1)'}`, borderRadius: 10, overflow: 'hidden', marginBottom: 10 }}>
+    <div style={{ border: `1px solid ${isF3 && responseStyle === 'passive' ? 'color-mix(in srgb, var(--o-warn) 35%, transparent)' : 'var(--o-b1)'}`, borderRadius: 10, overflow: 'hidden', marginBottom: 10 }}>
       <div onClick={() => setExpanded(v => !v)} style={{
         display: 'flex', alignItems: 'center', gap: 12, padding: '12px 16px', cursor: 'pointer',
-        background: isF3 && responseStyle === 'passive' ? 'color-mix(in srgb, #f59e0b 6%, transparent)' : 'var(--o-b1)',
+        background: isF3 && responseStyle === 'passive' ? 'color-mix(in srgb, var(--o-warn) 6%, transparent)' : 'var(--o-b1)',
       }}>
         <div style={{ flex: 1 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <span style={{ fontSize: 12.5, color: 'var(--o-text)', fontWeight: 500 }}>{title}</span>
+            <span style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-text)', fontWeight: 500 }}>{title}</span>
             {isF3 && responseStyle === 'passive' && closingQFields.length > 0 && (
-              <span style={{ fontSize: 9, padding: '1px 6px', borderRadius: 3, background: 'color-mix(in srgb, #f59e0b 15%, transparent)', border: '1px solid color-mix(in srgb, #f59e0b 40%, transparent)', color: '#d97706', letterSpacing: 1.5, textTransform: 'uppercase' }}>
+              <span style={{ fontSize: 'var(--o-fs-xs)', padding: '1px 6px', borderRadius: 3, background: 'color-mix(in srgb, var(--o-warn) 15%, transparent)', border: '1px solid color-mix(in srgb, var(--o-warn) 40%, transparent)', color: 'var(--o-warn)', letterSpacing: 1.5, textTransform: 'uppercase' }}>
                 ⚡ {closingQFields.length} fechamento
               </span>
             )}
           </div>
-          <div style={{ fontSize: 11, color: 'var(--o-sub)', marginTop: 2 }}>{displaySub}</div>
+          <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-sub)', marginTop: 2 }}>{displaySub}</div>
         </div>
         <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-          {required > 0 && <span style={{ fontSize: 9, padding: '1px 6px', borderRadius: 3, background: MODE_COLORS.required.bg, border: `1px solid ${MODE_COLORS.required.border}`, color: MODE_COLORS.required.text }}>{required} obrig.</span>}
-          {optional > 0 && <span style={{ fontSize: 9, padding: '1px 6px', borderRadius: 3, background: MODE_COLORS.optional.bg, border: `1px solid ${MODE_COLORS.optional.border}`, color: MODE_COLORS.optional.text }}>{optional} opc.</span>}
+          {required > 0 && <span style={{ fontSize: 'var(--o-fs-xs)', padding: '1px 6px', borderRadius: 3, background: MODE_COLORS.required.bg, border: `1px solid ${MODE_COLORS.required.border}`, color: MODE_COLORS.required.text }}>{required} obrig.</span>}
+          {optional > 0 && <span style={{ fontSize: 'var(--o-fs-xs)', padding: '1px 6px', borderRadius: 3, background: MODE_COLORS.optional.bg, border: `1px solid ${MODE_COLORS.optional.border}`, color: MODE_COLORS.optional.text }}>{optional} opc.</span>}
           <span style={{ color: 'var(--o-dim)', fontSize: 14, transform: expanded ? 'rotate(90deg)' : 'none', transition: 'transform .2s' }}>›</span>
         </div>
       </div>
@@ -451,12 +451,12 @@ function SdrFilterCard({ group, fields, responseStyle, onFieldClick }: {
         <div style={{ padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 8 }}>
           {/* Nota F3 passivo */}
           {isF3 && responseStyle === 'passive' && (
-            <div style={{ fontSize: 11, color: '#d97706', padding: '8px 12px', background: 'color-mix(in srgb, #f59e0b 8%, transparent)', borderRadius: 6, border: '1px solid color-mix(in srgb, #f59e0b 25%, transparent)', marginBottom: 4 }}>
+            <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-warn)', padding: '8px 12px', background: 'color-mix(in srgb, var(--o-warn) 8%, transparent)', borderRadius: 6, border: '1px solid color-mix(in srgb, var(--o-warn) 25%, transparent)', marginBottom: 4 }}>
               ⚡ Modo passivo — o agente não faz perguntas de descoberta. Apenas as perguntas estratégicas de fechamento configuradas em cada campo são permitidas aqui.
             </div>
           )}
           {fields.length === 0
-            ? <div style={{ fontSize: 12, color: 'var(--o-dim)', padding: '8px 0' }}>Nenhum campo neste filtro.</div>
+            ? <div style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-dim)', padding: '8px 0' }}>Nenhum campo neste filtro.</div>
             : fields.map(field => <FieldRow key={field.key} field={field} responseStyle={responseStyle} onClick={() => onFieldClick(field)} />)
           }
         </div>
@@ -495,8 +495,8 @@ function JsonPanel({ fields }: { fields: QualificationField[] }) {
         padding: '12px 16px', cursor: 'pointer', background: 'var(--o-b1)',
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <span style={{ fontSize: 9, letterSpacing: 2, textTransform: 'uppercase', color: 'var(--o-purple)', fontWeight: 600 }}>JSON derivado</span>
-          <span style={{ fontSize: 11, color: 'var(--o-sub)' }}>— contrato que seria enviado para a API</span>
+          <span style={{ fontSize: 'var(--o-fs-xs)', letterSpacing: 2, textTransform: 'uppercase', color: 'var(--o-purple)', fontWeight: 600 }}>JSON derivado</span>
+          <span style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-sub)' }}>— contrato que seria enviado para a API</span>
         </div>
         <span style={{ color: 'var(--o-dim)', fontSize: 14, transform: open ? 'rotate(90deg)' : 'none', transition: 'transform .2s' }}>›</span>
       </div>
@@ -504,14 +504,14 @@ function JsonPanel({ fields }: { fields: QualificationField[] }) {
       {open && (
         <div style={{ padding: 16 }}>
           <div style={{ marginBottom: 14 }}>
-            <div style={{ fontSize: 10, letterSpacing: 1.5, textTransform: 'uppercase', color: 'var(--o-dim)', marginBottom: 6 }}>
+            <div style={{ fontSize: 'var(--o-fs-xs)', letterSpacing: 1.5, textTransform: 'uppercase', color: 'var(--o-dim)', marginBottom: 6 }}>
               qualification_required_fields → guardrails do Kanban
             </div>
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
               {qualification_required_fields.length === 0
-                ? <span style={{ fontSize: 11.5, color: 'var(--o-warn)' }}>[] — sem campos obrigatórios configurados</span>
+                ? <span style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-warn)' }}>[] — sem campos obrigatórios configurados</span>
                 : qualification_required_fields.map(k => (
-                  <span key={k} style={{ fontSize: 11, padding: '2px 8px', borderRadius: 4, background: MODE_COLORS.required.bg, border: `1px solid ${MODE_COLORS.required.border}`, color: MODE_COLORS.required.text, fontFamily: 'monospace' }}>
+                  <span key={k} className="font-data-orion" style={{ fontSize: 'var(--o-fs-sm)', padding: '2px 8px', borderRadius: 4, background: MODE_COLORS.required.bg, border: `1px solid ${MODE_COLORS.required.border}`, color: MODE_COLORS.required.text }}>
                     {k}
                   </span>
                 ))
@@ -519,7 +519,7 @@ function JsonPanel({ fields }: { fields: QualificationField[] }) {
             </div>
           </div>
           <pre style={{
-            fontSize: 11, lineHeight: 1.6, color: 'var(--o-sub)',
+            fontSize: 'var(--o-fs-sm)', lineHeight: 1.6, color: 'var(--o-sub)',
             background: 'var(--o-bg)', padding: 14, borderRadius: 8,
             overflow: 'auto', maxHeight: 400, border: '1px solid var(--o-b1)',
           }}>
@@ -580,29 +580,29 @@ export default function DebugAiProfile() {
         background: 'var(--o-bg)', borderBottom: '1px solid var(--o-b1)',
         display: 'flex', alignItems: 'center', gap: 16, padding: '10px 24px',
       }}>
-        <span style={{ fontSize: 9, letterSpacing: 2.5, textTransform: 'uppercase', color: '#f59e0b', fontWeight: 700 }}>⚡ Debug UI</span>
-        <span style={{ fontSize: 12, color: 'var(--o-sub)' }}>Fase 4 — CamadaQualificacao dinâmica</span>
-        <span style={{ fontSize: 10, color: 'var(--o-dim)', marginLeft: 'auto' }}>Sem API · Estado local · Apenas frontend</span>
+        <span style={{ fontSize: 'var(--o-fs-xs)', letterSpacing: 2.5, textTransform: 'uppercase', color: 'var(--o-warn)', fontWeight: 700 }}>⚡ Debug UI</span>
+        <span style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-sub)' }}>Fase 4 — CamadaQualificacao dinâmica</span>
+        <span style={{ fontSize: 'var(--o-fs-xs)', color: 'var(--o-dim)', marginLeft: 'auto' }}>Sem API · Estado local · Apenas frontend</span>
       </div>
 
       <div style={{ maxWidth: 860, margin: '0 auto', padding: '32px 24px 80px' }}>
 
         {/* Título */}
         <div style={{ marginBottom: 32 }}>
-          <div className="font-mono-orion" style={{ fontSize: 9, letterSpacing: 3, textTransform: 'uppercase', color: 'var(--o-purple)', marginBottom: 8 }}>
+          <div className="font-data-orion" style={{ fontSize: 'var(--o-fs-xs)', letterSpacing: 3, textTransform: 'uppercase', color: 'var(--o-purple)', marginBottom: 8 }}>
             AI Profile · Camada 2 — Qualificação
           </div>
           <div className="font-display" style={{ fontSize: 28, fontWeight: 400, color: 'var(--o-text)', marginBottom: 6 }}>
             Nova experiência de qualificação
           </div>
-          <div style={{ fontSize: 13, color: 'var(--o-sub)', fontWeight: 300 }}>
+          <div style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-sub)', fontWeight: 300 }}>
             Campos unificados por tipo de agente. Distinção obrigatório/opcional. Modo ativo vs. passivo com persuasão.
           </div>
         </div>
 
         {/* Seletor de tipo de agente */}
         <div style={{ marginBottom: 28 }}>
-          <div className="font-mono-orion" style={{ fontSize: 9, letterSpacing: 2.5, textTransform: 'uppercase', color: 'var(--o-sub)', marginBottom: 10 }}>
+          <div className="font-data-orion" style={{ fontSize: 'var(--o-fs-xs)', letterSpacing: 2.5, textTransform: 'uppercase', color: 'var(--o-sub)', marginBottom: 10 }}>
             Tipo de agente (Camada 1)
           </div>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -614,14 +614,14 @@ export default function DebugAiProfile() {
                   background: active ? 'color-mix(in srgb, var(--o-purple) 15%, transparent)' : 'var(--o-b1)',
                   border: `1px solid ${active ? 'var(--o-purple)' : 'transparent'}`,
                   color: active ? 'var(--o-purple)' : 'var(--o-text)',
-                  fontSize: 12.5, fontWeight: active ? 600 : 400, transition: 'all .15s',
+                  fontSize: 'var(--o-fs-base)', fontWeight: active ? 600 : 400, transition: 'all .15s',
                 }}>
                   {AGENT_MODE_LABELS[mode]}
                 </button>
               );
             })}
           </div>
-          <div style={{ fontSize: 11.5, color: 'var(--o-sub)', marginTop: 8, fontStyle: 'italic' }}>
+          <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-sub)', marginTop: 8, fontStyle: 'italic' }}>
             {AGENT_MODE_DESC[agentMode]}
           </div>
         </div>
@@ -631,22 +631,22 @@ export default function DebugAiProfile() {
           <div style={{
             display: 'flex', alignItems: 'center', gap: 14, padding: '12px 16px',
             borderRadius: 8, marginBottom: 20,
-            background: 'color-mix(in srgb, #f59e0b 10%, transparent)',
-            border: '1px solid color-mix(in srgb, #f59e0b 40%, transparent)',
+            background: 'color-mix(in srgb, var(--o-warn) 10%, transparent)',
+            border: '1px solid color-mix(in srgb, var(--o-warn) 40%, transparent)',
           }}>
             <span style={{ fontSize: 16 }}>⚙</span>
             <div style={{ flex: 1 }}>
-              <div style={{ fontSize: 12.5, color: 'var(--o-text)', fontWeight: 500, marginBottom: 2 }}>
+              <div style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-text)', fontWeight: 500, marginBottom: 2 }}>
                 Sugestão para "{AGENT_MODE_LABELS[suggestionPending]}"
               </div>
-              <div style={{ fontSize: 11.5, color: 'var(--o-sub)' }}>
+              <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-sub)' }}>
                 Campos típicos para este pipeline foram pré-selecionados.
               </div>
             </div>
-            <button onClick={handleApplySuggestion} style={{ padding: '6px 14px', borderRadius: 6, cursor: 'pointer', background: '#f59e0b', border: 'none', color: '#000', fontSize: 12, fontWeight: 600 }}>
+            <button onClick={handleApplySuggestion} style={{ padding: '6px 14px', borderRadius: 6, cursor: 'pointer', background: 'var(--o-warn)', border: 'none', color: 'var(--o-bg)', fontSize: 'var(--o-fs-base)', fontWeight: 600 }}>
               Aplicar sugestão
             </button>
-            <button onClick={() => setSuggestionPending(null)} style={{ padding: '6px 14px', borderRadius: 6, cursor: 'pointer', background: 'transparent', border: '1px solid var(--o-b1)', color: 'var(--o-sub)', fontSize: 12 }}>
+            <button onClick={() => setSuggestionPending(null)} style={{ padding: '6px 14px', borderRadius: 6, cursor: 'pointer', background: 'transparent', border: '1px solid var(--o-b1)', color: 'var(--o-sub)', fontSize: 'var(--o-fs-base)' }}>
               Manter atual
             </button>
           </div>
@@ -655,10 +655,10 @@ export default function DebugAiProfile() {
         {/* Toggle response_style — Fase 4.1 */}
         <div style={{ border: '1px solid var(--o-b1)', borderRadius: 10, overflow: 'hidden', marginBottom: 28 }}>
           <div style={{ padding: '12px 18px', background: 'var(--o-b1)', borderBottom: '1px solid var(--o-b1)' }}>
-            <div className="font-mono-orion" style={{ fontSize: 9, letterSpacing: 2.5, textTransform: 'uppercase', color: 'var(--o-sub)' }}>
+            <div className="font-data-orion" style={{ fontSize: 'var(--o-fs-xs)', letterSpacing: 2.5, textTransform: 'uppercase', color: 'var(--o-sub)' }}>
               Como o agente coleta informações
             </div>
-            <div style={{ fontSize: 11, color: 'var(--o-dim)', marginTop: 3 }}>
+            <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-dim)', marginTop: 3 }}>
               Ambos os modos respondem perguntas e capturam dados da conversa automaticamente.
             </div>
           </div>
@@ -669,25 +669,25 @@ export default function DebugAiProfile() {
               border: `1px solid ${responseStyle === 'active' ? 'var(--o-purple)' : 'transparent'}`,
               transition: 'all .2s',
             }}>
-              <div style={{ fontSize: 13, fontWeight: responseStyle === 'active' ? 600 : 400, color: responseStyle === 'active' ? 'var(--o-purple)' : 'var(--o-text)', marginBottom: 4 }}>
+              <div style={{ fontSize: 'var(--o-fs-base)', fontWeight: responseStyle === 'active' ? 600 : 400, color: responseStyle === 'active' ? 'var(--o-purple)' : 'var(--o-text)', marginBottom: 4 }}>
                 Conduz a conversa
               </div>
-              <div style={{ fontSize: 11.5, color: 'var(--o-sub)' }}>Pergunta proativamente quando um campo está em falta</div>
-              <div style={{ fontSize: 10.5, color: 'var(--o-dim)', marginTop: 6 }}>
+              <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-sub)' }}>Pergunta proativamente quando um campo está em falta</div>
+              <div style={{ fontSize: 'var(--o-fs-xs)', color: 'var(--o-dim)', marginTop: 6 }}>
                 Todos os campos · Sem restrição de perguntas
               </div>
             </button>
             <button onClick={() => setResponseStyle('passive')} style={{
               flex: 1, padding: '12px 16px', borderRadius: 8, cursor: 'pointer', textAlign: 'left',
-              background: responseStyle === 'passive' ? 'color-mix(in srgb, #22c55e 10%, transparent)' : 'var(--o-b1)',
-              border: `1px solid ${responseStyle === 'passive' ? '#22c55e' : 'transparent'}`,
+              background: responseStyle === 'passive' ? 'color-mix(in srgb, var(--o-active) 10%, transparent)' : 'var(--o-b1)',
+              border: `1px solid ${responseStyle === 'passive' ? 'var(--o-active)' : 'transparent'}`,
               transition: 'all .2s',
             }}>
-              <div style={{ fontSize: 13, fontWeight: responseStyle === 'passive' ? 600 : 400, color: responseStyle === 'passive' ? '#22c55e' : 'var(--o-text)', marginBottom: 4 }}>
+              <div style={{ fontSize: 'var(--o-fs-base)', fontWeight: responseStyle === 'passive' ? 600 : 400, color: responseStyle === 'passive' ? 'var(--o-active)' : 'var(--o-text)', marginBottom: 4 }}>
                 Responde com persuasão
               </div>
-              <div style={{ fontSize: 11.5, color: 'var(--o-sub)' }}>Guia para o próximo passo sem perguntar para qualificar</div>
-              <div style={{ fontSize: 10.5, color: 'var(--o-dim)', marginTop: 6 }}>
+              <div style={{ fontSize: 'var(--o-fs-sm)', color: 'var(--o-sub)' }}>Guia para o próximo passo sem perguntar para qualificar</div>
+              <div style={{ fontSize: 'var(--o-fs-xs)', color: 'var(--o-dim)', marginTop: 6 }}>
                 Sem perguntas de qualificação · ⚡ Fechamento permitido em F3
               </div>
             </button>
@@ -696,18 +696,18 @@ export default function DebugAiProfile() {
 
         {/* Seção: campos */}
         <div className="o-section-hdr" style={{ marginBottom: 14 }}>
-          <span className="font-mono-orion" style={{ fontSize: 9, letterSpacing: '2.5px', textTransform: 'uppercase', color: 'var(--o-sub)' }}>
+          <span className="font-data-orion" style={{ fontSize: 'var(--o-fs-xs)', letterSpacing: '2.5px', textTransform: 'uppercase', color: 'var(--o-sub)' }}>
             {responseStyle === 'active'
               ? (isSdr ? 'Filtros de qualificação' : 'O que o agente descobre')
               : (isSdr ? 'O que o agente capta + perguntas de fechamento' : 'Captura passiva + perguntas de fechamento')}
           </span>
-          <span className="font-mono-orion" style={{ fontSize: 8, color: 'var(--o-dim)', border: '1px solid var(--o-b1)', padding: '1px 6px', borderRadius: 2 }}>
+          <span className="font-data-orion" style={{ fontSize: 'var(--o-fs-xs)', color: 'var(--o-dim)', border: '1px solid var(--o-b1)', padding: '1px 6px', borderRadius: 2 }}>
             {fields.filter(f => f.mode === 'required').length} obrig. · {fields.filter(f => f.mode === 'optional').length} opc.
           </span>
         </div>
 
         {/* Hint contextual */}
-        <div style={{ fontSize: 12, color: 'var(--o-sub)', marginBottom: 16, padding: '8px 12px', background: 'var(--o-b1)', borderRadius: 6 }}>
+        <div style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-sub)', marginBottom: 16, padding: '8px 12px', background: 'var(--o-b1)', borderRadius: 6 }}>
           {responseStyle === 'active'
             ? isSdr
               ? 'Agente segue a sequência F1→F2→F3. Cada filtro tem sua etapa na conversa. Captura respostas que surgem naturalmente a qualquer momento.'
@@ -730,7 +730,7 @@ export default function DebugAiProfile() {
         {!isSdr && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 16 }}>
             {fields.length === 0 && (
-              <div style={{ fontSize: 12.5, color: 'var(--o-dim)', padding: '16px 0', textAlign: 'center' }}>
+              <div style={{ fontSize: 'var(--o-fs-base)', color: 'var(--o-dim)', padding: '16px 0', textAlign: 'center' }}>
                 Nenhum campo. Adicione abaixo ou aplique a sugestão do modo.
               </div>
             )}
@@ -746,7 +746,7 @@ export default function DebugAiProfile() {
           style={{
             width: '100%', padding: '10px 0', borderRadius: 8, cursor: 'pointer',
             background: 'transparent', border: '1px dashed var(--o-b1)',
-            color: 'var(--o-sub)', fontSize: 13,
+            color: 'var(--o-sub)', fontSize: 'var(--o-fs-base)',
             display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
             transition: 'all .15s',
           }}
@@ -758,7 +758,7 @@ export default function DebugAiProfile() {
 
         {/* Legenda */}
         <div style={{ marginTop: 28, padding: '14px 16px', borderRadius: 8, background: 'var(--o-b1)' }}>
-          <div className="font-mono-orion" style={{ fontSize: 9, letterSpacing: 2.5, textTransform: 'uppercase', color: 'var(--o-dim)', marginBottom: 12 }}>
+          <div className="font-data-orion" style={{ fontSize: 'var(--o-fs-xs)', letterSpacing: 2.5, textTransform: 'uppercase', color: 'var(--o-dim)', marginBottom: 12 }}>
             Legenda
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 10, marginBottom: 12 }}>
@@ -766,8 +766,8 @@ export default function DebugAiProfile() {
               const c = MODE_COLORS[m];
               return (
                 <div key={m} style={{ padding: '8px 12px', borderRadius: 6, background: c.bg, border: `1px solid ${c.border}` }}>
-                  <div style={{ fontSize: 11, fontWeight: 600, color: c.text, marginBottom: 4 }}>{c.label}</div>
-                  <div style={{ fontSize: 10.5, color: 'var(--o-sub)' }}>
+                  <div style={{ fontSize: 'var(--o-fs-sm)', fontWeight: 600, color: c.text, marginBottom: 4 }}>{c.label}</div>
+                  <div style={{ fontSize: 'var(--o-fs-xs)', color: 'var(--o-sub)' }}>
                     {m === 'required' ? 'Bloqueia avanço no Kanban. Agente prioriza.' :
                      m === 'optional' ? 'Não bloqueia. Capturado se surgir na conversa.' :
                      'Ignorado pelo agente e pelos guardrails.'}
@@ -778,12 +778,12 @@ export default function DebugAiProfile() {
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
             <div style={{ padding: '8px 12px', borderRadius: 6, background: 'color-mix(in srgb, var(--o-purple) 8%, transparent)', border: '1px solid color-mix(in srgb, var(--o-purple) 25%, transparent)' }}>
-              <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--o-purple)', marginBottom: 4 }}>Modo ativo</div>
-              <div style={{ fontSize: 10.5, color: 'var(--o-sub)' }}>Agente pergunta proativamente. Usa o campo "Pergunta direta" de cada campo.</div>
+              <div style={{ fontSize: 'var(--o-fs-sm)', fontWeight: 600, color: 'var(--o-purple)', marginBottom: 4 }}>Modo ativo</div>
+              <div style={{ fontSize: 'var(--o-fs-xs)', color: 'var(--o-sub)' }}>Agente pergunta proativamente. Usa o campo "Pergunta direta" de cada campo.</div>
             </div>
-            <div style={{ padding: '8px 12px', borderRadius: 6, background: 'color-mix(in srgb, #f59e0b 8%, transparent)', border: '1px solid color-mix(in srgb, #f59e0b 25%, transparent)' }}>
-              <div style={{ fontSize: 11, fontWeight: 600, color: '#d97706', marginBottom: 4 }}>⚡ Modo passivo · Fechamento</div>
-              <div style={{ fontSize: 10.5, color: 'var(--o-sub)' }}>Única pergunta permitida no passivo. Confirma ou propõe alternativa binária. Nunca descobre.</div>
+            <div style={{ padding: '8px 12px', borderRadius: 6, background: 'color-mix(in srgb, var(--o-warn) 8%, transparent)', border: '1px solid color-mix(in srgb, var(--o-warn) 25%, transparent)' }}>
+              <div style={{ fontSize: 'var(--o-fs-sm)', fontWeight: 600, color: 'var(--o-warn)', marginBottom: 4 }}>⚡ Modo passivo · Fechamento</div>
+              <div style={{ fontSize: 'var(--o-fs-xs)', color: 'var(--o-sub)' }}>Única pergunta permitida no passivo. Confirma ou propõe alternativa binária. Nunca descobre.</div>
             </div>
           </div>
         </div>

@@ -162,6 +162,27 @@ ensina a ignorar o relatório. Quem lhe mexer confirma-o à mão.
   Matar só esses — o `vite` da pasta principal é o servidor de quem está a
   trabalhar.
 
+- **A aplicação navega sozinha a meio da medição, e isso matava a corrida
+  toda.** A casca redirecciona do lado do cliente (`/ai-profile` → `/resumo`,
+  sem token → `/login`), e um `evaluate` apanhado nesse instante rebenta com
+  «Execution context was destroyed». O `semear` já se defendia disto desde
+  sempre; a **fotografia** não, e ficava de fora do laço de repetição do alvo —
+  uma única ocorrência abortava o processo com os dois temas por medir, depois
+  de 4 alvos já feitos. A `fotografarEstilos` repete agora três vezes,
+  reesperando pela casca entre tentativas, e diz na consola quando repetiu.
+
+- **A instalação do `puppeteer-core` não pode viver numa pasta temporária de
+  sessão.** O `~/pptr` de cima é de propósito: uma pasta durável. Pô-la no
+  rascunho da sessão faz o `PPTR_CORE` apontar para o nada na sessão seguinte,
+  e o guião só diz «Falta PPTR_CORE» — não que a pasta desapareceu.
+
+- **A primeira visita a um ecrã novo é sempre a mais frágil.** O Vite
+  reoptimiza dependências à primeira vez que vê um ecrã e recarrega a página por
+  baixo dos pés do guião. É por isso que a falha acima aparecia no alvo novo e
+  não nos que já tinham corrido. Com a repetição da fotografia deixou de
+  importar, mas um script avulso escrito à parte apanha na mesma — nesses, não
+  medir ao fim de um relógio: `waitForFunction` pelo que se quer ler.
+
 ---
 
 ## Capturas, para olhar (não para comparar)

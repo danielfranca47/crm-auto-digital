@@ -351,6 +351,29 @@ async function fotografarEstilos(pagina) {
     })
     .catch(() => {});
 
+  // Repetir: a aplicacao redirecciona do lado do cliente (`/ai-profile` ->
+  // `/resumo`, sem token -> `/login`) e isso destroi o contexto de execucao a
+  // meio do `evaluate`. O `semear` ja se defendia disto; a fotografia nao, e
+  // uma unica dessas falhas abortava a corrida toda -- com os dois temas por
+  // medir. Agora vale uma tentativa, e espera-se pela casca antes da seguinte.
+  for (let tentativa = 1; tentativa <= 3; tentativa++) {
+    try {
+      return await fotografarUmaVez(pagina);
+    } catch (e) {
+      if (tentativa === 3) throw e;
+      console.log(`      (fotografia repetida: ${e.message.split("\n")[0]})`);
+      await pagina
+        .waitForFunction(() => document.querySelector(".orion-shell"), {
+          timeout: 15000,
+          polling: 250,
+        })
+        .catch(() => {});
+      await new Promise((r) => setTimeout(r, 600));
+    }
+  }
+}
+
+function fotografarUmaVez(pagina) {
   return pagina.evaluate((props) => {
     const raiz = document.querySelector(".orion-shell") || document.body;
     const saida = [];
